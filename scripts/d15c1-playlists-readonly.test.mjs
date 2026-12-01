@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { canReadDoohPlaylists, parseDoohPlaylistCatalog, parseDoohPlaylistDetail,
-  doohPlaylistReadError } from '../src/lib/doohPlaylistCatalogContract.ts';
+  parseDoohReusablePlaylistCatalog, canPrepareReusablePlaylist, doohPlaylistReadError } from '../src/lib/doohPlaylistCatalogContract.ts';
 
 const company = '11111111-1111-4111-8111-111111111111';
 const other = '22222222-2222-4222-8222-222222222222';
@@ -52,6 +52,14 @@ test('D15C01-05: playlist com zero versões/sem rascunho é projetada sem infer�
   const result=parseDoohPlaylistCatalog([{...summary,currentVersion:0,versions:[],_count:{versions:0}}],company);
   assert.ok(result); assert.equal(result[0].draftVersion,null);
 });
+test('catálogo reutilizável rejeita resposta legada e só habilita preparar rascunhos com alterações',()=>{
+  assert.equal(parseDoohReusablePlaylistCatalog([summary],company),null);
+  assert.equal(parseDoohReusablePlaylistCatalog({playlists:[summary]},company),null);
+  const read = hasDraftChanges => parseDoohReusablePlaylistCatalog({playlists:[{...summary,hasDraftChanges}]},company)[0];
+  assert.equal(canPrepareReusablePlaylist(read(false)),false);
+  assert.equal(canPrepareReusablePlaylist(read(true)),true);
+  assert.equal(canPrepareReusablePlaylist({...read(true),status:'ARCHIVED'}),false);
+});
 test('D15C01-06: detalhe ordenado preserva DRAFT e PUBLISHED como estados distintos',()=>{
   const result=parseDoohPlaylistDetail(detail,company,playlistId);
   assert.ok(result); assert.equal(result.totalVersions,2);
@@ -86,7 +94,8 @@ test('D15C01-11: versão publicada não vira prova de playback',()=>{
 });
 test('D15C01-12: todas as operações são GET; sem publicação, edição ou exclusão',()=>{
   const ui=source('src/components/DoohPlaylistCatalogReadOnly.tsx');
-  assert.match(ui,/apiClient\.get<unknown>\('\/dooh\/playlists'/);
+  assert.match(ui,/apiClient\.get<unknown>\('\/dooh\/playlists\/reusable'/);
+  assert.doesNotMatch(ui,/apiClient\.get<unknown>\('\/dooh\/playlists'/);
   assert.match(ui,/apiClient\.get<unknown>\(`\/dooh\/playlists\/\$\{encodeURIComponent\(selectedId\)\}`/);
   assert.doesNotMatch(ui,/apiClient\.(post|patch|put|delete)|setInterval|\/publish|\/worker/);
   assert.match(ui,/AbortController/);

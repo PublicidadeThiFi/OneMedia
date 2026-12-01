@@ -1,5 +1,5 @@
 import { doohMediaDisplayName } from '../lib/doohMediaDisplayName';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import apiClient from '../lib/apiClient';
 import { useInlineConfirm } from './DoohInlineConfirm';
 import { useAuth } from '../contexts/AuthContext';
@@ -42,8 +42,8 @@ export function DoohScreenContentWizard({ screen, onClose, initialMediaId }: Pro
   const [media, setMedia] = useState<DoohLibraryMedia[]>([]);
   const [folders, setFolders] = useState<DoohLibraryFolder[]>([]);
   const [enabled, setEnabled] = useState(false);
-  const [playlistEnabled, setPlaylistEnabled] = useState(false);
-  const [choosingPlaylist, setChoosingPlaylist] = useState(false);
+  const [playlistPlacement, setPlaylistPlacement] = useState<'media' | 'schedule' | null>(null);
+  const playlistPickerId = useId();
   const [sourceVersionId, setSourceVersionId] = useState('');
   // F17: "not enabled for this company" only when the server says so; a failed load is a retryable error.
   const [denied, setDenied] = useState(false);
@@ -75,7 +75,7 @@ export function DoohScreenContentWizard({ screen, onClose, initialMediaId }: Pro
   useEffect(() => {
     inFlight.current?.abort(); setDraft(null); setMedia([]); setFolders([]); setEnabled(false); setDenied(false); setLoadFailed(false); autoRetried.current = false; setLoaded(false);
     setSelectedMedia(''); setVersions([]); setVersionId(''); setDuration('10'); setPlannedOrder([]);
-    setPlaylistEnabled(false); setChoosingPlaylist(false); setSourceVersionId('');
+    setPlaylistPlacement(null); setSourceVersionId('');
     setError(''); setNotice(''); setBusy(false); setUploadOpen(false); setUploadedId(''); setAutoProcessing(false); autoSelectedUpload.current = ''; initialSelectionDone.current = false; setChecks(0);
   }, [contextKey]);
 
@@ -104,8 +104,6 @@ export function DoohScreenContentWizard({ screen, onClose, initialMediaId }: Pro
         if (specific?.[0]?.id === specificId) nextMedia.push(specific[0]);
       }
       setEnabled(cap); setDenied(!cap); setLoadFailed(false); autoRetried.current = false; setDraft(nextDraft); setFolders(nextFolders); setMedia(nextMedia);
-      setPlaylistEnabled(Boolean(caps.data && typeof caps.data === 'object' &&
-        'reusablePlaylistEnabled' in caps.data && caps.data.reusablePlaylistEnabled === true));
       if (!initialSelectionDone.current && initialMediaId) { initialSelectionDone.current = true; if (nextMedia.some(item => item.id === initialMediaId && item.status === 'READY' && ['IMAGE','VIDEO'].includes(item.kind))) setSelectedMedia(initialMediaId); else setError('A mídia selecionada não está disponível entre os arquivos prontos desta empresa. Escolha outro arquivo.'); }
       setPlannedOrder(nextDraft.items.map(item => item.id));
       setLoaded(true);
@@ -181,7 +179,12 @@ export function DoohScreenContentWizard({ screen, onClose, initialMediaId }: Pro
 
   const guidance = contentNextStep({uploadOpen, uploadedStatus: lastUploaded?.status, trackingUpload: Boolean(autoProcessing && uploadedId && checks < 60), readyCount: readyMedia.length, itemCount: items.length, unavailableItems: items.some(i=>i.mediaStatus!=='READY'), orderDirty, selectedMedia: Boolean(selectedMedia), canAdd, busy: busy || loadingList});
 
-  const canUsePlaylist = playlistEnabled && !!draft && !orderDirty && !uploadOpen;
+  const canUsePlaylist = writable && enabled && !!draft && !orderDirty && !uploadOpen;
+
+  function closePlaylistPicker() {
+    setPlaylistPlacement(null);
+    setSourceVersionId('');
+  }
 
   async function usePlaylist() {
     if (!canUsePlaylist || !draft || !writable || !enabled || !sourceVersionId || busy || loadingList || inFlight.current) return;
@@ -205,7 +208,7 @@ export function DoohScreenContentWizard({ screen, onClose, initialMediaId }: Pro
       }, { signal: controller.signal });
       if (!valid()) return;
       if (!parseGuidedDraftCreation(response.data, screen.id)) throw Error('Unexpected playlist receipt');
-      setChoosingPlaylist(false); setSourceVersionId('');
+      closePlaylistPicker();
       setNotice('Mídias carregadas na ordem da playlist. Agora confira os horários para publicar.');
       setRefresh(value => value + 1);
     } catch (cause: unknown) {
@@ -216,17 +219,26 @@ export function DoohScreenContentWizard({ screen, onClose, initialMediaId }: Pro
     }
   }
 
-  const playlistPicker = canUsePlaylist && (
-    <div className="space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-3">
-      {!choosingPlaylist ? <Button type="button" variant="outline" disabled={busy || loadingList} onClick={() => setChoosingPlaylist(true)}>Usar playlist pronta</Button> : <>
+  function renderPlaylistPicker(placement: 'media' | 'schedule') {
+    const open = playlistPlacement === placement;
+    const pickerId = `${playlistPickerId}-${placement}`;
+    return <div className="space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" variant="outline" aria-expanded={open} aria-controls={open ? pickerId : undefined}
+          disabled={!canUsePlaylist || busy || loadingList} onClick={() => {
+            setSourceVersionId(''); setPlaylistPlacement(open ? null : placement);
+          }}>Usar playlist pronta</Button>
+        <p className="text-xs text-gray-600">Carregue as mídias na ordem salva ou escolha arquivos avulsos.</p>
+      </div>
+      {open && <div id={pickerId} className="space-y-2">
         <DoohPublishedPlaylistPicker companyId={companyId} value={sourceVersionId} onChange={setSourceVersionId} disabled={busy || loadingList} latestOnly />
         <div className="flex flex-wrap gap-2">
-          <Button type="button" disabled={!sourceVersionId || busy || loadingList} onClick={() => void usePlaylist()}>Usar nesta programação</Button>
-          <Button type="button" variant="outline" disabled={busy || loadingList} onClick={() => { setChoosingPlaylist(false); setSourceVersionId(''); }}>Cancelar</Button>
+          <Button type="button" disabled={!canUsePlaylist || !sourceVersionId || busy || loadingList} onClick={() => void usePlaylist()}>Usar nesta programação</Button>
+          <Button type="button" variant="outline" disabled={busy || loadingList} onClick={closePlaylistPicker}>Cancelar</Button>
         </div>
-      </>}
-    </div>
-  );
+      </div>}
+    </div>;
+  }
 
   async function mutate(kind: 'add' | 'remove', itemId?: string) {
     if (!writable || !enabled || busy || orderDirty || uploadOpen || loadingList || !draft || (kind === 'add' && !canAdd)) return;
@@ -322,6 +334,7 @@ export function DoohScreenContentWizard({ screen, onClose, initialMediaId }: Pro
       <div className="flex flex-wrap gap-2"><Button variant="outline" type="button" disabled={busy || loadingList || orderDirty || uploadOpen} onClick={() => setRefresh(n => n + 1)}>Atualizar arquivos</Button><Button type="button" variant={guidance.action === 'upload' && !uploadOpen ? 'default' : 'outline'} disabled={busy || orderDirty || loadingList} onClick={() => setUploadOpen(value => !value)}>{uploadOpen ? 'Ocultar envio' : 'Enviar nova mídia'}</Button></div>
       {uploadOpen && <DoohMediaUpload companyId={companyId} folders={folders} onChanged={(mediaId, auto) => { setUploadedId(mediaId); setAutoProcessing(auto); setChecks(0); setUploadOpen(false); setRefresh(n => n + 1); }} />}
       {uploadedId && <p className="text-sm text-gray-700">{lastUploaded?.status === 'READY' ? 'Seu arquivo está pronto para adicionar à sequência.' : lastUploaded?.status === 'ERROR' ? 'O arquivo precisa ser corrigido antes de usá-lo.' : !autoProcessing ? 'Arquivo recebido. Abra a Biblioteca para iniciar a preparação manual, se ainda necessária.' : checks >= 60 ? 'O preparo ainda não foi confirmado. Use Atualizar arquivos para consultar novamente.' : 'Arquivo recebido. Aguarde a preparação; a lista será atualizada automaticamente.'}</p>}
+      {renderPlaylistPicker('media')}
       <div className="space-y-3 rounded-lg border bg-white p-4">
         <h5 className="font-semibold">1. Escolha a mídia</h5>
         {readyMedia.length > 0 && <div role="radiogroup" aria-label="Mídia para a tela" className="grid max-h-96 grid-cols-2 gap-3 overflow-y-auto p-1 sm:grid-cols-3 lg:grid-cols-4">
@@ -357,7 +370,7 @@ export function DoohScreenContentWizard({ screen, onClose, initialMediaId }: Pro
         {orderDirty && <Button type="button" variant="outline" disabled={busy || loadingList} onClick={() => void (async () => { if (await ask('Descartar a ordem ainda não salva?', 'Descartar')) { setPlannedOrder(items.map(item => item.id)); setRefresh(n => n + 1); } })()}>Descartar alteração de ordem</Button>}
         <p className="text-xs text-gray-600">Arraste para mudar a ordem. O que está na tela só muda depois de publicar.</p>
       </div>
-      <DoohScreenPublicationWizard screen={screen} draft={draft} editorBlocked={editingBusy||loadingList||orderDirty||uploadOpen} recommendPublication={guidance.action === 'publish'} onPublishingChange={setPublishing} onChanged={() => setRefresh(n => n + 1)} playlistPicker={playlistPicker} choosingPlaylist={choosingPlaylist && canUsePlaylist} />
+      <DoohScreenPublicationWizard screen={screen} draft={draft} editorBlocked={editingBusy||loadingList||orderDirty||uploadOpen} recommendPublication={guidance.action === 'publish'} onPublishingChange={setPublishing} onChanged={() => setRefresh(n => n + 1)} playlistPicker={renderPlaylistPicker('schedule')} choosingPlaylist={playlistPlacement !== null} onHidePublication={() => { if (playlistPlacement === 'schedule') closePlaylistPicker(); }} />
     </>}
     {confirmUi}
   </section>;

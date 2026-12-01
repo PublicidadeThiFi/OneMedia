@@ -55,12 +55,12 @@ function dailyInput(day: string, minute: number) {
   return Number.isFinite(midnight) ? new Date(midnight + minute * 60_000).toISOString().slice(0, 16) : '';
 }
 const WEEKDAYS = ['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
-interface Props { screen: OperationalScreen; draft: GuidedContentDraft|null; onChanged: () => void; editorBlocked?: boolean; recommendPublication?: boolean; onPublishingChange?: (value:boolean)=>void; playlistPicker?: ReactNode; choosingPlaylist?: boolean; }
+interface Props { screen: OperationalScreen; draft: GuidedContentDraft|null; onChanged: () => void; editorBlocked?: boolean; recommendPublication?: boolean; onPublishingChange?: (value:boolean)=>void; playlistPicker?: ReactNode; choosingPlaylist?: boolean; onHidePublication?: () => void; }
 type Caps = {guided:boolean;playlist:boolean;schedule:boolean;qaOnly:boolean;manifest:boolean;mode:'PILOT'|'QA'|'DISABLED'};
 const DENIED: Caps = {guided:false,playlist:false,schedule:false,qaOnly:true,manifest:false,mode:'DISABLED'};
 
 /** UX10/F3B: explicit, independently confirmable CAS stages. No automatic retries or background publication. */
-export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocked=false,recommendPublication=false,onPublishingChange,playlistPicker,choosingPlaylist=false}:Props) {
+export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocked=false,recommendPublication=false,onPublishingChange,playlistPicker,choosingPlaylist=false,onHidePublication}:Props) {
   const { now: serverNow, localZone } = useDoohClock();
   const scheduleZone = DOOH_PLATFORM_ZONE;
   const { ask, confirmUi } = useInlineConfirm();
@@ -511,7 +511,7 @@ export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocke
           </details>;
   if(!allowed)return <p className="text-sm text-gray-600">Só administradores com acesso completo podem publicar.</p>;
   return <div className="rounded-lg border border-indigo-200 bg-white p-4 space-y-3" aria-label={`Publicação guiada da tela ${screen.name}`}>
-    <div className="flex justify-between gap-2 items-center"><h5 className="font-semibold">3. Quando exibir</h5><Button type="button" variant={recommendPublication && !show ? "default" : "outline"} size="sm" disabled={busy||editorBlocked} aria-expanded={show} onClick={()=>setShow(v=>!v)}>{show?'Recolher':'Escolher quando exibir e publicar'}</Button></div>
+    <div className="flex justify-between gap-2 items-center"><h5 className="font-semibold">3. Quando exibir</h5><Button type="button" variant={recommendPublication && !show ? "default" : "outline"} size="sm" disabled={busy||editorBlocked} aria-expanded={show} onClick={()=>{if(show)onHidePublication?.();setShow(!show);}}>{show?'Recolher':'Escolher quando exibir e publicar'}</Button></div>
     {!show?<p className="text-xs text-gray-600">Use mídias avulsas ou uma playlist pronta. Depois, escolha quando exibir e publique na TV.</p>:<>
       {!loaded&&<p role="status" className="text-sm">Carregando…</p>}
       {error&&<p role="alert" className="rounded border border-red-200 bg-red-50 p-2 text-sm text-red-800">{error}</p>}
@@ -520,6 +520,7 @@ export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocke
       {!caps.guided&&loaded&&serverDenied&&<p className="text-sm text-amber-800">A publicação ainda não está liberada para a sua empresa. Suas mídias e a sequência ficam salvas.</p>}
       {!caps.guided&&loaded&&!serverDenied&&loadFailed&&<div className="flex flex-wrap items-center gap-2 text-sm text-gray-700"><span>Não conseguimos carregar a situação da publicação agora. Suas mídias e a sequência ficam salvas.</span><Button type="button" size="sm" variant="outline" disabled={isBusy} onClick={()=>setRefresh(v=>v+1)}>Tentar de novo</Button></div>}
       {caps.guided&&<>
+        {loaded && link?.status !== 'DRAFT' && futureIntent?.status !== 'PENDING' && playlistPicker}
         {renewalGrant&&<div className="rounded border p-3 space-y-2 text-sm"><strong>{renewalGrant.mode==='CONTINUOUS'?'Exibindo sempre, até você pausar':`Exibindo até ${new Date(renewalGrant.authorizedEndAt!).toLocaleString('pt-BR')}`}</strong>
           <p className="text-xs">Para mudar, publique de novo com a nova escolha. "Não renovar mais" faz a TV parar no fim do período atual.</p>
           <Button type="button" size="sm" variant="outline" disabled={isBusy} onClick={()=>void run(revokeRenewal)}>Não renovar mais</Button>
@@ -543,7 +544,6 @@ export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocke
           <strong>Publicar alterações</strong>
           <p>Confira a sequência de {screen.name}. {scheduleFuture?'A mudança entra no horário escolhido; até lá, a TV continua com a programação atual.':'A mudança entra em até 1 minuto. Enquanto isso, a TV continua com a programação atual.'}</p>
           {futureIntent&&<div className="rounded border p-2 space-y-2" role="status"><strong>{futureIntent.status==='PENDING'?'Alteração agendada':futureIntent.status==='ACTIVATED'?'Alteração aplicada':futureIntent.status==='CANCELLED'?'Alteração cancelada':'Alteração não aplicada'}</strong><p>Início solicitado: {new Date(futureIntent.startsAt).toLocaleString('pt-BR',{timeZone:replacementZone})} ({zoneLabel(replacementZone)}).{dateHint(doohUxLocalFromIso(futureIntent.startsAt,replacementZone),false,replacementZone)}</p>{futureIntent.status==='PENDING'&&<Button type="button" variant="outline" size="sm" disabled={isBusy} onClick={()=>void run(cancelFuture)}>Cancelar alteração agendada</Button>}</div>}
-          {futureIntent?.status!=='PENDING' && playlistPicker}
           {draft?.items.length?<ol className="list-decimal pl-5">{draft.items.map(item=><li key={item.id}>{doohMediaDisplayName(item.mediaName)} · {item.durationMs/1000}s</li>)}</ol>:<p>Escolha uma playlist pronta ou adicione mídias avulsas na etapa anterior.</p>}
           <p className="text-xs font-medium text-gray-700">Horários da programação em {zoneLabel(replacementZone)}</p>
           {futureEnabled&&futureIntent?.status!=='PENDING'&&<><label className="flex gap-2"><input type="checkbox" checked={scheduleFuture} disabled={isBusy||serverNow===null} onChange={e=>{setScheduleFuture(e.target.checked);if(e.target.checked&&!futureStart&&serverNow!==null)setFutureStart(wallInputAt(serverNow+10*60_000,replacementZone));}}/>Iniciar em uma data futura</label>{scheduleFuture&&<label className="block">Começar em<input type="datetime-local" className="w-full rounded border p-2" value={futureStart} disabled={isBusy} onChange={e=>setFutureStart(e.target.value)}/>{dateHint(futureStart,false,replacementZone)}<span className="text-xs">Até 7 dias à frente. Não mude a sequência até a alteração entrar.</span></label>}</>}
@@ -566,7 +566,6 @@ export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocke
           <strong>Publicar programação</strong>
           <p>Confira a tela, as mídias e os horários. O aparelho recebe a programação na próxima sincronização.</p>
           <p><strong>{screen.name}</strong>{screen.player?` · ${screen.player.name}`:''}</p>
-          {!screen.commercialUnit && !link?.scheduleId && playlistPicker}
           {draft?.items.length?<ol className="list-decimal pl-5">{draft.items.map(item=><li key={item.id}>{doohMediaDisplayName(item.mediaName)} · {item.durationMs/1000}s</li>)}</ol>:<p>Escolha uma playlist pronta ou adicione mídias avulsas na etapa anterior.</p>}
           {link?.scheduleId?<div className="space-y-1"><p>Período já salvo: {linkedSchedule?.startsAt?new Date(linkedSchedule.startsAt).toLocaleString('pt-BR',{timeZone:linkedSchedule.timezone}):'—'} até {linkedSchedule?.endsAt?new Date(linkedSchedule.endsAt).toLocaleString('pt-BR',{timeZone:linkedSchedule.timezone}):'—'} ({linkedSchedule?.timezone}).</p>
             <p>{linkedSchedule?.dailyStartMinute===null?'Dia inteiro':`${minuteLabel(linkedSchedule?.dailyStartMinute)}–${minuteLabel(linkedSchedule?.dailyEndMinute)}`} · {linkedSchedule?.weekdays.length?linkedSchedule.weekdays.map(d=>WEEKDAYS[d-1]).join(', '):'Todos os dias'}</p>
@@ -592,7 +591,6 @@ export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocke
         <p className="text-sm text-gray-600">Publicação em etapas (telas do Marketplace).</p>
         <div className="rounded-lg border p-3 space-y-2 text-sm">
           <strong>1. Publicar a sequência de mídias</strong>
-          {!link?.scheduleId && (!single || !!screen.commercialUnit) && playlistPicker}
           <p>{unreviewed>0?`${unreviewed} arquivo(s) ainda na sequência em edição.`:chosen?`Lista publicada (versão ${chosen.version}).`:'Adicione mídia à sequência antes de publicar.'}</p>
           {!caps.playlist&&<p className="text-xs text-amber-800">A publicação de sequências não está liberada para a sua empresa.</p>}
           <Button size="sm" type="button" disabled={isBusy||choosingPlaylist||!canPublishPlaylist||!consent} onClick={()=>void run(publishPlaylist)}>Publicar lista de mídias</Button>
@@ -608,7 +606,7 @@ export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocke
             {limitedHours&&<><div className="grid grid-cols-2 gap-3"><label>De<input type="time" aria-label="Horário diário inicial" disabled={isBusy} value={startHour} onChange={e=>setStartHour(e.target.value)} className="block w-full border rounded p-2"/></label><label>Até<input type="time" aria-label="Horário diário final" disabled={isBusy} value={endHour} onChange={e=>setEndHour(e.target.value)} className="block w-full border rounded p-2"/></label></div>
               <p className="text-xs">Dias: nenhum selecionado significa todos os dias.</p><div className="flex gap-2 flex-wrap">{WEEKDAYS.map((name,i)=><label key={i} className="flex items-center gap-1 text-xs"><input type="checkbox" checked={weekdays.includes(i+1)} disabled={isBusy} onChange={e=>setWeekdays(old=>e.target.checked?[...old,i+1]:old.filter(d=>d!==i+1))}/>{name}</label>)}</div></>}
             {!plan&&chosen&&<p className="text-xs text-amber-800">Confira início, fim e horários: o período deve começar em até 7 dias, durar no máximo 30 dias e terminar após o início.</p>}
-            <Button type="button" size="sm" disabled={isBusy||!chosen||!screen.playerId||!plan||!scheduleAllowed||!consent} onClick={()=>void run(createSchedule)}>Salvar horários</Button>
+            <Button type="button" size="sm" disabled={isBusy||choosingPlaylist||!chosen||!screen.playerId||!plan||!scheduleAllowed||!consent} onClick={()=>void run(createSchedule)}>Salvar horários</Button>
           </>}
           {!scheduleAllowed&&<p className="text-xs text-amber-800">A publicação de horários não está liberada para a sua empresa.</p>}
           {link?.status==='DRAFT'&&<Button type="button" size="sm" disabled={isBusy||!scheduleAllowed||!consent} onClick={()=>void run(publishSchedule)}>Publicar horários</Button>}

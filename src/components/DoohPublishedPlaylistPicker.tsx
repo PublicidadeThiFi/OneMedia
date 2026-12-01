@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import apiClient from '../lib/apiClient';
-import { parseDoohPlaylistCatalog, parseDoohPlaylistDetail,
+import { parseDoohReusablePlaylistCatalog, parseDoohPlaylistDetail,
   type DoohPlaylistSummary, type DoohPlaylistVersionSummary } from '../lib/doohPlaylistCatalogContract';
 
 /** UX04: verified tenant playlist names -> published version UUID, without changing the schedule DTO. */
@@ -20,13 +20,13 @@ export function DoohPublishedPlaylistPicker({ companyId, value, onChange, disabl
   useEffect(() => {
     setItems(null); setPlaylistId(''); setVersions(null); setError('');
     const controller = new AbortController();
-    void apiClient.get<unknown>('/dooh/playlists', { signal: controller.signal, params: { scope: 'reusable' } })
+    void apiClient.get<unknown>('/dooh/playlists/reusable', { signal: controller.signal })
       .then(({ data }) => {
         if (controller.signal.aborted) return;
-        const parsed = parseDoohPlaylistCatalog(data, companyId);
+        const parsed = parseDoohReusablePlaylistCatalog(data, companyId);
         if (!parsed) { setError('Não foi possível validar a lista da sua empresa.'); return; }
         setItems(parsed);
-        if (suggestedPlaylistId && parsed.some(item => item.id === suggestedPlaylistId && item.currentVersion > 0))
+        if (suggestedPlaylistId && parsed.some(item => item.id === suggestedPlaylistId && item.status === 'ACTIVE' && item.currentVersion > 0))
           setPlaylistId(suggestedPlaylistId);
       }).catch(() => { if (!controller.signal.aborted) setError('Não foi possível consultar as listas publicadas.'); });
     return () => controller.abort();
@@ -34,13 +34,13 @@ export function DoohPublishedPlaylistPicker({ companyId, value, onChange, disabl
 
   useEffect(() => {
     setVersions(null); setError('');
-    if (!playlistId || !items?.some(item => item.id === playlistId && item.currentVersion > 0)) return;
+    if (!playlistId || !items?.some(item => item.id === playlistId && item.status === 'ACTIVE' && item.currentVersion > 0)) { setLoading(false); return; }
     const controller = new AbortController(); setLoading(true);
     void apiClient.get<unknown>(`/dooh/playlists/${encodeURIComponent(playlistId)}`, { signal: controller.signal })
       .then(({ data }) => {
         if (controller.signal.aborted) return;
         const parsed = parseDoohPlaylistDetail(data, companyId, playlistId);
-        if (!parsed) { setError('A lista foi alterada. Atualize antes de continuar.'); return; }
+        if (!parsed || parsed.status !== 'ACTIVE') { setError('A playlist foi alterada. Atualize antes de continuar.'); return; }
         const published = parsed.versions.filter(version => version.status === 'PUBLISHED');
         setVersions(published);
         if (latestOnly) onChange(published.find(version => version.version === parsed.currentVersion)?.id ?? '');

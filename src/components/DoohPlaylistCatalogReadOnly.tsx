@@ -9,8 +9,8 @@ import { DoohPlaylistDraftEditor } from './DoohPlaylistDraftEditor';
 import { DoohPlaylistDraftReorder } from './DoohPlaylistDraftReorder';
 import { DoohPlaylistPublishQa } from './DoohPlaylistPublishQa';
 import { DoohPublishedVersionInspector } from './DoohPublishedVersionInspector';
-import { canReadDoohPlaylists, doohPlaylistReadError, parseDoohPlaylistCatalog,
-  parseDoohPlaylistDetail, type DoohPlaylistDetail, type DoohPlaylistSummary,
+import { canReadDoohPlaylists, canPrepareReusablePlaylist, doohPlaylistReadError, parseDoohReusablePlaylistCatalog,
+  parseDoohPlaylistDetail, type DoohPlaylistDetail, type DoohReusablePlaylistSummary,
 } from '../lib/doohPlaylistCatalogContract';
 
 const dateText = (value: string) => doohFriendlyDate(value);
@@ -30,7 +30,7 @@ export function DoohPlaylistCatalogReadOnly({ standalone = false }: { standalone
   const [selectedId, setSelectedId] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [action, setAction] = useState<'list' | 'create' | 'edit' | 'order' | 'publish' | 'history'>('list');
-  const [listing, setListing] = useState<{ key: string; items: DoohPlaylistSummary[] } | null>(null);
+  const [listing, setListing] = useState<{ key: string; items: DoohReusablePlaylistSummary[] } | null>(null);
   const [detail, setDetail] = useState<{ key: string; item: DoohPlaylistDetail } | null>(null);
   const [loading, setLoading] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -47,11 +47,11 @@ export function DoohPlaylistCatalogReadOnly({ standalone = false }: { standalone
     if (!allowed || !companyId) { setLoading(false); return; }
     const controller = new AbortController();
     setLoading(true);
-    void apiClient.get<unknown>('/dooh/playlists', { signal: controller.signal, params: { scope: 'reusable' } })
+    void apiClient.get<unknown>('/dooh/playlists/reusable', { signal: controller.signal })
       .then(({ data }) => {
         if (controller.signal.aborted) return;
-        const projected = parseDoohPlaylistCatalog(data, companyId);
-        if (!projected) { setError('Não foi possível carregar as sequências. Tente novamente.'); return; }
+        const projected = parseDoohReusablePlaylistCatalog(data, companyId);
+        if (!projected) { setError('Não foi possível confirmar o catálogo de playlists. Tente novamente.'); return; }
         setListing({ key: listKey, items: projected });
       }).catch((err: unknown) => { if (!controller.signal.aborted) setError(doohPlaylistReadError(err)); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
@@ -59,10 +59,11 @@ export function DoohPlaylistCatalogReadOnly({ standalone = false }: { standalone
   }, [allowed, companyId, listKey]);
 
   const entries = listing?.key === listKey ? listing.items : null;
-  const selectedExists = Boolean(entries?.some((entry) => entry.id === selectedId));
+  const selectedEntry = entries?.find((entry) => entry.id === selectedId);
+  const selectedExists = Boolean(selectedEntry);
   useEffect(() => {
     setDetail(null); setDetailError('');
-    if (!allowed || !companyId || !selectedId || !selectedExists) { setDetailLoading(false); return; }
+    if (!allowed || !companyId || !selectedId || !selectedExists || action !== 'history') { setDetailLoading(false); return; }
     const controller = new AbortController();
     setDetailLoading(true);
     void apiClient.get<unknown>(`/dooh/playlists/${encodeURIComponent(selectedId)}`, { signal: controller.signal })
@@ -76,7 +77,7 @@ export function DoohPlaylistCatalogReadOnly({ standalone = false }: { standalone
           setDetailError(doohPlaylistReadError(err));
       }).finally(() => { if (!controller.signal.aborted && currentDetailKey.current === detailKey) setDetailLoading(false); });
     return () => controller.abort();
-  }, [allowed, companyId, selectedId, selectedExists, detailKey]);
+  }, [allowed, companyId, selectedId, selectedExists, detailKey, action]);
 
   if (!allowed) return <div className="rounded-xl border border-gray-200 bg-gray-50 p-5 text-sm text-gray-600">
     Seu perfil não tem acesso às sequências. Peça acesso a um administrador.
@@ -94,26 +95,26 @@ export function DoohPlaylistCatalogReadOnly({ standalone = false }: { standalone
       <div className="flex flex-wrap gap-2"><Button type="button" onClick={() => setAction('create')}>{standalone ? 'Criar playlist' : 'Criar sequência'}</Button><Button type="button" variant="outline" disabled={loading} onClick={() => setRefresh((n) => n + 1)}>Atualizar</Button></div>
     </div>
     {/* F13: no third level of tabs; each row has its own actions. */}
-    {action !== 'list' && <Button type="button" variant="ghost" size="sm" onClick={() => { setAction('list'); setSelectedId(''); }}>← Voltar às sequências</Button>}
-    <p className="text-xs text-gray-600">Mostrando as 100 sequências mais recentes.</p>
+    {action !== 'list' && <Button type="button" variant="ghost" size="sm" onClick={() => { setAction('list'); setSelectedId(''); }}>← {standalone ? 'Voltar às playlists' : 'Voltar às sequências'}</Button>}
+    {entries?.length === 100 && <p className="text-xs text-gray-600">Mostrando as 100 {standalone ? 'playlists' : 'sequências'} mais recentes.</p>}
     <details className="text-xs text-gray-600"><summary className="cursor-pointer">Como funciona</summary>
-      <p className="mt-1">Publicar uma sequência deixa ela pronta para usar. Ela só vai para as TVs depois que você escolher horários e telas.</p>
+      <p className="mt-1">{standalone ? 'Aqui você organiza e salva playlists independentes. Para escolher onde e quando exibir, abra Programação no menu.' : 'Publicar uma sequência deixa ela pronta para usar. Ela só vai para as TVs depois que você escolher horários e telas.'}</p>
     </details>
     {successMessage && <p role="status" className="rounded-xl bg-indigo-50 p-3 text-sm text-indigo-900">{successMessage}</p>}
     {loading && <p role="status" className="text-sm text-gray-600">Carregando sequências…</p>}
     {error && <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {entries && <>
-      {action === 'list' && <p className="text-xs text-gray-600">{entries.length} {entries.length === 1 ? 'sequência' : 'sequências'}.</p>}
+      {action === 'list' && <p className="text-xs text-gray-600">{entries.length} {standalone ? (entries.length === 1 ? 'playlist' : 'playlists') : (entries.length === 1 ? 'sequência' : 'sequências')}.</p>}
       {action !== 'list' ? null : entries.length === 0 ? <p className="rounded-md bg-gray-50 p-3 text-sm text-gray-600">{standalone ? 'Nenhuma playlist criada.' : 'Nenhuma sequência ainda. Comece em Criar sequência.'}</p> :
         <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm">
-          <thead className="border-b bg-gray-50"><tr><th className="p-3">Sequência</th><th className="p-3">Situação</th><th className="p-3">Atualizada</th><th className="p-3 text-right">Ações</th></tr></thead>
+          <thead className="border-b bg-gray-50"><tr><th className="p-3">{standalone ? 'Playlist' : 'Sequência'}</th><th className="p-3">Situação</th><th className="p-3">Atualizada</th><th className="p-3 text-right">Ações</th></tr></thead>
           <tbody>{entries.map((playlist) => <tr key={playlist.id} className="border-b text-gray-700">
             <td className="p-3 break-words font-medium">{playlist.name}</td>
-            <td className="p-3">{(() => { const st = playlist.status !== 'ACTIVE' ? { t: 'Arquivada', c: 'bg-gray-100 text-gray-700 ring-gray-200' } : playlist.currentVersion === 0 ? { t: standalone ? 'Rascunho' : 'Ainda não publicada', c: 'bg-gray-100 text-gray-700 ring-gray-200' } : { t: standalone ? 'Pronta para usar' : 'Publicada', c: 'bg-emerald-50 text-emerald-800 ring-emerald-200' }; return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${st.c}`}>{st.t}</span>; })()}</td>
+            <td className="p-3">{(() => { const st = playlist.status !== 'ACTIVE' ? { t: 'Arquivada', c: 'bg-gray-100 text-gray-700 ring-gray-200' } : playlist.currentVersion === 0 ? { t: standalone ? 'Rascunho' : 'Ainda não publicada', c: 'bg-gray-100 text-gray-700 ring-gray-200' } : playlist.hasDraftChanges ? { t: 'Com alterações no rascunho', c: 'bg-amber-50 text-amber-800 ring-amber-200' } : { t: standalone ? 'Pronta para usar' : 'Publicada', c: 'bg-emerald-50 text-emerald-800 ring-emerald-200' }; return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${st.c}`}>{st.t}</span>; })()}</td>
             <td className="p-3" title={doohFullDate(playlist.updatedAt)}>{dateText(playlist.updatedAt)}</td>
             <td className="p-3"><div className="flex flex-wrap justify-end gap-2">
               {playlist.status === 'ACTIVE' && <Button type="button" variant="outline" size="sm" aria-label={`Editar ${playlist.name}`} onClick={() => { setSelectedId(playlist.id); setAction('edit'); setSuccessMessage(''); }}>Editar</Button>}
-              {playlist.status === 'ACTIVE' && playlist.draftVersion !== null && <Button type="button" variant="outline" size="sm" aria-label={`${standalone ? 'Deixar pronta' : 'Publicar'} ${playlist.name}`} onClick={() => { setSelectedId(playlist.id); setAction('publish'); setSuccessMessage(''); }}>{standalone ? 'Deixar pronta' : 'Publicar'}</Button>}
+              {playlist.status === 'ACTIVE' && <Button type="button" variant="outline" size="sm" aria-label={`${standalone ? 'Deixar pronta' : 'Publicar'} ${playlist.name}`} disabled={!canPrepareReusablePlaylist(playlist)} onClick={() => { setSelectedId(playlist.id); setAction('publish'); setSuccessMessage(''); }}>{standalone ? 'Deixar pronta' : 'Publicar'}</Button>}
               <Button type="button" variant="ghost" size="sm" aria-label={`Versões de ${playlist.name}`} onClick={() => { setSelectedId(playlist.id); setAction('history'); setSuccessMessage(''); }}>Versões</Button>
             </div></td>
           </tr>)}</tbody>
@@ -123,10 +124,12 @@ export function DoohPlaylistCatalogReadOnly({ standalone = false }: { standalone
     {action === 'edit' && entries && companyId && <div className="space-y-4">
       <DoohPlaylistDraftEditor companyId={companyId} playlists={entries} initialPlaylistId={selectedId} onChanged={() => { setRefresh((n) => n + 1); setSuccessMessage(standalone ? 'Mídias atualizadas. Ajuste a ordem e depois clique em Deixar pronta.' : 'Mídias atualizadas. Ajuste a ordem abaixo e depois publique.'); }} />
       <DoohPlaylistDraftReorder companyId={companyId} playlists={entries} initialPlaylistId={selectedId} onChanged={() => setRefresh((n) => n + 1)} />
-      {entries.some((p) => p.id === selectedId && p.draftVersion !== null) && <Button type="button" onClick={() => setAction('publish')}>Continuar para publicar</Button>}
+      {selectedEntry && <Button type="button" disabled={!canPrepareReusablePlaylist(selectedEntry)} onClick={() => setAction('publish')}>{standalone ? 'Deixar pronta' : 'Continuar para publicar'}</Button>}
     </div>}
-    {action === 'publish' && entries && companyId && <DoohPlaylistPublishQa companyId={companyId} playlists={entries} initialPlaylistId={selectedId} standalone={standalone} onChanged={() => { setRefresh((n) => n + 1); setAction('list'); setSuccessMessage(standalone ? 'Playlist pronta. Abra uma tela para usar essa sequência.' : 'Sequência publicada. Agora escolha horários e telas.'); }} />}
-    {action === 'history' && !selectedExists && <p className="rounded-xl bg-gray-50 p-4 text-sm text-gray-600">Escolha uma sequência em “Minhas sequências” para ver as versões e definir horários e telas.</p>}
+    {action === 'publish' && selectedEntry && companyId && (canPrepareReusablePlaylist(selectedEntry)
+      ? <DoohPlaylistPublishQa key={selectedEntry.id} companyId={companyId} playlist={selectedEntry} standalone={standalone} onChanged={() => { setRefresh((n) => n + 1); setAction('list'); setSuccessMessage(standalone ? 'Playlist pronta para usar.' : 'Sequência publicada. Agora escolha horários e telas.'); }} />
+      : <p role="status" className="text-sm text-gray-600">Não há alterações para deixar prontas nesta playlist.</p>)}
+    {action === 'history' && !selectedExists && <p className="rounded-xl bg-gray-50 p-4 text-sm text-gray-600">Volte ao catálogo para escolher uma playlist e consultar as versões.</p>}
     {action === 'history' && selectedExists && <div className="space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="font-semibold text-gray-900">Versões da sequência</h4>
 </div>
@@ -139,7 +142,7 @@ export function DoohPlaylistCatalogReadOnly({ standalone = false }: { standalone
           <ul className="space-y-2">{selected.versions.map((v) => <li key={v.id} className="rounded-lg border border-gray-200 bg-white p-3 text-xs text-gray-700">
             <p className="font-medium">Versão {v.version} · {versionStatusText[v.status]} · {v.itemCount} item(ns)</p>
             <p>Criada em {dateText(v.createdAt)}{v.publishedAt ? ` · publicada em ${dateText(v.publishedAt)}` : ''}</p>
-            {v.status === 'PUBLISHED' && <a className="mt-2 inline-flex rounded-lg bg-indigo-600 px-3 py-2 font-semibold text-white hover:bg-indigo-700"
+            {!standalone && v.status === 'PUBLISHED' && <a className="mt-2 inline-flex rounded-lg bg-indigo-600 px-3 py-2 font-semibold text-white hover:bg-indigo-700"
               href={`/app/dooh/scheduling?ux=agendas&playlistId=${encodeURIComponent(selected.id)}&versionId=${encodeURIComponent(v.id)}`}>Definir horários e telas</a>}
             {v.checksumPrefix && <details className="mt-2"><summary className="cursor-pointer">Detalhes técnicos</summary><p>Checksum registrado: {v.checksumPrefix}… (não verificado contra conteúdo)</p></details>}
           </li>)}</ul>}
