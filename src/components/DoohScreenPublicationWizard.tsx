@@ -5,6 +5,8 @@ import { useInlineConfirm } from './DoohInlineConfirm';
 import { useAuth } from '../contexts/AuthContext';
 import { useProductAccess } from '../contexts/ProductAccessContext';
 import { Button } from './ui/button';
+import { DOOH_PLATFORM_ZONE, useDoohClock } from './DoohClock';
+import { doohUxIsoWithOffset, doohUxLocalFromIso, scheduleLocalHint } from '../lib/doohUxLocalTime';
 import type { OperationalScreen } from '../lib/doohOperationalScreenContract';
 import { screenOperationalSummary } from '../lib/doohScreenDiagnosticContract';
 import type { GuidedContentDraft } from '../lib/doohGuidedScreenContentContract';
@@ -44,6 +46,7 @@ function RenewalPolicy({cap,choice,scheduled,disabled,onChange}:{cap:RenewalCapa
 }
 
 const minuteLabel=(value:number|null|undefined)=>value==null?'—':`${String(Math.floor(value/60)).padStart(2,'0')}:${String(value%60).padStart(2,'0')}`;
+const inputAt = (time: number) => doohUxLocalFromIso(new Date(time).toISOString(), DOOH_PLATFORM_ZONE);
 const WEEKDAYS = ['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
 interface Props { screen: OperationalScreen; draft: GuidedContentDraft|null; onChanged: () => void; editorBlocked?: boolean; recommendPublication?: boolean; onPublishingChange?: (value:boolean)=>void; }
 type Caps = {guided:boolean;playlist:boolean;schedule:boolean;qaOnly:boolean;manifest:boolean;mode:'PILOT'|'QA'|'DISABLED'};
@@ -51,6 +54,8 @@ const DENIED: Caps = {guided:false,playlist:false,schedule:false,qaOnly:true,man
 
 /** UX10/F3B: explicit, independently confirmable CAS stages. No automatic retries or background publication. */
 export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocked=false,recommendPublication=false,onPublishingChange}:Props) {
+  const { now: serverNow, localZone } = useDoohClock();
+  const scheduleZone = DOOH_PLATFORM_ZONE;
   const { ask, confirmUi } = useInlineConfirm();
   const {user}=useAuth();const {snapshot}=useProductAccess();
   const companyId=user?.companyId??'';
@@ -73,10 +78,10 @@ export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocke
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   const [notice,setNotice]=useState('');
-  const [start,setStart]=useState(()=>localInputFor(Date.now()+10*60_000));
+  const [start,setStart]=useState('');
   const [startNow,setStartNow]=useState(true);
-  const [end,setEnd]=useState(()=>localInputFor(Date.now()+14*86_400_000));
-  const [timezone,setTimezone]=useState(()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC');
+  const [end,setEnd]=useState('');
+  const timezone = localZone;
   const [limitedHours,setLimitedHours]=useState(false);
   const [startHour,setStartHour]=useState('08:00');
   const [endHour,setEndHour]=useState('20:00');
@@ -111,6 +116,13 @@ export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocke
   const [renewalChoice,setRenewalChoice]=useState<RenewalChoice>('NONE');
   const initialChoiceInitialized=useRef(false);
   const [renewalGrant,setRenewalGrant]=useState<RenewalGrantView|null>(null);
+  const dateDefaultsInitialized = useRef(false);
+  useEffect(() => {
+    if (serverNow === null || dateDefaultsInitialized.current) return;
+    dateDefaultsInitialized.current = true;
+    setStart(inputAt(serverNow + 10 * 60_000));
+    setEnd(inputAt(serverNow + 14 * 86_400_000));
+  }, [serverNow]);
   useEffect(()=>()=>{pending.current?.abort();onPublishingChange?.(false);},[onPublishingChange]);
 
   useEffect(()=>{pending.current?.abort();setLoaded(false);setPlaylist(null);setLink(null);setCaps(DENIED);setServerDenied(false);setLoadFailed(false);autoRetried.current=false;setReview(null);
@@ -217,19 +229,52 @@ export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocke
   const scheduleAllowed=caps.schedule&&(!caps.qaOnly||!needsQA);
   const manifestAllowed=caps.manifest&&(caps.mode==='PILOT'||
     (caps.mode==='QA'&&import.meta.env.VITE_DOOH_MANIFEST_PUBLISH_QA_UI_ENABLED==='true'));
-  const plan=chosen?buildGuidedSchedulePlan(chosen.id,start,end,timezone,weekdays,
-    limitedHours?startHour:null,limitedHours?endHour:null,Date.now()):null;
+  const plan=chosen&&serverNow!==null?buildGuidedSchedulePlan(chosen.id,start,end,scheduleZone,
+    limitedHours?weekdays:[],limitedHours?startHour:null,limitedHours?endHour:null,serverNow,true):null;
   const isBusy=busy||!loaded||editorBlocked;
   const initialScheduled=link?.scheduleId?!!(linkedSchedule&&(linkedSchedule.weekdays.length||linkedSchedule.dailyStartMinute!==null||linkedSchedule.dailyEndMinute!==null)):limitedHours;
   const initialMode=reviewedRenewalMode(renewalChoice,initialRenewal,initialScheduled);
-  const currentInitialBody=(now:number)=>{
-    const from=startNow?localInputFor(now+30_000):start;
-    const initialPlan=draft?.draftId ? (link?.scheduleId ? existingGuidedPlan(linkedSchedule,draft.draftId) :
-      buildGuidedSchedulePlan(draft.draftId,from,initialMode==='CONTINUOUS'?technicalRenewalEnd(Date.parse(from)):end,timezone,limitedHours?weekdays:[],limitedHours?startHour:null,limitedHours?endHour:null,now)) : null;
-    const initialBase=buildInitialPublication(draft,screen.playerId,initialPlan);
-    return initialBase&&initialMode?{...initialBase,...(initialRenewal.enabled?{renewalMode:initialMode}:{})}:null;
+  const currentInitialBody=()=>{
+    if (!draft?.draftId || !initialMode) return null;
+    const immediate = startNow && !link?.scheduleId;
+    const from = immediate && serverNow !== null ? inputAt(serverNow) : start;
+    const fromIso = doohUxIsoWithOffset(from, scheduleZone);
+    const to = initialMode === 'CONTINUOUS' && fromIso
+      ? inputAt(Date.parse(fromIso) + 29 * 86_400_000) : end;
+    const initialPlan = link?.scheduleId ? existingGuidedPlan(linkedSchedule, draft.draftId)
+      : serverNow === null ? null : buildGuidedSchedulePlan(
+        draft.draftId, from, to, scheduleZone, limitedHours ? weekdays : [],
+        limitedHours ? startHour : null, limitedHours ? endHour : null, serverNow, true,
+      );
+    return buildInitialPublication(draft, screen.playerId, initialPlan, {
+      startImmediately: immediate,
+      renewalMode: initialRenewal.enabled ? initialMode : undefined,
+    });
   };
-  const initialBody=currentInitialBody(Date.now());
+  const initialBody=currentInitialBody();
+  const initialIssue = initialBody ? '' : (() => {
+    if (link?.scheduleId) return 'Atualize a situação e confira as mídias e os horários salvos.';
+    if (serverNow === null) return 'Aguarde a sincronização do horário para publicar.';
+    const startIso = startNow ? null : doohUxIsoWithOffset(start, scheduleZone);
+    const startTime = startNow ? serverNow : startIso ? Date.parse(startIso) : NaN;
+    if (!Number.isFinite(startTime)) return 'Escolha a data e a hora de início.';
+    if (!startNow && startTime < serverNow - 60_000) return 'O horário de início já passou. Escolha outro ou marque o início automático.';
+    if (startTime > serverNow + 7 * 86_400_000) return 'Escolha um início nos próximos sete dias.';
+    if (initialMode !== 'CONTINUOUS') {
+      const endIso = doohUxIsoWithOffset(end, scheduleZone);
+      if (!endIso || Date.parse(endIso) <= startTime) return 'Escolha um término depois do início.';
+      if (Date.parse(endIso) - startTime > 30 * 86_400_000) return 'Escolha um período de até 30 dias.';
+    }
+    if (limitedHours && (!startHour || !endHour || startHour >= endHour))
+      return 'Na faixa diária, escolha um horário final depois do horário inicial.';
+    return 'Confira se todas as mídias estão prontas e revise o período escolhido.';
+  })();
+  const dateHint = (value: string, daily = false) => {
+    const hint = scheduleLocalHint(value, scheduleZone, localZone, daily);
+    return hint ? <span className="mt-1 block text-xs text-gray-600">No seu horário: {hint}</span> : null;
+  };
+  const dailyHintDate = (startNow && single && !link?.scheduleId && serverNow !== null
+    ? inputAt(serverNow) : start).slice(0, 10);
   const singleAllowed=single&&!!link&&link.playerId===screen.playerId&&!screen.commercialUnit&&screen.player?.lifecycleStatus==='ACTIVE'&&
     caps.playlist&&scheduleAllowed&&manifestAllowed;
   const replacing=replaceEnabled&&link?.status==='PUBLISHED';
@@ -340,7 +385,7 @@ export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocke
   }
 
   async function publishInitial(ctl:AbortController,key:string){
-    const body=currentInitialBody(Date.now());
+    const body=currentInitialBody();
     if(!singleAllowed||!body||!draft||!screen.playerId)throw Error('Initial publication unavailable');
     // One explicit confirmation; server owns all CAS steps. No automatic mutation retry here.
     const response=await apiClient.post<unknown>(`/dooh/operational-screens/${encodeURIComponent(screen.id)}/initial-publication`,body,{signal:ctl.signal});
@@ -506,24 +551,25 @@ export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocke
         </div>}
         {single&&!replacing&&!paused&&<div className="rounded-lg border p-3 space-y-3 text-sm">
           <strong>Publicar programação</strong>
-          <p>Confira a tela, a sequência e o período. A TV recebe a programação em até 1 minuto.</p>
+          <p>Confira a tela, as mídias e os horários. O aparelho recebe a programação na próxima sincronização.</p>
           <p><strong>{screen.name}</strong>{screen.player?` · ${screen.player.name}`:''}</p>
           {draft?.items.length?<ol className="list-decimal pl-5">{draft.items.map(item=><li key={item.id}>{doohMediaDisplayName(item.mediaName)} · {item.durationMs/1000}s</li>)}</ol>:<p>Adicione mídia pronta à sequência.</p>}
           {link?.scheduleId?<div className="space-y-1"><p>Período já salvo: {linkedSchedule?.startsAt?new Date(linkedSchedule.startsAt).toLocaleString('pt-BR',{timeZone:linkedSchedule.timezone}):'—'} até {linkedSchedule?.endsAt?new Date(linkedSchedule.endsAt).toLocaleString('pt-BR',{timeZone:linkedSchedule.timezone}):'—'} ({linkedSchedule?.timezone}).</p>
             <p>{linkedSchedule?.dailyStartMinute===null?'Dia inteiro':`${minuteLabel(linkedSchedule?.dailyStartMinute)}–${minuteLabel(linkedSchedule?.dailyEndMinute)}`} · {linkedSchedule?.weekdays.length?linkedSchedule.weekdays.map(d=>WEEKDAYS[d-1]).join(', '):'Todos os dias'}</p>
             </div>:<>
-            <label className="flex items-center gap-2"><input type="checkbox" checked={startNow} disabled={isBusy} onChange={e=>{setStartNow(e.target.checked);if(!e.target.checked)setStart(localInputFor(Date.now()+10*60_000));}}/>Começar assim que a programação chegar ao aparelho</label>
-            <div className="grid sm:grid-cols-2 gap-3">{!startNow&&<label>Começar em<input aria-label="Início da publicação guiada" aria-invalid={!start} type="datetime-local" className="w-full rounded border p-2" value={start} disabled={isBusy} onChange={e=>setStart(e.target.value)}/></label>}
-            {initialMode!=='CONTINUOUS'&&<label>Terminar em<input aria-label="Fim da publicação guiada" aria-invalid={!end || end <= (startNow?localInputFor(Date.now()):start)} type="datetime-local" className="w-full rounded border p-2" value={end} disabled={isBusy} onChange={e=>setEnd(e.target.value)}/></label>}</div>
-            <p className="text-xs text-gray-600">Fuso: {timezone}.</p>
+            <label className="flex items-center gap-2"><input type="checkbox" checked={startNow} disabled={isBusy} onChange={e=>{setStartNow(e.target.checked);if(!e.target.checked&&serverNow!==null)setStart(inputAt(serverNow+10*60_000));}}/>Começar assim que a programação chegar ao aparelho</label>
+            {startNow&&<p className="text-xs text-gray-600">A plataforma define o início. Se você escolher horários, a tela aguarda o primeiro horário permitido.</p>}
+            <p className="text-xs font-medium text-gray-700">Horários da programação em Brasília</p>
+            <div className="grid sm:grid-cols-2 gap-3">{!startNow&&<label>Começar em<input aria-label="Início da publicação guiada" aria-invalid={!start} type="datetime-local" className="w-full rounded border p-2" value={start} disabled={isBusy} onChange={e=>setStart(e.target.value)}/>{dateHint(start)}</label>}
+            {initialMode!=='CONTINUOUS'&&<label>Terminar em<input aria-label="Fim da publicação guiada" aria-invalid={!end || end <= (startNow&&serverNow!==null?inputAt(serverNow):start)} type="datetime-local" className="w-full rounded border p-2" value={end} disabled={isBusy} onChange={e=>setEnd(e.target.value)}/>{dateHint(end)}</label>}</div>
             <label className="flex items-center gap-2"><input type="checkbox" checked={limitedHours} disabled={isBusy} onChange={e=>{setLimitedHours(e.target.checked);if(e.target.checked&&renewalChoice==='CONTINUOUS')setRenewalChoice(initialRenewal.recurring?'BOUNDED':'NONE');}}/>Definir dias e horários</label>
             {!limitedHours&&initialMode!=='CONTINUOUS'&&<p className="text-xs text-gray-600">Exibir continuamente durante o período escolhido.</p>}
-            {limitedHours&&<><div className="grid grid-cols-2 gap-3"><label>De<input type="time" value={startHour} disabled={isBusy} onChange={e=>setStartHour(e.target.value)} className="block w-full border rounded p-2"/></label><label>Até<input type="time" value={endHour} disabled={isBusy} onChange={e=>setEndHour(e.target.value)} className="block w-full border rounded p-2"/></label></div>
+            {limitedHours&&<><div className="grid grid-cols-2 gap-3"><label>De<input type="time" value={startHour} disabled={isBusy} onChange={e=>setStartHour(e.target.value)} className="block w-full border rounded p-2"/>{dateHint(`${dailyHintDate}T${startHour}`, true)}</label><label>Até<input type="time" value={endHour} disabled={isBusy} onChange={e=>setEndHour(e.target.value)} className="block w-full border rounded p-2"/>{dateHint(`${dailyHintDate}T${endHour}`, true)}</label></div>
             <div className="flex gap-2 flex-wrap">{WEEKDAYS.map((name,i)=><label key={i} className="flex items-center gap-1 text-xs"><input type="checkbox" checked={weekdays.includes(i+1)} disabled={isBusy} onChange={e=>setWeekdays(old=>e.target.checked?[...old,i+1]:old.filter(d=>d!==i+1))}/>{name}</label>)}</div><p className="text-xs">Nenhum dia selecionado = todos os dias.</p></>}
           </>}
           <RenewalPolicy cap={initialRenewal} choice={renewalChoice} scheduled={initialScheduled} disabled={isBusy} onChange={setRenewalChoice}/>
           {!singleAllowed&&<p className="text-amber-800">{screen.commercialUnit?'Esta tela está ligada a um ponto do Marketplace. Publique pelas etapas abaixo.':'Conecte um aparelho a esta tela para publicar.'}</p>}
-          {!initialBody&&singleAllowed&&<p className="text-amber-800">Confira as mídias e o período: começa em até 7 dias e termina depois do início.</p>}
+          {!initialBody&&singleAllowed&&<p className="text-amber-800">{initialIssue}</p>}
           <Button type="button" disabled={isBusy||!singleAllowed||!initialBody||prepared} onClick={()=>void run(publishInitial)}>{busy?'Publicando…':prepared?'Publicado. Enviando para a TV…':link?.scheduleId?'Retomar publicação':'Publicar'}</Button>
           <Button type="button" variant="outline" size="sm" disabled={isBusy} onClick={()=>{setPrepared(false);setRefresh(v=>v+1);onChanged();}}>Atualizar situação</Button>
         </div>}
@@ -542,7 +588,7 @@ export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocke
           {link?.scheduleId?<p>Agenda vinculada: <strong>{link.status==='DRAFT'?'Salva, aguardando publicação':link.status==='PUBLISHED'?'Publicada':'Indisponível'}</strong>. Uma agenda existente não é substituída automaticamente.</p>:<>
             <div className="grid sm:grid-cols-2 gap-3"><label className="space-y-1 block">Começar em<input aria-label="Início da programação" type="datetime-local" className="w-full rounded border p-2" value={start} disabled={isBusy} onChange={e=>setStart(e.target.value)}/></label>
               <label className="space-y-1 block">Terminar em<input aria-label="Fim da programação" type="datetime-local" className="w-full rounded border p-2" value={end} disabled={isBusy} onChange={e=>setEnd(e.target.value)}/></label></div>
-            <p className="text-xs text-gray-600">Horários no seu fuso ({timezone}). Período máximo de 30 dias.</p>
+            <p className="text-xs text-gray-600">Horários da programação em Brasília. Período máximo de 30 dias.</p>
             <label className="flex gap-2 items-center"><input aria-label="Limitar horário diário" type="checkbox" checked={limitedHours} disabled={isBusy} onChange={e=>setLimitedHours(e.target.checked)}/>Exibir somente em horários específicos</label>
             {limitedHours&&<><div className="grid grid-cols-2 gap-3"><label>De<input type="time" aria-label="Horário diário inicial" disabled={isBusy} value={startHour} onChange={e=>setStartHour(e.target.value)} className="block w-full border rounded p-2"/></label><label>Até<input type="time" aria-label="Horário diário final" disabled={isBusy} value={endHour} onChange={e=>setEndHour(e.target.value)} className="block w-full border rounded p-2"/></label></div>
               <p className="text-xs">Dias: nenhum selecionado significa todos os dias.</p><div className="flex gap-2 flex-wrap">{WEEKDAYS.map((name,i)=><label key={i} className="flex items-center gap-1 text-xs"><input type="checkbox" checked={weekdays.includes(i+1)} disabled={isBusy} onChange={e=>setWeekdays(old=>e.target.checked?[...old,i+1]:old.filter(d=>d!==i+1))}/>{name}</label>)}</div></>}

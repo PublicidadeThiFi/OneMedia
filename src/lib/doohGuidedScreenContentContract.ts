@@ -62,6 +62,9 @@ export function guidedContentError(error: unknown): string {
   const response = object(object(error)?.response);
   const status = response?.status;
   const code = object(response?.data)?.code;
+  if (code === 'DOOH_GUIDED_PLAYLIST_DRAFT_NOT_EMPTY') return 'Esta tela já tem mídias no rascunho. Atualize para conferir a sequência salva.';
+  if (code === 'DOOH_GUIDED_PLAYLIST_MEDIA_UNAVAILABLE') return 'Uma mídia desta playlist não está pronta. Abra a área Playlists e revise os arquivos.';
+  if (code === 'DOOH_GUIDED_PLAYLIST_NOT_FOUND') return 'Esta playlist não está mais disponível. Escolha outra.';
   if (code === 'DOOH_GUIDED_DRAFT_DISABLED' || status === 503) return 'Esta função ainda não está habilitada para sua empresa.';
   if (code === 'DOOH_GUIDED_DRAFT_CONCURRENT_CHANGE' || status === 409) return 'O conteúdo foi alterado. Atualize a tela e revise antes de salvar novamente.';
   if (status === 401) return 'Sua sessão expirou. Entre novamente.';
