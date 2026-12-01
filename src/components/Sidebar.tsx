@@ -9,6 +9,7 @@ import {
   House,
   Inbox,
   LayoutDashboard,
+  ListMusic,
   Map,
   MapPin,
   Megaphone,
@@ -79,6 +80,7 @@ const doohMenuItems: Array<{
   { id: "home", label: DOOH_SECTION_LABELS.home, icon: House },
   { id: "screens", label: DOOH_SECTION_LABELS.screens, icon: MonitorPlay },
   { id: "library", label: DOOH_SECTION_LABELS.library, icon: FolderOpen },
+  { id: "playlists", label: DOOH_SECTION_LABELS.playlists, icon: ListMusic },
   { id: "scheduling", label: DOOH_SECTION_LABELS.scheduling, icon: CalendarClock },
   { id: "reports", label: DOOH_SECTION_LABELS.reports, icon: BarChart3 },
 ];

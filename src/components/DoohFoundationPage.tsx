@@ -7,6 +7,7 @@ import { DoohWorkspaceTabs } from './DoohWorkspaceTabs';
 import { DoohPlayerInventoryReadOnly } from './DoohPlayerInventoryReadOnly';
 import { DoohOperationalScreensPanel } from './DoohOperationalScreensPanel';
 import { DoohReportsPanel } from './DoohReportsPanel';
+import { DoohClockDisplay, DoohClockProvider } from './DoohClock';
 import { DoohPlayerOperations } from './DoohPlayerOperations';
 import { DoohPlayerPairingAndAssignment } from './DoohPlayerPairingAndAssignment';
 import { DoohPlayerAuditReadOnly } from './DoohPlayerAuditReadOnly';
@@ -34,6 +35,7 @@ const explanations: Record<DoohFoundationSection, string> = {
   home: 'Veja o que está passando em cada tela e o que precisa da sua atenção.',
   screens: 'Crie suas telas, conecte os aparelhos e escolha o que cada uma exibe.',
   library: 'Envie imagens e vídeos e escolha onde exibir.',
+  playlists: 'Monte uma lista de mídias na ordem desejada e deixe pronta para usar em qualquer tela.',
   scheduling: 'Escolha o conteúdo e os horários de cada tela.',
   reports: 'Veja quantas vezes cada mídia foi exibida em cada tela.',
 };
@@ -53,7 +55,9 @@ export function DoohFoundationPage({ section }: { section: DoohFoundationSection
     if (section === 'scheduling') {const view=urlView();setProgrammingTask(view==='agendas'||view==='listas'?'advanced':'screens');if(view==='agendas')setAdvancedView('schedules');else if(view==='listas')setAdvancedView('playlists');}
   }, [section]);
   const mode = snapshot?.modules.DOOH.accessMode;
-  return <main className="dooh-ui mx-auto max-w-[1440px] space-y-5 p-4 pb-12 md:p-7">
+  const canReadClock = snapshot?.companyId === user?.companyId && (mode === 'FULL' || mode === 'READ_ONLY') &&
+    (isTechnical || (user?.roles ?? []).includes('ADMINISTRATIVO'));
+  return <DoohClockProvider enabled={canReadClock}><main className="dooh-ui mx-auto max-w-[1440px] space-y-5 p-4 pb-12 md:p-7">
     <header className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-3xl space-y-2">
@@ -61,9 +65,10 @@ export function DoohFoundationPage({ section }: { section: DoohFoundationSection
           <h1 className="text-2xl font-bold tracking-tight text-gray-900">{section === 'home' ? 'Vamos colocar sua tela para funcionar' : DOOH_SECTION_LABELS[section]}</h1>
           <p className="text-sm leading-6 text-gray-600">{explanations[section]}</p>
         </div>
+        <div className="space-y-2">{canReadClock && <DoohClockDisplay />}
         {mode !== 'FULL' && <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900" aria-label="Permissão do módulo">
           {mode === 'READ_ONLY' ? 'Acesso somente para consulta' : 'Acesso não concedido'}
-        </p>}
+        </p>}</div>
       </div>
     </header>
     {section === 'home' && <>
@@ -82,6 +87,7 @@ export function DoohFoundationPage({ section }: { section: DoohFoundationSection
       </div>}
     </>}
     {section === 'library' && <DoohMediaLibraryReadOnly />}
+    {section === 'playlists' && <DoohPlaylistCatalogReadOnly standalone />}
     {section === 'scheduling' && <>
       <DoohWorkspaceTabs tabs={programmingTasks} selected={programmingTask} onSelect={setProgrammingTask} label="Áreas de programação" />
       {programmingTask === 'screens' && <DoohOperationalScreensPanel contentOnly />}
@@ -96,5 +102,5 @@ export function DoohFoundationPage({ section }: { section: DoohFoundationSection
       {programmingTask === 'marketplace' && <DoohMarketplaceCampaignSelection />}
     </>}
     {section === 'reports' && <DoohReportsPanel />}
-  </main>;
+  </main></DoohClockProvider>;
 }

@@ -81,6 +81,7 @@ test('D15C05-11 servidor confere itens completos dentro de SERIALIZABLE',(t)=>{
 });
 test('D15C05-12 nenhuma flag é ativada por patch e publicação permanece independente da distribuição',()=>{
  const code=src('src/components/DoohPlaylistPublishQa.tsx');
- assert.match(code,/Ela ainda não vai para as TVs/); // F12 plain wording
+ assert.match(code,/Escolha uma tela e confirme os horários quando quiser começar a exibir/);
  assert.doesNotMatch(code,/apiClient\.(put|delete)\(/);
+ assert.doesNotMatch(code,/\/dooh\/(schedules|manifests|operational-screens)/);
 });

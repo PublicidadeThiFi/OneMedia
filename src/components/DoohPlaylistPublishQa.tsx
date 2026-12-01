@@ -10,12 +10,12 @@ import { canEditPlaylistDraft, draftStillCurrent, parsePlaylistDraft, playlistDr
   type PlaylistDraftSnapshot } from '../lib/doohPlaylistDraftEditorContract';
 import { parsePlaylistPublished, playlistPublishError, publishCasPayload, publishReviewReady } from '../lib/doohPlaylistPublishContract';
 
-interface Props { companyId: string; playlists: readonly DoohPlaylistSummary[]; onChanged: () => void; initialPlaylistId?: string }
+interface Props { companyId: string; playlists: readonly DoohPlaylistSummary[]; onChanged: () => void; initialPlaylistId?: string; standalone?: boolean }
 // Existing QA UI restriction remains; the server capability is authoritative for every write.
 const qaUiEnabled = import.meta.env.MODE === 'qa' && import.meta.env.VITE_DOOH_PLAYLIST_PUBLISH_QA_ENABLED === 'true';
 
 /** D15C-05: QA-only immutable version registration; does NOT schedule or distribute to players. */
-export function DoohPlaylistPublishQa({ companyId, playlists, onChanged, initialPlaylistId }: Props) {
+export function DoohPlaylistPublishQa({ companyId, playlists, onChanged, initialPlaylistId, standalone = false }: Props) {
   const { ask, confirmUi } = useInlineConfirm();
   const { user } = useAuth();
   const { snapshot } = useProductAccess();
@@ -68,6 +68,7 @@ export function DoohPlaylistPublishQa({ companyId, playlists, onChanged, initial
   if (!allowed) return <p className="text-xs text-gray-600">Só administradores com acesso completo podem publicar.</p>;
   const selected = playlists.find((p) => p.id === playlistId && p.status === 'ACTIVE' && p.draftVersion !== null);
   const canPublish = publishUiEnabled && Boolean(selected && publishReviewReady(draft) && !busy && !loading);
+  const publishLabel = standalone ? 'Deixar playlist pronta' : 'Publicar sequência';
 
   async function publish() {
     if (!canPublish || !draft || !selected || !allowed) return;
@@ -75,8 +76,9 @@ export function DoohPlaylistPublishQa({ companyId, playlists, onChanged, initial
     const payload = publishCasPayload(before);
     if (!payload) return;
     // F13: a summary box replaces typing "PUBLICAR"; the server still checks the exact draft before publishing.
-    if (!await ask(`Publicar "${selected.name}" (versão ${selected.currentVersion + 1})?\n` +
-      `${before.items.length} mídia(s). A versão fica guardada e ainda não vai para as TVs; isso é feito em "Horários e telas".`, 'Publicar sequência')) return;
+    const question = standalone ? `Deixar "${selected.name}" pronta para usar?`
+      : `Publicar "${selected.name}" (versão ${selected.currentVersion + 1})?`;
+    if (!await ask(`${question}\n${before.items.length} mídia(s). Escolha uma tela e confirme os horários quando quiser começar a exibir.`, publishLabel)) return;
     const controller = new AbortController();
     write.current = controller;
     const key = liveKey.current;
@@ -106,8 +108,8 @@ export function DoohPlaylistPublishQa({ companyId, playlists, onChanged, initial
   }
 
   return <section aria-label="Revisar e publicar sequência" className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/30 p-4">
-    <h4 className="font-semibold text-gray-900">Publicar a sequência</h4>
-    <p className="text-xs text-amber-900">Publicar guarda esta versão da sequência. Ela ainda não vai para as TVs.</p>
+    <h4 className="font-semibold text-gray-900">{standalone ? 'Preparar playlist para uso' : 'Publicar a sequência'}</h4>
+    <p className="text-xs text-gray-600">A ordem e a duração das mídias ficam salvas para usar depois na programação de uma tela.</p>
     <div className="flex flex-wrap gap-2 items-end">
       <label className="flex-1 min-w-[220px] space-y-1 text-sm"><span className="block">Sequência</span>
         <select aria-label="Sequência" className="w-full rounded-md border border-gray-300 bg-white p-2"
@@ -128,7 +130,7 @@ export function DoohPlaylistPublishQa({ companyId, playlists, onChanged, initial
           {item.position + 1}. Mídia · {(item.durationMs / 1000).toLocaleString('pt-BR')} s
         </li>)}</ol>
     </div>}
-    <Button type="button" disabled={!canPublish} onClick={() => { void publish(); }}>{busy ? 'Publicando…' : 'Publicar sequência'}</Button>
+    <Button type="button" disabled={!canPublish} onClick={() => { void publish(); }}>{busy ? 'Salvando…' : publishLabel}</Button>
     {!publishUiEnabled && <p className="text-xs text-amber-800">A publicação não está liberada para a sua empresa.</p>}
     {error && <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {notice && <p role="status" className="text-sm text-green-800">{notice}</p>}

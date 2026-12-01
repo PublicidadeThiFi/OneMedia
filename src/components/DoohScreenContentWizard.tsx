@@ -18,6 +18,7 @@ import { guidedContentError, guidedSnapshotToCas, parseGuidedContentCapabilities
   parseGuidedDraftCreation, type GuidedContentDraft } from '../lib/doohGuidedScreenContentContract';
 import type { OperationalScreen } from '../lib/doohOperationalScreenContract';
 import { DoohScreenPublicationWizard } from './DoohScreenPublicationWizard';
+import { DoohPublishedPlaylistPicker } from './DoohPublishedPlaylistPicker';
 
 interface Props { screen: OperationalScreen; onClose: () => void; initialMediaId?: string }
 const DURATION_SHORTCUTS = ['5', '10', '15', '30'];
@@ -41,6 +42,9 @@ export function DoohScreenContentWizard({ screen, onClose, initialMediaId }: Pro
   const [media, setMedia] = useState<DoohLibraryMedia[]>([]);
   const [folders, setFolders] = useState<DoohLibraryFolder[]>([]);
   const [enabled, setEnabled] = useState(false);
+  const [playlistEnabled, setPlaylistEnabled] = useState(false);
+  const [choosingPlaylist, setChoosingPlaylist] = useState(false);
+  const [sourceVersionId, setSourceVersionId] = useState('');
   // F17: "not enabled for this company" only when the server says so; a failed load is a retryable error.
   const [denied, setDenied] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -71,6 +75,7 @@ export function DoohScreenContentWizard({ screen, onClose, initialMediaId }: Pro
   useEffect(() => {
     inFlight.current?.abort(); setDraft(null); setMedia([]); setFolders([]); setEnabled(false); setDenied(false); setLoadFailed(false); autoRetried.current = false; setLoaded(false);
     setSelectedMedia(''); setVersions([]); setVersionId(''); setDuration('10'); setPlannedOrder([]);
+    setPlaylistEnabled(false); setChoosingPlaylist(false); setSourceVersionId('');
     setError(''); setNotice(''); setBusy(false); setUploadOpen(false); setUploadedId(''); setAutoProcessing(false); autoSelectedUpload.current = ''; initialSelectionDone.current = false; setChecks(0);
   }, [contextKey]);
 
@@ -99,6 +104,8 @@ export function DoohScreenContentWizard({ screen, onClose, initialMediaId }: Pro
         if (specific?.[0]?.id === specificId) nextMedia.push(specific[0]);
       }
       setEnabled(cap); setDenied(!cap); setLoadFailed(false); autoRetried.current = false; setDraft(nextDraft); setFolders(nextFolders); setMedia(nextMedia);
+      setPlaylistEnabled(Boolean(caps.data && typeof caps.data === 'object' &&
+        'reusablePlaylistEnabled' in caps.data && caps.data.reusablePlaylistEnabled === true));
       if (!initialSelectionDone.current && initialMediaId) { initialSelectionDone.current = true; if (nextMedia.some(item => item.id === initialMediaId && item.status === 'READY' && ['IMAGE','VIDEO'].includes(item.kind))) setSelectedMedia(initialMediaId); else setError('A mídia selecionada não está disponível entre os arquivos prontos desta empresa. Escolha outro arquivo.'); }
       setPlannedOrder(nextDraft.items.map(item => item.id));
       setLoaded(true);
@@ -173,6 +180,33 @@ export function DoohScreenContentWizard({ screen, onClose, initialMediaId }: Pro
   const canAdd = Boolean(writable && enabled && !busy && !orderDirty && !uploadOpen && !loadingList && selectedReady && !loadingVersions && chosenVersion && seconds && items.length < 200);
 
   const guidance = contentNextStep({uploadOpen, uploadedStatus: lastUploaded?.status, trackingUpload: Boolean(autoProcessing && uploadedId && checks < 60), readyCount: readyMedia.length, itemCount: items.length, unavailableItems: items.some(i=>i.mediaStatus!=='READY'), orderDirty, selectedMedia: Boolean(selectedMedia), canAdd, busy: busy || loadingList});
+
+  const canUsePlaylist = playlistEnabled && draft?.items.length === 0 && !orderDirty && !uploadOpen;
+
+  async function usePlaylist() {
+    if (!canUsePlaylist || !writable || !enabled || !sourceVersionId || busy || loadingList || inFlight.current) return;
+    const key = contextRef.current;
+    const controller = new AbortController();
+    inFlight.current = controller;
+    const valid = () => !controller.signal.aborted && contextRef.current === key;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const path = `/dooh/operational-screens/${encodeURIComponent(screen.id)}/content-draft`;
+      const response = await apiClient.post<unknown>(`${path}/playlist`, {
+        playlistVersionId: sourceVersionId,
+      }, { signal: controller.signal });
+      if (!valid()) return;
+      if (!parseGuidedDraftCreation(response.data, screen.id)) throw Error('Unexpected playlist receipt');
+      setChoosingPlaylist(false); setSourceVersionId('');
+      setNotice('Mídias carregadas na ordem da playlist. Agora confira os horários para publicar.');
+      setRefresh(value => value + 1);
+    } catch (cause: unknown) {
+      if (valid()) { setError(guidedContentError(cause)); }
+    } finally {
+      if (inFlight.current === controller) inFlight.current = null;
+      if (valid()) setBusy(false);
+    }
+  }
 
   async function mutate(kind: 'add' | 'remove', itemId?: string) {
     if (!writable || !enabled || busy || orderDirty || uploadOpen || loadingList || !draft || (kind === 'add' && !canAdd)) return;
@@ -264,6 +298,15 @@ export function DoohScreenContentWizard({ screen, onClose, initialMediaId }: Pro
       {(() => { const step = orderDirty ? 2 : guidance.action === 'publish' ? 3 : items.length > 0 && !selectedMedia && !uploadOpen ? 2 : 1; return <ol aria-label="Passos" className="flex flex-wrap gap-2 text-sm">
         {['Mídias', 'Ordem', 'Quando exibir'].map((label, i) => <li key={label} aria-current={step === i + 1 ? 'step' : undefined} className={`flex items-center gap-2 rounded-full px-3 py-1 ${step === i + 1 ? 'bg-indigo-600 text-white' : step > i + 1 ? 'bg-indigo-100 text-indigo-900' : 'bg-white text-gray-600 ring-1 ring-gray-200'}`}><span className="font-semibold">{i + 1}</span>{label}</li>)}
       </ol>; })()}
+      {canUsePlaylist && <div className="flex flex-wrap gap-2" role="group" aria-label="Como escolher o conteúdo">
+        <Button type="button" variant={choosingPlaylist ? 'outline' : 'default'} aria-pressed={!choosingPlaylist} disabled={busy || loadingList} onClick={() => {setChoosingPlaylist(false);setSourceVersionId('');}}>Adicionar mídias</Button>
+        <Button type="button" variant={choosingPlaylist ? 'default' : 'outline'} aria-pressed={choosingPlaylist} disabled={busy || loadingList} onClick={() => setChoosingPlaylist(true)}>Usar playlist pronta</Button>
+      </div>}
+      {canUsePlaylist && choosingPlaylist ? <div className="space-y-3 rounded-lg border bg-white p-4">
+        <p className="text-sm text-gray-700">A tela recebe uma cópia das mídias na ordem salva. A playlist original continua disponível para outras telas.</p>
+        <DoohPublishedPlaylistPicker companyId={companyId} value={sourceVersionId} onChange={setSourceVersionId} disabled={busy || loadingList} latestOnly />
+        <Button type="button" disabled={!sourceVersionId || busy || loadingList} onClick={() => void usePlaylist()}>Carregar mídias na tela</Button>
+      </div> : <>
       <p role="status" className="rounded-lg bg-indigo-100 p-3 text-sm text-indigo-950"><strong>Próximo passo:</strong> {guidance.text}</p>
       <div className="flex flex-wrap gap-2"><Button variant="outline" type="button" disabled={busy || loadingList || orderDirty || uploadOpen} onClick={() => setRefresh(n => n + 1)}>Atualizar arquivos</Button><Button type="button" variant={guidance.action === 'upload' && !uploadOpen ? 'default' : 'outline'} disabled={busy || orderDirty || loadingList} onClick={() => setUploadOpen(value => !value)}>{uploadOpen ? 'Ocultar envio' : 'Enviar nova mídia'}</Button></div>
       {uploadOpen && <DoohMediaUpload companyId={companyId} folders={folders} onChanged={(mediaId, auto) => { setUploadedId(mediaId); setAutoProcessing(auto); setChecks(0); setUploadOpen(false); setRefresh(n => n + 1); }} />}
@@ -304,6 +347,7 @@ export function DoohScreenContentWizard({ screen, onClose, initialMediaId }: Pro
         <p className="text-xs text-gray-600">Arraste para mudar a ordem. O que está na tela só muda depois de publicar.</p>
       </div>
       <DoohScreenPublicationWizard screen={screen} draft={draft} editorBlocked={editingBusy||loadingList||orderDirty||uploadOpen} recommendPublication={guidance.action === 'publish'} onPublishingChange={setPublishing} onChanged={() => setRefresh(n => n + 1)} />
+      </>}
     </>}
     {confirmUi}
   </section>;

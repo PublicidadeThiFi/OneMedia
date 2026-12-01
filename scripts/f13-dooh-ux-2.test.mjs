@@ -73,7 +73,9 @@ test('Mídias: menu ⋯ no card, Nova pasta e área de arrastar', () => {
 test('Várias telas: ações na linha, sem 3º nível de abas, sem digitar PUBLICAR', () => {
   const cat = read('src/components/DoohPlaylistCatalogReadOnly.tsx');
   assert.doesNotMatch(cat, /DoohWorkspaceTabs/);
-  assert.match(cat, />Editar<\/Button>/); assert.match(cat, />Publicar<\/Button>/); assert.match(cat, />Versões<\/Button>/);
+  assert.match(cat, />Editar<\/Button>/);
+  assert.match(cat, /standalone \? 'Deixar pronta' : 'Publicar'/);
+  assert.match(cat, />Versões<\/Button>/);
   for (const f of ['DoohPlaylistPublishQa', 'DoohSchedulePublishQa']) {
     const src = read(`src/components/${f}.tsx`);
     assert.doesNotMatch(src, /Digite PUBLICAR/, f);

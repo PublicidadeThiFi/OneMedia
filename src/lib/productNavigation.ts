@@ -4,6 +4,7 @@ export type DoohFoundationSection =
   | 'home'
   | 'screens'
   | 'library'
+  | 'playlists'
   | 'scheduling'
   | 'reports';
 
@@ -16,6 +17,7 @@ export const DOOH_SECTION_PATHS: Record<DoohFoundationSection, string> = {
   home: '/app/dooh',
   screens: '/app/dooh/screens',
   library: '/app/dooh/library',
+  playlists: '/app/dooh/playlists',
   scheduling: '/app/dooh/scheduling',
   reports: '/app/dooh/reports',
 };
@@ -24,6 +26,7 @@ export const DOOH_SECTION_LABELS: Record<DoohFoundationSection, string> = {
   home: 'Visão geral',
   screens: 'Telas e dispositivos',
   library: 'Mídias',
+  playlists: 'Playlists',
   scheduling: 'Programação',
   reports: 'Relatórios',
 };
@@ -44,6 +47,7 @@ export function getDoohSectionFromPath(pathname: string): DoohFoundationSection 
 
   if (normalized === DOOH_SECTION_PATHS.screens) return 'screens';
   if (normalized === DOOH_SECTION_PATHS.library) return 'library';
+  if (normalized === DOOH_SECTION_PATHS.playlists) return 'playlists';
   if (normalized === DOOH_SECTION_PATHS.scheduling) return 'scheduling';
   if (normalized === DOOH_SECTION_PATHS.reports) return 'reports';
 

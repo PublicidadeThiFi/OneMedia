@@ -17,7 +17,7 @@ const dateText = (value: string) => doohFriendlyDate(value);
 const versionStatusText = { DRAFT: 'Rascunho', PUBLISHED: 'Publicada', ARCHIVED: 'Arquivada' } as const;
 
 /** D15C-01 — catálogo e detalhe de playlists, estritamente GET. Não cria agendas nem publica manifest. */
-export function DoohPlaylistCatalogReadOnly() {
+export function DoohPlaylistCatalogReadOnly({ standalone = false }: { standalone?: boolean } = {}) {
   const { user } = useAuth();
   const { snapshot } = useProductAccess();
   const roles = user?.roles ?? [];
@@ -85,11 +85,13 @@ export function DoohPlaylistCatalogReadOnly() {
   return <section aria-label="Listas de exibição DOOH" className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="space-y-1">
-        <h2 className="text-lg font-bold text-gray-900">Minhas sequências</h2>
-        <p className="text-sm text-gray-600">Monte uma sequência de mídias e publique. Depois escolha os horários e as telas em “Horários e telas”.</p>
+        <h2 className="text-lg font-bold text-gray-900">{standalone ? 'Minhas playlists' : 'Minhas sequências'}</h2>
+        <p className="text-sm text-gray-600">{standalone
+          ? 'Adicione mídias, organize a ordem e deixe a playlist pronta. Ao programar uma tela, escolha “Usar playlist pronta”.'
+          : 'Monte uma sequência de mídias e publique. Depois escolha os horários e as telas em “Horários e telas”.'}</p>
         
       </div>
-      <div className="flex flex-wrap gap-2"><Button type="button" onClick={() => setAction('create')}>Criar sequência</Button><Button type="button" variant="outline" disabled={loading} onClick={() => setRefresh((n) => n + 1)}>Atualizar</Button></div>
+      <div className="flex flex-wrap gap-2"><Button type="button" onClick={() => setAction('create')}>{standalone ? 'Criar playlist' : 'Criar sequência'}</Button><Button type="button" variant="outline" disabled={loading} onClick={() => setRefresh((n) => n + 1)}>Atualizar</Button></div>
     </div>
     {/* F13: no third level of tabs; each row has its own actions. */}
     {action !== 'list' && <Button type="button" variant="ghost" size="sm" onClick={() => { setAction('list'); setSelectedId(''); }}>← Voltar às sequências</Button>}
@@ -102,7 +104,7 @@ export function DoohPlaylistCatalogReadOnly() {
     {error && <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {entries && <>
       {action === 'list' && <p className="text-xs text-gray-600">{entries.length} {entries.length === 1 ? 'sequência' : 'sequências'}.</p>}
-      {action !== 'list' ? null : entries.length === 0 ? <p className="rounded-md bg-gray-50 p-3 text-sm text-gray-600">Nenhuma sequência ainda. Comece em Criar sequência.</p> :
+      {action !== 'list' ? null : entries.length === 0 ? <p className="rounded-md bg-gray-50 p-3 text-sm text-gray-600">{standalone ? 'Nenhuma playlist criada.' : 'Nenhuma sequência ainda. Comece em Criar sequência.'}</p> :
         <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm">
           <thead className="border-b bg-gray-50"><tr><th className="p-3">Sequência</th><th className="p-3">Situação</th><th className="p-3">Atualizada</th><th className="p-3 text-right">Ações</th></tr></thead>
           <tbody>{entries.map((playlist) => <tr key={playlist.id} className="border-b text-gray-700">
@@ -111,7 +113,7 @@ export function DoohPlaylistCatalogReadOnly() {
             <td className="p-3" title={doohFullDate(playlist.updatedAt)}>{dateText(playlist.updatedAt)}</td>
             <td className="p-3"><div className="flex flex-wrap justify-end gap-2">
               {playlist.status === 'ACTIVE' && <Button type="button" variant="outline" size="sm" aria-label={`Editar ${playlist.name}`} onClick={() => { setSelectedId(playlist.id); setAction('edit'); setSuccessMessage(''); }}>Editar</Button>}
-              {playlist.status === 'ACTIVE' && playlist.draftVersion !== null && <Button type="button" variant="outline" size="sm" aria-label={`Publicar ${playlist.name}`} onClick={() => { setSelectedId(playlist.id); setAction('publish'); setSuccessMessage(''); }}>Publicar</Button>}
+              {playlist.status === 'ACTIVE' && playlist.draftVersion !== null && <Button type="button" variant="outline" size="sm" aria-label={`${standalone ? 'Deixar pronta' : 'Publicar'} ${playlist.name}`} onClick={() => { setSelectedId(playlist.id); setAction('publish'); setSuccessMessage(''); }}>{standalone ? 'Deixar pronta' : 'Publicar'}</Button>}
               <Button type="button" variant="ghost" size="sm" aria-label={`Versões de ${playlist.name}`} onClick={() => { setSelectedId(playlist.id); setAction('history'); setSuccessMessage(''); }}>Versões</Button>
             </div></td>
           </tr>)}</tbody>
@@ -123,7 +125,7 @@ export function DoohPlaylistCatalogReadOnly() {
       <DoohPlaylistDraftReorder companyId={companyId} playlists={entries} initialPlaylistId={selectedId} onChanged={() => setRefresh((n) => n + 1)} />
       {entries.some((p) => p.id === selectedId && p.draftVersion !== null) && <Button type="button" onClick={() => setAction('publish')}>Continuar para publicar</Button>}
     </div>}
-    {action === 'publish' && entries && companyId && <DoohPlaylistPublishQa companyId={companyId} playlists={entries} initialPlaylistId={selectedId} onChanged={() => { setRefresh((n) => n + 1); setAction('list'); setSuccessMessage('Sequência publicada. Agora escolha horários e telas.'); }} />}
+    {action === 'publish' && entries && companyId && <DoohPlaylistPublishQa companyId={companyId} playlists={entries} initialPlaylistId={selectedId} standalone={standalone} onChanged={() => { setRefresh((n) => n + 1); setAction('list'); setSuccessMessage(standalone ? 'Playlist pronta. Abra uma tela para usar essa sequência.' : 'Sequência publicada. Agora escolha horários e telas.'); }} />}
     {action === 'history' && !selectedExists && <p className="rounded-xl bg-gray-50 p-4 text-sm text-gray-600">Escolha uma sequência em “Minhas sequências” para ver as versões e definir horários e telas.</p>}
     {action === 'history' && selectedExists && <div className="space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="font-semibold text-gray-900">Versões da sequência</h4>

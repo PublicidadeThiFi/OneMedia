@@ -1,5 +1,6 @@
 /** UX10/F3B: UI only. The API remains the exclusive authority for publication and delivery. */
 import { playlistUuid } from './doohPlaylistCatalogContract.ts';
+import { doohUxIsoWithOffset } from './doohUxLocalTime.ts';
 const obj = (v: unknown): Record<string,unknown>|null => v && typeof v==='object' && !Array.isArray(v) ? v as Record<string,unknown> : null;
 const day = 86_400_000;
 export interface GuidedScheduleLink { screenId: string; scheduleId: string|null; status: 'DRAFT'|'PUBLISHED'|'PAUSED'|'ARCHIVED'|null; playerId: string|null; playlistVersionId: string|null; }
@@ -35,13 +36,16 @@ export function localInputFor(timestamp:number):string {
   return local.toISOString().slice(0,16);
 }
 export function buildGuidedSchedulePlan(versionId:string, fromLocal:string,toLocal:string,timezone:string,
-    weekdays:readonly number[],dailyStart:string|null,dailyEnd:string|null,now:number):GuidedSchedulePlan|null {
+    weekdays:readonly number[],dailyStart:string|null,dailyEnd:string|null,now:number,useScheduleZone=false):GuidedSchedulePlan|null {
   if(!playlistUuid.test(versionId)||!localDateTime.test(fromLocal)||!localDateTime.test(toLocal)||
      typeof timezone!=='string'||timezone.length>64||!timezone||!Number.isFinite(now))return null;
   try{new Intl.DateTimeFormat('en-US',{timeZone:timezone});}catch{return null;}
-  const from=new Date(fromLocal),to=new Date(toLocal),a=from.getTime(),b=to.getTime();
+  const startIso=useScheduleZone?doohUxIsoWithOffset(fromLocal,timezone):fromLocal;
+  const endIso=useScheduleZone?doohUxIsoWithOffset(toLocal,timezone):toLocal;
+  if(!startIso||!endIso)return null;
+  const from=new Date(startIso),to=new Date(endIso),a=from.getTime(),b=to.getTime();
   // Date normalization (DST gaps, impossible calendar dates) is not silently accepted.
-  if(!Number.isFinite(a)||!Number.isFinite(b)||localInputFor(a)!==fromLocal||localInputFor(b)!==toLocal||
+  if(!Number.isFinite(a)||!Number.isFinite(b)||(!useScheduleZone&&(localInputFor(a)!==fromLocal||localInputFor(b)!==toLocal))||
      a<now-60_000||a>now+7*day||b<=a||b-a>30*day)return null;
   if(weekdays.length>7||weekdays.some(x=>!Number.isInteger(x)||x<1||x>7)||new Set(weekdays).size!==weekdays.length)return null;
   let dailyStartMinute:null|number=null,dailyEndMinute:null|number=null;

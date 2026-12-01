@@ -5,6 +5,18 @@ const screen=id(1),player=id(2),playlist=id(3),draftId=id(4),schedule=id(5),vers
 const draft={screenId:screen,playlistId:playlist,draftId,items:[{id:id(7),mediaVersionId:id(8),position:0,durationMs:10000,mediaName:'Imagem',mediaStatus:'READY'}]};
 const plan={playlistVersionId:draftId,timezone:'UTC',startsAt:'2026-11-26T12:00:00Z',endsAt:'2026-11-28T12:00:00Z',weekdays:[],dailyStartMinute:null,dailyEndMinute:null};
 test('capability is explicit and missing capability stays off',()=>{assert.equal(initialPublicationEnabled({enabled:true}),true);assert.equal(initialPublicationEnabled({enabled:'true'}),false);assert.equal(initialPublicationEnabled(null),false);});
+test('immediate publication sends an intent, with no start calculated by the browser', () => {
+  const immediate = JSON.parse(JSON.stringify(buildInitialPublication(draft, player, plan, {
+    startImmediately: true, renewalMode: 'NONE',
+  })));
+  assert.equal(immediate.startImmediately, true);
+  assert.equal('startsAt' in immediate, false);
+  assert.equal(immediate.endsAt, plan.endsAt);
+  const continuous = JSON.parse(JSON.stringify(buildInitialPublication(draft, player, plan, {
+    startImmediately: true, renewalMode: 'CONTINUOUS',
+  })));
+  assert.equal('endsAt' in continuous, false);
+});
 test('exact review body retains item identity, duration, plan and target',()=>{const b=buildInitialPublication(draft,player,plan);assert.deepEqual(b.expectedItems,[{id:id(7),mediaVersionId:id(8),position:0,durationMs:10000}]);assert.equal(b.expectedPlayerId,player);assert.equal(b.confirmation,'PUBLICAR_PROGRAMACAO_GUIADA');assert.equal(b.playlistVersionId,draftId);});
 test('unready content, missing target, empty draft and stale version fail closed',()=>{assert.equal(buildInitialPublication({...draft,items:[{...draft.items[0],mediaStatus:'ERROR'}]},player,plan),null);assert.equal(buildInitialPublication(draft,null,plan),null);assert.equal(buildInitialPublication({...draft,items:[]},player,plan),null);assert.equal(buildInitialPublication(draft,player,{...plan,playlistVersionId:version}),null);});
 test('recovery uses persisted window instead of creating another schedule',()=>{const s={...plan,id:schedule,playlistVersionId:version,status:'PUBLISHED',priority:'STANDARD',targetCount:1};assert.deepEqual(existingGuidedPlan(s,draftId),plan);assert.equal(existingGuidedPlan({...s,status:'PAUSED'},draftId),null);assert.equal(existingGuidedPlan({...s,targetCount:2},draftId),null);});
