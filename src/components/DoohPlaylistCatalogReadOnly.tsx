@@ -15,6 +15,7 @@ import { canReadDoohPlaylists, canPrepareReusablePlaylist, doohPlaylistReadError
 
 const dateText = (value: string) => doohFriendlyDate(value);
 const versionStatusText = { DRAFT: 'Rascunho', PUBLISHED: 'Publicada', ARCHIVED: 'Arquivada' } as const;
+const emptyCatalog: readonly DoohReusablePlaylistSummary[] = [];
 
 /** D15C-01 — catálogo e detalhe de playlists, estritamente GET. Não cria agendas nem publica manifest. */
 export function DoohPlaylistCatalogReadOnly({ standalone = false }: { standalone?: boolean } = {}) {
@@ -53,7 +54,7 @@ export function DoohPlaylistCatalogReadOnly({ standalone = false }: { standalone
         const projected = parseDoohReusablePlaylistCatalog(data, companyId);
         if (!projected) { setError('Não foi possível confirmar o catálogo de playlists. Tente novamente.'); return; }
         setListing({ key: listKey, items: projected });
-      }).catch((err: unknown) => { if (!controller.signal.aborted) setError(doohPlaylistReadError(err)); })
+      }).catch((err: unknown) => { if (!controller.signal.aborted) setError(doohPlaylistReadError(err, 'catalog')); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [allowed, companyId, listKey]);
@@ -120,7 +121,8 @@ export function DoohPlaylistCatalogReadOnly({ standalone = false }: { standalone
           </tr>)}</tbody>
         </table></div>}
     </>}
-    {action === 'create' && entries && companyId && <DoohPlaylistCreateRename companyId={companyId} playlists={entries} onChanged={() => setRefresh((n) => n + 1)} />}
+    {action === 'create' && companyId && <DoohPlaylistCreateRename companyId={companyId} playlists={entries ?? emptyCatalog}
+      catalogAvailable={entries !== null} onChanged={() => setRefresh((n) => n + 1)} />}
     {action === 'edit' && entries && companyId && <div className="space-y-4">
       <DoohPlaylistDraftEditor companyId={companyId} playlists={entries} initialPlaylistId={selectedId} onChanged={() => { setRefresh((n) => n + 1); setSuccessMessage(standalone ? 'Mídias atualizadas. Ajuste a ordem e depois clique em Deixar pronta.' : 'Mídias atualizadas. Ajuste a ordem abaixo e depois publique.'); }} />
       <DoohPlaylistDraftReorder companyId={companyId} playlists={entries} initialPlaylistId={selectedId} onChanged={() => setRefresh((n) => n + 1)} />
