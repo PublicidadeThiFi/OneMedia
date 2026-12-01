@@ -23,6 +23,11 @@ export interface DoohPlaylistSummary {
   createdAt: string;
   updatedAt: string;
 }
+export type DoohReusablePlaylistSummary = DoohPlaylistSummary & { hasDraftChanges: boolean };
+
+export function canPrepareReusablePlaylist(playlist: DoohReusablePlaylistSummary) {
+  return playlist.status === 'ACTIVE' && playlist.draftVersion !== null && playlist.hasDraftChanges;
+}
 export interface DoohPlaylistVersionSummary {
   id: string;
   version: number;
@@ -77,6 +82,20 @@ export function parseDoohPlaylistCatalog(input: unknown, companyId: string): Doo
     output.push({ ...base, versionCount: count.versions as number, draftVersion });
   }
   return output;
+}
+
+export function parseDoohReusablePlaylistCatalog(input: unknown, companyId: string): DoohReusablePlaylistSummary[] | null {
+  const raw = obj(input)?.playlists;
+  if (!Array.isArray(raw)) return null;
+  const playlists = parseDoohPlaylistCatalog(raw, companyId);
+  if (!playlists) return null;
+  const result: DoohReusablePlaylistSummary[] = [];
+  for (const [index, playlist] of playlists.entries()) {
+    const changed = obj(raw[index])?.hasDraftChanges;
+    if (typeof changed !== 'boolean' || (changed && playlist.draftVersion === null)) return null;
+    result.push({ ...playlist, hasDraftChanges: changed });
+  }
+  return result;
 }
 
 /** O detalhe pode conter múltiplas versões; não transformar status em publicação ou exibição. */

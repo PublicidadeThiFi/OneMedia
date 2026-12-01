@@ -5,17 +5,17 @@ import { useAuth } from '../contexts/AuthContext';
 import { useProductAccess } from '../contexts/ProductAccessContext';
 import { Button } from './ui/button';
 import { useDoohPlaylistPublishCapabilities } from '../lib/useDoohPlaylistPublishCapabilities';
-import { parseDoohPlaylistDetail, type DoohPlaylistSummary } from '../lib/doohPlaylistCatalogContract';
+import { canPrepareReusablePlaylist, parseDoohPlaylistDetail, type DoohReusablePlaylistSummary } from '../lib/doohPlaylistCatalogContract';
 import { canEditPlaylistDraft, draftStillCurrent, parsePlaylistDraft, playlistDraftError,
   type PlaylistDraftSnapshot } from '../lib/doohPlaylistDraftEditorContract';
 import { parsePlaylistPublished, playlistPublishError, publishCasPayload, publishReviewReady } from '../lib/doohPlaylistPublishContract';
 
-interface Props { companyId: string; playlists: readonly DoohPlaylistSummary[]; onChanged: () => void; initialPlaylistId?: string; standalone?: boolean }
+interface Props { companyId: string; playlist: DoohReusablePlaylistSummary; onChanged: () => void; standalone?: boolean }
 // Existing QA UI restriction remains; the server capability is authoritative for every write.
 const qaUiEnabled = import.meta.env.MODE === 'qa' && import.meta.env.VITE_DOOH_PLAYLIST_PUBLISH_QA_ENABLED === 'true';
 
 /** D15C-05: QA-only immutable version registration; does NOT schedule or distribute to players. */
-export function DoohPlaylistPublishQa({ companyId, playlists, onChanged, initialPlaylistId, standalone = false }: Props) {
+export function DoohPlaylistPublishQa({ companyId, playlist: selected, onChanged, standalone = false }: Props) {
   const { ask, confirmUi } = useInlineConfirm();
   const { user } = useAuth();
   const { snapshot } = useProductAccess();
@@ -27,7 +27,7 @@ export function DoohPlaylistPublishQa({ companyId, playlists, onChanged, initial
     access?.granted, access?.accessMode, [...roles].sort()]);
   const backendPublishEnabled = useDoohPlaylistPublishCapabilities(companyId, contextKey, allowed);
   const publishUiEnabled = backendPublishEnabled && (import.meta.env.MODE !== 'qa' || qaUiEnabled);
-  const [playlistId, setPlaylistId] = useState(initialPlaylistId ?? '');
+  const playlistId = selected.id;
   const [draft, setDraft] = useState<PlaylistDraftSnapshot | null>(null);
   const [refresh, setRefresh] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -40,11 +40,9 @@ export function DoohPlaylistPublishQa({ companyId, playlists, onChanged, initial
   liveKey.current = requestKey;
 
   useEffect(() => {
-    write.current?.abort(); setPlaylistId(initialPlaylistId ?? ''); setDraft(null); setError(''); setNotice(''); setBusy(false);
+    write.current?.abort(); setDraft(null); setError(''); setNotice(''); setBusy(false);
   }, [contextKey]);
-  useEffect(() => {
-    if (playlistId && !playlists.some((p) => p.id === playlistId && p.status === 'ACTIVE' && p.draftVersion !== null)) setPlaylistId('');
-  }, [playlistId, playlists]);
+  useEffect(() => () => write.current?.abort(), []);
   useEffect(() => {
     setDraft(null); setNotice(''); setError('');
     if (!allowed || !playlistId) { setLoading(false); return; }
@@ -66,22 +64,24 @@ export function DoohPlaylistPublishQa({ companyId, playlists, onChanged, initial
   }, [allowed, playlistId, requestKey]);
 
   if (!allowed) return <p className="text-xs text-gray-600">Só administradores com acesso completo podem publicar.</p>;
-  const selected = playlists.find((p) => p.id === playlistId && p.status === 'ACTIVE' && p.draftVersion !== null);
-  const canPublish = publishUiEnabled && Boolean(selected && publishReviewReady(draft) && !busy && !loading);
+  const canPublish = publishUiEnabled && canPrepareReusablePlaylist(selected) && publishReviewReady(draft) && !busy && !loading;
   const publishLabel = standalone ? 'Deixar playlist pronta' : 'Publicar sequência';
 
   async function publish() {
-    if (!canPublish || !draft || !selected || !allowed) return;
+    if (!canPublish || !draft || !allowed || write.current) return;
     const before = draft;
     const payload = publishCasPayload(before);
     if (!payload) return;
+    const key = liveKey.current;
     // F13: a summary box replaces typing "PUBLICAR"; the server still checks the exact draft before publishing.
     const question = standalone ? `Deixar "${selected.name}" pronta para usar?`
       : `Publicar "${selected.name}" (versão ${selected.currentVersion + 1})?`;
-    if (!await ask(`${question}\n${before.items.length} mídia(s). Escolha uma tela e confirme os horários quando quiser começar a exibir.`, publishLabel)) return;
+    const nextStep = standalone ? 'As mídias ficam salvas na playlist. Nenhuma tela será alterada.'
+      : 'Escolha uma tela e confirme os horários quando quiser começar a exibir.';
+    if (!await ask(`${question}\n${before.items.length} mídia(s). ${nextStep}`, publishLabel)
+      || key !== liveKey.current || write.current) return;
     const controller = new AbortController();
     write.current = controller;
-    const key = liveKey.current;
     const valid = () => !controller.signal.aborted && liveKey.current === key;
     setBusy(true); setError(''); setNotice('');
     try {
@@ -101,7 +101,7 @@ export function DoohPlaylistPublishQa({ companyId, playlists, onChanged, initial
       if (!valid()) return;
       const receipt = parsePlaylistPublished(data, before, selected.currentVersion);
       if (!receipt) { setError('Resultado não confirmado. Consulte o histórico antes de repetir.'); return; }
-      setNotice(`Versão ${receipt.publishedVersion} publicada. Ela ainda não foi enviada às TVs.`);
+      setNotice(standalone ? 'Playlist pronta para usar.' : `Versão ${receipt.publishedVersion} publicada. Ela ainda não foi enviada às TVs.`);
       setRefresh((n) => n + 1); onChanged();
     } catch (err: unknown) { if (valid()) setError(playlistPublishError(err)); }
     finally { if (write.current === controller) write.current = null; if (valid()) setBusy(false); }
@@ -109,22 +109,15 @@ export function DoohPlaylistPublishQa({ companyId, playlists, onChanged, initial
 
   return <section aria-label="Revisar e publicar sequência" className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/30 p-4">
     <h4 className="font-semibold text-gray-900">{standalone ? 'Preparar playlist para uso' : 'Publicar a sequência'}</h4>
-    <p className="text-xs text-gray-600">A ordem e a duração das mídias ficam salvas para usar depois na programação de uma tela.</p>
-    <div className="flex flex-wrap gap-2 items-end">
-      <label className="flex-1 min-w-[220px] space-y-1 text-sm"><span className="block">Sequência</span>
-        <select aria-label="Sequência" className="w-full rounded-md border border-gray-300 bg-white p-2"
-          value={playlistId} disabled={busy} onChange={(e) => { write.current?.abort(); setPlaylistId(e.target.value); }}>
-          <option value="">Escolha a sequência</option>
-          {playlists.filter((p) => p.status === 'ACTIVE' && p.draftVersion !== null).map((p) =>
-            <option value={p.id} key={p.id}>{p.name}</option>)}
-        </select>
-      </label>
-      <Button type="button" variant="outline" disabled={!playlistId || busy || loading} onClick={() => setRefresh((n) => n + 1)}>Revisar novamente</Button>
+    <p className="text-xs text-gray-600">{standalone ? 'Confira a ordem e a duração das mídias desta playlist.' : 'A ordem e a duração das mídias ficam salvas para usar depois na programação de uma tela.'}</p>
+    <div className="flex flex-wrap gap-2 items-center">
+      <p className="flex-1 text-sm font-medium break-words">{selected.name}</p>
+      <Button type="button" variant="outline" disabled={busy || loading} onClick={() => setRefresh((n) => n + 1)}>Revisar novamente</Button>
     </div>
     {loading && <p role="status" className="text-sm text-gray-600">Buscando rascunho…</p>}
     {draft && <div className="space-y-2">
-      <p className="text-sm text-gray-700">{draft.items.length} item(ns) · versão candidata {selected ? selected.currentVersion + 1 : '—'}.</p>
-      {!publishReviewReady(draft) && <p className="text-sm text-amber-800">Adicione mídias prontas à sequência antes de publicar.</p>}
+      <p className="text-sm text-gray-700">{draft.items.length} item(ns) · versão candidata {selected.currentVersion + 1}.</p>
+      {!publishReviewReady(draft) && <p className="text-sm text-amber-800">{standalone ? 'Adicione mídias à playlist antes de deixá-la pronta.' : 'Adicione mídias prontas à sequência antes de publicar.'}</p>}
       <ol className="max-h-64 overflow-auto space-y-1">{draft.items.map((item) =>
         <li className="rounded-md border bg-white p-2 text-xs" key={item.id}>
           {item.position + 1}. Mídia · {(item.durationMs / 1000).toLocaleString('pt-BR')} s

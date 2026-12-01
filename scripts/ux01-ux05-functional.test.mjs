@@ -31,7 +31,7 @@ test('UX03: mídia usa capabilities, URL assinada sem credenciais, init/finalize
 test('UX04: versão publicada e player vêm de catálogos sem substituir CAS', () => {
   const picker=read('components/DoohPublishedPlaylistPicker.tsx'), target=read('components/DoohSchedulePlayerPicker.tsx');
   const schedule=read('components/DoohScheduleDetailsCasEditor.tsx'), dest=read('components/DoohScheduleTargetsCasEditor.tsx');
-  assert.match(picker,/parseDoohPlaylistCatalog/);assert.match(picker,/parseDoohPlaylistDetail/);
+  assert.match(picker,/parseDoohReusablePlaylistCatalog/);assert.match(picker,/parseDoohPlaylistDetail/);
   assert.match(picker,/status === 'PUBLISHED'/);assert.match(target,/parseDoohPlayerInventoryResponse/);
   assert.match(schedule,/DoohPublishedPlaylistPicker/);assert.match(schedule,/buildScheduleDetailsCas/);
   assert.match(dest,/DoohSchedulePlayerPicker/);assert.match(dest,/buildScheduleTargetsCas/);
