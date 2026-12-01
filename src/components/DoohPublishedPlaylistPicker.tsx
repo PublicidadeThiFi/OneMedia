@@ -20,7 +20,7 @@ export function DoohPublishedPlaylistPicker({ companyId, value, onChange, disabl
   useEffect(() => {
     setItems(null); setPlaylistId(''); setVersions(null); setError('');
     const controller = new AbortController();
-    void apiClient.get<unknown>('/dooh/playlists', { signal: controller.signal })
+    void apiClient.get<unknown>('/dooh/playlists', { signal: controller.signal, params: { scope: 'reusable' } })
       .then(({ data }) => {
         if (controller.signal.aborted) return;
         const parsed = parseDoohPlaylistCatalog(data, companyId);

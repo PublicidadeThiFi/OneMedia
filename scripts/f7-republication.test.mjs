@@ -18,3 +18,17 @@ test('rejects wrong draft scope, not ready media and non published schedule',()=
 test('rejects invalid time windows and preserves day-only scheduling',()=>{for(const e of ['',localInputFor(now),localInputFor(now+31*86400000)])assert.equal(body(draft,link,schedule,player,e),null);assert.equal(body(draft,link,schedule,player,end,[1,1]),null);assert.equal(body(draft,link,schedule,player,end,[1],1200,480),null);const v=body(draft,link,schedule,player,end,[2],null,null);assert.deepEqual(v.weekdays,[2]);assert.equal(v.dailyStartMinute,null);});
 test('receipt proves only an exact new desired version, not playback',()=>{const r={screenId:screen,playerId,previousScheduleId:scheduleId,scheduleId:id(20),playlistVersionId:draftId,status:'UPDATE_PREPARED',manifestVersion:'11'};const check=v=>parseRepublicationReceipt(v,screen,playerId,scheduleId,draftId,'10');assert.equal(check(r),true);for(const v of [{...r,manifestVersion:'10'},{...r,previousScheduleId:id(99)},{...r,scheduleId},{...r,playlistVersionId:priorVersion},{...r,status:'PLAYING'}])assert.equal(check(v),false);});
 test('future review uses exact local start and a bounded horizon',()=>{const start=localInputFor(now+120000);const v=buildRepublication(draft,link,schedule,player,screen,playerId,end,'UTC',[],null,null,now,start);assert.equal(v.startsAt,new Date(now+120000).toISOString());for(const value of [localInputFor(now),localInputFor(now+8*86400000),'invalid'])assert.equal(buildRepublication(draft,link,schedule,player,screen,playerId,end,'UTC',[],null,null,now,value),null);});
+
+test('interprets existing schedule dates in its saved zone and starts from the synced clock', () => {
+  const zone = 'America/Sao_Paulo';
+  const create = start => buildRepublication(
+    draft, link, { ...schedule, timezone: zone }, player, screen, playerId,
+    '2026-11-27T09:00', zone, [1, 3], 480, 1200, now, start, zone,
+  );
+  assert.equal(create()?.startsAt, '2026-11-26T12:00:00.000Z');
+  assert.equal(create()?.endsAt, '2026-11-27T12:00:00.000Z');
+  assert.equal(create('2026-11-26T09:10')?.startsAt, '2026-11-26T12:10:00.000Z');
+  assert.equal(create('2026-11-26T08:59'), null);
+  assert.equal(create()?.dailyStartMinute, 480);
+  assert.equal(create()?.timezone, zone);
+});

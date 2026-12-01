@@ -47,7 +47,7 @@ export function DoohPlaylistCatalogReadOnly({ standalone = false }: { standalone
     if (!allowed || !companyId) { setLoading(false); return; }
     const controller = new AbortController();
     setLoading(true);
-    void apiClient.get<unknown>('/dooh/playlists', { signal: controller.signal })
+    void apiClient.get<unknown>('/dooh/playlists', { signal: controller.signal, params: { scope: 'reusable' } })
       .then(({ data }) => {
         if (controller.signal.aborted) return;
         const projected = parseDoohPlaylistCatalog(data, companyId);
@@ -109,7 +109,7 @@ export function DoohPlaylistCatalogReadOnly({ standalone = false }: { standalone
           <thead className="border-b bg-gray-50"><tr><th className="p-3">Sequência</th><th className="p-3">Situação</th><th className="p-3">Atualizada</th><th className="p-3 text-right">Ações</th></tr></thead>
           <tbody>{entries.map((playlist) => <tr key={playlist.id} className="border-b text-gray-700">
             <td className="p-3 break-words font-medium">{playlist.name}</td>
-            <td className="p-3">{(() => { const st = playlist.status !== 'ACTIVE' ? { t: 'Arquivada', c: 'bg-gray-100 text-gray-700 ring-gray-200' } : playlist.currentVersion === 0 ? { t: 'Ainda não publicada', c: 'bg-gray-100 text-gray-700 ring-gray-200' } : { t: 'Publicada', c: 'bg-emerald-50 text-emerald-800 ring-emerald-200' }; return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${st.c}`}>{st.t}</span>; })()}</td>
+            <td className="p-3">{(() => { const st = playlist.status !== 'ACTIVE' ? { t: 'Arquivada', c: 'bg-gray-100 text-gray-700 ring-gray-200' } : playlist.currentVersion === 0 ? { t: standalone ? 'Rascunho' : 'Ainda não publicada', c: 'bg-gray-100 text-gray-700 ring-gray-200' } : { t: standalone ? 'Pronta para usar' : 'Publicada', c: 'bg-emerald-50 text-emerald-800 ring-emerald-200' }; return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${st.c}`}>{st.t}</span>; })()}</td>
             <td className="p-3" title={doohFullDate(playlist.updatedAt)}>{dateText(playlist.updatedAt)}</td>
             <td className="p-3"><div className="flex flex-wrap justify-end gap-2">
               {playlist.status === 'ACTIVE' && <Button type="button" variant="outline" size="sm" aria-label={`Editar ${playlist.name}`} onClick={() => { setSelectedId(playlist.id); setAction('edit'); setSuccessMessage(''); }}>Editar</Button>}
@@ -121,7 +121,7 @@ export function DoohPlaylistCatalogReadOnly({ standalone = false }: { standalone
     </>}
     {action === 'create' && entries && companyId && <DoohPlaylistCreateRename companyId={companyId} playlists={entries} onChanged={() => setRefresh((n) => n + 1)} />}
     {action === 'edit' && entries && companyId && <div className="space-y-4">
-      <DoohPlaylistDraftEditor companyId={companyId} playlists={entries} initialPlaylistId={selectedId} onChanged={() => { setRefresh((n) => n + 1); setSuccessMessage('Mídias atualizadas. Ajuste a ordem abaixo e depois publique.'); }} />
+      <DoohPlaylistDraftEditor companyId={companyId} playlists={entries} initialPlaylistId={selectedId} onChanged={() => { setRefresh((n) => n + 1); setSuccessMessage(standalone ? 'Mídias atualizadas. Ajuste a ordem e depois clique em Deixar pronta.' : 'Mídias atualizadas. Ajuste a ordem abaixo e depois publique.'); }} />
       <DoohPlaylistDraftReorder companyId={companyId} playlists={entries} initialPlaylistId={selectedId} onChanged={() => setRefresh((n) => n + 1)} />
       {entries.some((p) => p.id === selectedId && p.draftVersion !== null) && <Button type="button" onClick={() => setAction('publish')}>Continuar para publicar</Button>}
     </div>}
