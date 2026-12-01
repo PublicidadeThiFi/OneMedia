@@ -1,5 +1,5 @@
 import { doohMediaDisplayName } from '../lib/doohMediaDisplayName';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import apiClient from '../lib/apiClient';
 import { useInlineConfirm } from './DoohInlineConfirm';
 import { useAuth } from '../contexts/AuthContext';
@@ -18,7 +18,7 @@ import { parseDoohSchedule, parseDoohScheduleTargets, type DoohScheduleSummary }
 import { buildSchedulePublishCas, parseSchedulePublishReceipt } from '../lib/doohSchedulePublishCasContract';
 import { parseDoohPlayerDetail, type DoohPlayerDetailView } from '../lib/doohPlayerDetailContract';
 import { parseManifestPreflight, buildManifestCasRequest, manifestCasResult, type ManifestPreflightView } from '../lib/doohManifestPublishCasContract';
-import { buildGuidedSchedulePlan, localInputFor, preflightWindow, parseGuidedScheduleCapability,
+import { buildGuidedSchedulePlan, preflightWindow, parseGuidedScheduleCapability,
   parseGuidedScheduleLink, parseGuidedScheduleReceipt, parseSimpleBooleanCapability,
   parseSchedulePublishCapability, parseManifestCapability, guidedPublishError,
   type GuidedScheduleLink } from '../lib/doohGuidedPublicationContract';
@@ -47,13 +47,20 @@ function RenewalPolicy({cap,choice,scheduled,disabled,onChange}:{cap:RenewalCapa
 
 const minuteLabel=(value:number|null|undefined)=>value==null?'—':`${String(Math.floor(value/60)).padStart(2,'0')}:${String(value%60).padStart(2,'0')}`;
 const inputAt = (time: number) => doohUxLocalFromIso(new Date(time).toISOString(), DOOH_PLATFORM_ZONE);
+const wallInputAt = (time: number, zone: string) => Number.isFinite(time) ? doohUxLocalFromIso(new Date(time).toISOString(), zone) : '';
+const zoneLabel = (zone: string) => zone === DOOH_PLATFORM_ZONE ? 'Brasília' : zone;
+function dailyInput(day: string, minute: number) {
+  if (!day || !Number.isInteger(minute) || minute < 0 || minute > 1440) return '';
+  const midnight = Date.parse(`${day}T00:00:00Z`);
+  return Number.isFinite(midnight) ? new Date(midnight + minute * 60_000).toISOString().slice(0, 16) : '';
+}
 const WEEKDAYS = ['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
-interface Props { screen: OperationalScreen; draft: GuidedContentDraft|null; onChanged: () => void; editorBlocked?: boolean; recommendPublication?: boolean; onPublishingChange?: (value:boolean)=>void; }
+interface Props { screen: OperationalScreen; draft: GuidedContentDraft|null; onChanged: () => void; editorBlocked?: boolean; recommendPublication?: boolean; onPublishingChange?: (value:boolean)=>void; playlistPicker?: ReactNode; choosingPlaylist?: boolean; }
 type Caps = {guided:boolean;playlist:boolean;schedule:boolean;qaOnly:boolean;manifest:boolean;mode:'PILOT'|'QA'|'DISABLED'};
 const DENIED: Caps = {guided:false,playlist:false,schedule:false,qaOnly:true,manifest:false,mode:'DISABLED'};
 
 /** UX10/F3B: explicit, independently confirmable CAS stages. No automatic retries or background publication. */
-export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocked=false,recommendPublication=false,onPublishingChange}:Props) {
+export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocked=false,recommendPublication=false,onPublishingChange,playlistPicker,choosingPlaylist=false}:Props) {
   const { now: serverNow, localZone } = useDoohClock();
   const scheduleZone = DOOH_PLATFORM_ZONE;
   const { ask, confirmUi } = useInlineConfirm();
@@ -92,6 +99,7 @@ export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocke
   const [show,setShow]=useState(false);
   const [single,setSingle]=useState(false);
   const [linkedSchedule,setLinkedSchedule]=useState<DoohScheduleSummary|null>(null);
+  const replacementZone = linkedSchedule?.timezone ?? scheduleZone;
   const [prepared,setPrepared]=useState(false);
   const [replaceEnabled,setReplaceEnabled]=useState(false);
   const [pauseEnabled,setPauseEnabled]=useState(false);
@@ -198,7 +206,7 @@ export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocke
         const revision=JSON.stringify([contextKey,saved.id,saved.updatedAt,player?.desiredManifestVersion]);
         if(replaceRevision.current!==revision){
           replaceRevision.current=revision;
-          setReplaceEnd(saved.endsAt&&Date.parse(saved.endsAt)>Date.now()?localInputFor(Date.parse(saved.endsAt)):'');
+          setReplaceEnd(saved.endsAt ? doohUxLocalFromIso(saved.endsAt, saved.timezone) : '');
           setReplaceDays(saved.weekdays);setReplaceDaily(saved.dailyStartMinute!==null);
           setReplaceFirst(saved.dailyStartMinute??480);setReplaceLast(saved.dailyEndMinute??1200);
         }
@@ -269,37 +277,41 @@ export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocke
       return 'Na faixa diária, escolha um horário final depois do horário inicial.';
     return 'Confira se todas as mídias estão prontas e revise o período escolhido.';
   })();
-  const dateHint = (value: string, daily = false) => {
-    const hint = scheduleLocalHint(value, scheduleZone, localZone, daily);
+  const dateHint = (value: string, daily = false, zone = scheduleZone) => {
+    const hint = scheduleLocalHint(value, zone, localZone, daily)
+      ?? (doohUxIsoWithOffset(value, zone) ? 'o mesmo horário.' : null);
     return hint ? <span className="mt-1 block text-xs text-gray-600">No seu horário: {hint}</span> : null;
   };
   const dailyHintDate = (startNow && single && !link?.scheduleId && serverNow !== null
     ? inputAt(serverNow) : start).slice(0, 10);
+  const replaceDailyDate = (scheduleFuture ? futureStart
+    : serverNow === null ? '' : wallInputAt(serverNow, replacementZone)).slice(0, 10);
   const singleAllowed=single&&!!link&&link.playerId===screen.playerId&&!screen.commercialUnit&&screen.player?.lifecycleStatus==='ACTIVE'&&
     caps.playlist&&scheduleAllowed&&manifestAllowed;
   const replacing=replaceEnabled&&link?.status==='PUBLISHED';
   const paused=link?.status==='PAUSED';
   const pauseBody=pauseEnabled&&!screen.commercialUnit&&scheduleAllowed&&manifestAllowed?buildPausePublication(link,linkedSchedule,replacePlayer,screen.id,screen.playerId,screen.contentPlaylistId):null;
   const resumeMode=reviewedRenewalMode(renewalChoice,replaceRenewal,!!(linkedSchedule&&(linkedSchedule.weekdays.length||linkedSchedule.dailyStartMinute!==null)));
-  const resumeBody=(now:number)=>{
-    if(!paused||!pauseEnabled||screen.commercialUnit||!caps.playlist||!scheduleAllowed||!manifestAllowed||!resumeMode)return null;
-    const body=buildResumePublication(resumeSnapshot,link,linkedSchedule,replacePlayer,screen.id,screen.playerId,screen.contentPlaylistId,resumeMode==='CONTINUOUS'?technicalRenewalEnd(now):replaceEnd,now);
+  const resumeBody=(now:number|null)=>{
+    if(now===null||!paused||!pauseEnabled||screen.commercialUnit||!caps.playlist||!scheduleAllowed||!manifestAllowed||!resumeMode)return null;
+    const endLocal=resumeMode==='CONTINUOUS'?wallInputAt(now+29*86_400_000,replacementZone):replaceEnd;
+    const body=buildResumePublication(resumeSnapshot,link,linkedSchedule,replacePlayer,screen.id,screen.playerId,screen.contentPlaylistId,endLocal,now,replacementZone);
     return body?{...body,...(replaceRenewal.enabled?{renewalMode:resumeMode}:{})}:null;
   };
   const replaceAllowed=replacing&&!screen.commercialUnit&&!!draft?.playlistId&&draft.playlistId===screen.contentPlaylistId&&caps.playlist&&scheduleAllowed&&manifestAllowed&&canReviewRepublication(link,linkedSchedule,replacePlayer,screen.id,screen.playerId);
   const replacementMode=reviewedRenewalMode(renewalChoice,replaceRenewal,replaceDays.length>0||replaceDaily);
-  const replacementBody=(now:number)=>{
-    if(!replacementMode)return null;
-    const startMs=scheduleFuture?Date.parse(futureStart):now;
-    const continuousEnd=scheduleFuture?technicalRenewalEnd(startMs):technicalRenewalEnd(now);
-    const body=buildRepublication(draft,link,linkedSchedule,replacePlayer,screen.id,screen.playerId,replacementMode==='CONTINUOUS'?continuousEnd:replaceEnd,linkedSchedule?.timezone??timezone,replaceDays,replaceDaily?replaceFirst:null,replaceDaily?replaceLast:null,now,scheduleFuture?futureStart:undefined);
+  const replacementBody=(now:number|null)=>{
+    if(now===null||!replacementMode)return null;
+    const startMs=scheduleFuture?Date.parse(doohUxIsoWithOffset(futureStart,replacementZone)??''):now;
+    const endLocal=replacementMode==='CONTINUOUS'?wallInputAt(startMs+29*86_400_000,replacementZone):replaceEnd;
+    const body=buildRepublication(draft,link,linkedSchedule,replacePlayer,screen.id,screen.playerId,endLocal,replacementZone,replaceDays,replaceDaily?replaceFirst:null,replaceDaily?replaceLast:null,now,scheduleFuture?futureStart:undefined,replacementZone);
     return body?{...body,...(replaceRenewal.enabled?{renewalMode:replacementMode}:{})}:null;
   };
   const historical=history?.entries.find(e=>e.scheduleId===historyId)??null;
   const historicalScheduled=!!(historical&&(historical.weekdays.length||historical.dailyStartMinute!==null));
   const restoreMode=reviewedRenewalMode(restoreChoice,replaceRenewal,historicalScheduled);
-  const restoreBody=(now:number)=>{
-    if(!restoreMode||!(replaceAllowed||(paused&&pauseEnabled&&!screen.commercialUnit&&caps.playlist&&scheduleAllowed&&manifestAllowed))||draft?.playlistId!==screen.contentPlaylistId)return null;
+  const restoreBody=(now:number|null)=>{
+    if(now===null||!restoreMode||!(replaceAllowed||(paused&&pauseEnabled&&!screen.commercialUnit&&caps.playlist&&scheduleAllowed&&manifestAllowed))||draft?.playlistId!==screen.contentPlaylistId)return null;
     const body=buildRestorePublication(historical,draft,link,linkedSchedule,replacePlayer,screen.id,screen.playerId,restoreMode==='CONTINUOUS'?technicalRenewalEnd(now):restoreEnd,now);
     return body?{...body,renewalMode:restoreMode}:null;
   };
@@ -336,18 +348,18 @@ export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocke
     return 'Pausa publicada. A TV para em até 1 minuto, com ela ligada.';
   }
   async function resumePublication(ctl:AbortController,key:string){
-    const body=resumeBody(Date.now());
-    if(!body||futureIntent?.status==='PENDING')throw Error('Resume unavailable');
+    const reviewed=resumeBody(serverNow);
+    if(!reviewed||futureIntent?.status==='PENDING')throw Error('Resume unavailable');
     if(!await ask('Retomar o conteúdo anteriormente publicado com o período e a autorização agora escolhidos? O rascunho em edição não será publicado.'))return;
-    const result=await apiClient.post<unknown>(`/dooh/operational-screens/${encodeURIComponent(screen.id)}/resume-publication`,body,{signal:ctl.signal});
+    const result=await apiClient.post<unknown>(`/dooh/operational-screens/${encodeURIComponent(screen.id)}/resume-publication`,reviewed,{signal:ctl.signal});
     if(ctl.signal.aborted||activeKey.current!==key)return;
-    if(!parseRepublicationReceipt(result.data,screen.id,body.expectedPlayerId,body.expectedScheduleId,body.playlistVersionId,body.expectedManifestVersion))throw Error('Unconfirmed resume');
+    if(!parseRepublicationReceipt(result.data,screen.id,reviewed.expectedPlayerId,reviewed.expectedScheduleId,reviewed.playlistVersionId,reviewed.expectedManifestVersion))throw Error('Unconfirmed resume');
     setPrepared(true);
     return 'Programação retomada. A TV volta a exibir em até 1 minuto, nos horários escolhidos.';
   }
 
   async function restorePublication(ctl:AbortController,key:string){
-    const body=restoreBody(Date.now());
+    const body=restoreBody(serverNow);
     if(!body||futureIntent?.status==='PENDING')throw Error('Restore unavailable');
     if(!await ask('Restaurar esta programação anterior em uma nova publicação? Os horários serão preservados, o período será novo e a renovação automática anterior será revogada. Somente a nova autorização escolhida poderá ser registrada. Rascunhos alterados não serão sobrescritos.'))return;
     const response=await apiClient.post<unknown>(`/dooh/operational-screens/${encodeURIComponent(screen.id)}/restore-publication`,body,{signal:ctl.signal});
@@ -358,10 +370,10 @@ export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocke
   }
 
   async function publishReplacement(ctl:AbortController,key:string){
-    const body=replacementBody(Date.now());
+    const body=replacementBody(serverNow);
     if(!replaceAllowed||!body||futureIntent?.status==='PENDING')throw Error('Replacement unavailable');
     if(scheduleFuture){
-      if(!futureEnabled||!await ask(`Agendar alteração para ${new Date(body.startsAt).toLocaleString('pt-BR')}? A programação atual não será alterada agora. A ativação depende das permissões e da sincronização.`))return;
+      if(!futureEnabled||!await ask(`Agendar alteração para ${new Date(body.startsAt).toLocaleString('pt-BR',{timeZone:replacementZone})} (horário da programação)? A programação atual não será alterada agora. A ativação depende das permissões e da sincronização.`))return;
       const result=await apiClient.post<unknown>(`/dooh/operational-screens/${encodeURIComponent(screen.id)}/future-republication`,body,{signal:ctl.signal});
       if(ctl.signal.aborted||activeKey.current!==key)return;
       if(!futureRepublicationReceipt(result.data,screen.id,body.startsAt,body.endsAt))throw Error('Unconfirmed future publication');
@@ -494,13 +506,13 @@ export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocke
               <label className="block">Publicação anterior<select className="block w-full rounded border p-2" value={historyId} disabled={isBusy} onChange={e=>{setHistoryId(e.target.value);setRestoreChoice('NONE');}}><option value="">Selecione</option>{history.entries.map(e=><option key={e.scheduleId} value={e.scheduleId}>{new Date(e.publishedAt).toLocaleString('pt-BR')} · versão {e.version} · {e.items.length} mídia(s)</option>)}</select></label>
               {historical&&<><ol className="list-decimal pl-5">{historical.items.map(i=><li key={i.id}>{i.name} · {i.durationMs/1000}s</li>)}</ol><p>{historical.weekdays.length?historical.weekdays.map(d=>WEEKDAYS[d-1]).join(', '):'Todos os dias'} · {historical.dailyStartMinute===null?'Dia inteiro':`${minuteLabel(historical.dailyStartMinute)}–${minuteLabel(historical.dailyEndMinute)}`} · {historical.timezone}</p>{restoreMode!=='CONTINUOUS'&&<label className="block">Nova data final (horário local do navegador: {timezone})<input type="datetime-local" className="w-full rounded border p-2" value={restoreEnd} disabled={isBusy} onChange={e=>setRestoreEnd(e.target.value)}/></label>}<RenewalPolicy cap={replaceRenewal} choice={restoreChoice} scheduled={historicalScheduled} disabled={isBusy} onChange={setRestoreChoice}/></>}
               <p className="text-xs">Se houver alterações salvas no rascunho, a restauração será recusada para preservá-las. Aguarde a instalação da versão atual e cancele eventuais alterações futuras.</p>
-              <Button type="button" variant="outline" disabled={isBusy||prepared||!restoreBody(Date.now())||futureIntent?.status==='PENDING'} onClick={()=>void run(restorePublication)}>Confirmar e restaurar programação</Button>
+              <Button type="button" variant="outline" disabled={isBusy||prepared||!restoreBody(serverNow)||futureIntent?.status==='PENDING'} onClick={()=>void run(restorePublication)}>Confirmar e restaurar programação</Button>
             </>}
           </details>;
   if(!allowed)return <p className="text-sm text-gray-600">Só administradores com acesso completo podem publicar.</p>;
   return <div className="rounded-lg border border-indigo-200 bg-white p-4 space-y-3" aria-label={`Publicação guiada da tela ${screen.name}`}>
     <div className="flex justify-between gap-2 items-center"><h5 className="font-semibold">3. Quando exibir</h5><Button type="button" variant={recommendPublication && !show ? "default" : "outline"} size="sm" disabled={busy||editorBlocked} aria-expanded={show} onClick={()=>setShow(v=>!v)}>{show?'Recolher':'Escolher quando exibir e publicar'}</Button></div>
-    {!show?<p className="text-xs text-gray-600">Depois de organizar as mídias, escolha quando exibir e publique na TV.</p>:<>
+    {!show?<p className="text-xs text-gray-600">Use mídias avulsas ou uma playlist pronta. Depois, escolha quando exibir e publique na TV.</p>:<>
       {!loaded&&<p role="status" className="text-sm">Carregando…</p>}
       {error&&<p role="alert" className="rounded border border-red-200 bg-red-50 p-2 text-sm text-red-800">{error}</p>}
       {notice&&<p role="status" className="rounded border border-green-200 bg-green-50 p-2 text-sm text-green-800">{notice}</p>}
@@ -520,29 +532,30 @@ export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocke
             <p>Retomar volta a exibir o que estava publicado antes da pausa. Mudanças ainda não publicadas não entram.</p>
             {resumeSnapshot&&<p>{playlist?.name} · {resumeSnapshot.items.length} mídia(s) · duração total {resumeSnapshot.totalDurationMs/1000}s.</p>}
             <p>Horários preservados: {linkedSchedule?.dailyStartMinute===null?'Dia inteiro':`${minuteLabel(linkedSchedule?.dailyStartMinute)}–${minuteLabel(linkedSchedule?.dailyEndMinute)}`} · {linkedSchedule?.weekdays.length?linkedSchedule.weekdays.map(d=>WEEKDAYS[d-1]).join(', '):'Todos os dias'} · {linkedSchedule?.timezone}.</p>
-            {resumeMode!=='CONTINUOUS'&&<label className="block">Nova data final (horário local do navegador: {timezone})<input type="datetime-local" value={replaceEnd} disabled={isBusy} className="w-full rounded border p-2" onChange={e=>setReplaceEnd(e.target.value)}/></label>}
+            {resumeMode!=='CONTINUOUS'&&<label className="block">Nova data final ({zoneLabel(replacementZone)})<input type="datetime-local" value={replaceEnd} disabled={isBusy} className="w-full rounded border p-2" onChange={e=>setReplaceEnd(e.target.value)}/>{dateHint(replaceEnd, false, replacementZone)}</label>}
             <RenewalPolicy cap={replaceRenewal} choice={renewalChoice} scheduled={!!(linkedSchedule&&(linkedSchedule.weekdays.length||linkedSchedule.dailyStartMinute!==null))} disabled={isBusy} onChange={setRenewalChoice}/>
-            {!resumeBody(Date.now())&&<p role="status" className="text-amber-800">Aguarde a TV confirmar a pausa (até 1 minuto com ela ligada) e escolha um período válido.</p>}
-            <Button type="button" disabled={isBusy||!resumeBody(Date.now())||futureIntent?.status==='PENDING'} onClick={()=>void run(resumePublication)}>Retomar programação</Button>
+            {!resumeBody(serverNow)&&<p role="status" className="text-amber-800">{serverNow===null?'Aguarde a sincronização do horário.':'Aguarde a TV confirmar a pausa (até 1 minuto com ela ligada) e escolha um período válido.'}</p>}
+            <Button type="button" disabled={isBusy||!resumeBody(serverNow)||futureIntent?.status==='PENDING'} onClick={()=>void run(resumePublication)}>Retomar programação</Button>
           </>}
           <Button type="button" variant="outline" size="sm" disabled={isBusy} onClick={()=>{setPrepared(false);setRefresh(v=>v+1);onChanged();}}>Atualizar situação</Button>
         </div>}
         {replacing&&<div className="rounded-lg border p-3 space-y-3 text-sm">
           <strong>Publicar alterações</strong>
           <p>Confira a sequência de {screen.name}. {scheduleFuture?'A mudança entra no horário escolhido; até lá, a TV continua com a programação atual.':'A mudança entra em até 1 minuto. Enquanto isso, a TV continua com a programação atual.'}</p>
-          {futureIntent&&<div className="rounded border p-2 space-y-2" role="status"><strong>{futureIntent.status==='PENDING'?'Alteração agendada':futureIntent.status==='ACTIVATED'?'Alteração aplicada':futureIntent.status==='CANCELLED'?'Alteração cancelada':'Alteração não aplicada'}</strong><p>Início solicitado: {new Date(futureIntent.startsAt).toLocaleString('pt-BR')}.</p>{futureIntent.status==='PENDING'&&<Button type="button" variant="outline" size="sm" disabled={isBusy} onClick={()=>void run(cancelFuture)}>Cancelar alteração agendada</Button>}</div>}
-          {futureEnabled&&futureIntent?.status!=='PENDING'&&<><label className="flex gap-2"><input type="checkbox" checked={scheduleFuture} disabled={isBusy} onChange={e=>{setScheduleFuture(e.target.checked);if(e.target.checked&&!futureStart)setFutureStart(localInputFor(Date.now()+10*60_000));}}/>Iniciar em uma data futura</label>{scheduleFuture&&<label className="block">Começar em (horário local do navegador: {timezone})<input type="datetime-local" className="w-full rounded border p-2" value={futureStart} disabled={isBusy} onChange={e=>setFutureStart(e.target.value)}/><span className="text-xs">Até 7 dias à frente. Não mude a sequência até a alteração entrar.</span></label>}</>}
-          {draft?.items.length?<ol className="list-decimal pl-5">{draft.items.map(item=><li key={item.id}>{doohMediaDisplayName(item.mediaName)} · {item.durationMs/1000}s</li>)}</ol>:<p>Adicione mídia pronta à sequência.</p>}
-          {replacementMode!=='CONTINUOUS'&&<label className="block">Terminar em (horário local do navegador: {timezone})<input type="datetime-local" className="w-full rounded border p-2" value={replaceEnd} disabled={isBusy} onChange={e=>setReplaceEnd(e.target.value)}/></label>}
-          <p className="text-xs text-gray-600">Fuso dos horários: {linkedSchedule?.timezone}.</p>
+          {futureIntent&&<div className="rounded border p-2 space-y-2" role="status"><strong>{futureIntent.status==='PENDING'?'Alteração agendada':futureIntent.status==='ACTIVATED'?'Alteração aplicada':futureIntent.status==='CANCELLED'?'Alteração cancelada':'Alteração não aplicada'}</strong><p>Início solicitado: {new Date(futureIntent.startsAt).toLocaleString('pt-BR',{timeZone:replacementZone})} ({zoneLabel(replacementZone)}).{dateHint(doohUxLocalFromIso(futureIntent.startsAt,replacementZone),false,replacementZone)}</p>{futureIntent.status==='PENDING'&&<Button type="button" variant="outline" size="sm" disabled={isBusy} onClick={()=>void run(cancelFuture)}>Cancelar alteração agendada</Button>}</div>}
+          {futureIntent?.status!=='PENDING' && playlistPicker}
+          {draft?.items.length?<ol className="list-decimal pl-5">{draft.items.map(item=><li key={item.id}>{doohMediaDisplayName(item.mediaName)} · {item.durationMs/1000}s</li>)}</ol>:<p>Escolha uma playlist pronta ou adicione mídias avulsas na etapa anterior.</p>}
+          <p className="text-xs font-medium text-gray-700">Horários da programação em {zoneLabel(replacementZone)}</p>
+          {futureEnabled&&futureIntent?.status!=='PENDING'&&<><label className="flex gap-2"><input type="checkbox" checked={scheduleFuture} disabled={isBusy||serverNow===null} onChange={e=>{setScheduleFuture(e.target.checked);if(e.target.checked&&!futureStart&&serverNow!==null)setFutureStart(wallInputAt(serverNow+10*60_000,replacementZone));}}/>Iniciar em uma data futura</label>{scheduleFuture&&<label className="block">Começar em<input type="datetime-local" className="w-full rounded border p-2" value={futureStart} disabled={isBusy} onChange={e=>setFutureStart(e.target.value)}/>{dateHint(futureStart,false,replacementZone)}<span className="text-xs">Até 7 dias à frente. Não mude a sequência até a alteração entrar.</span></label>}</>}
+          {replacementMode!=='CONTINUOUS'&&<label className="block">Terminar em<input type="datetime-local" className="w-full rounded border p-2" value={replaceEnd} disabled={isBusy} onChange={e=>setReplaceEnd(e.target.value)}/>{dateHint(replaceEnd,false,replacementZone)}</label>}
           <div className="flex gap-2 flex-wrap">{WEEKDAYS.map((name,i)=><label key={i} className="flex gap-1 items-center"><input type="checkbox" checked={replaceDays.includes(i+1)} disabled={isBusy||replacementMode==='CONTINUOUS'} onChange={e=>setReplaceDays(old=>e.target.checked?[...old,i+1]:old.filter(d=>d!==i+1))}/>{name}</label>)}</div>
           <p className="text-xs">Nenhum dia selecionado = todos os dias.</p>
           <label className="flex gap-2"><input type="checkbox" checked={replaceDaily} disabled={isBusy||replacementMode==='CONTINUOUS'} onChange={e=>setReplaceDaily(e.target.checked)}/>Limitar horário diário</label>
-          {replaceDaily&&<div className="grid grid-cols-2 gap-2"><label>De (HH:mm)<input className="w-full rounded border p-2" type="time" value={Number.isFinite(replaceFirst)?minuteLabel(replaceFirst):''} disabled={isBusy} onChange={e=>{const [h,m]=e.target.value.split(':').map(Number);setReplaceFirst(e.target.value?h*60+m:NaN);}}/></label><label>Até (HH:mm)<input className="w-full rounded border p-2" type="time" value={replaceLast===1440?'00:00':Number.isFinite(replaceLast)?minuteLabel(replaceLast):''} disabled={isBusy} onChange={e=>{const [h,m]=e.target.value.split(':').map(Number);setReplaceLast(e.target.value?(h*60+m||1440):NaN);}}/></label><p className="col-span-2 text-xs">Fim às 00:00 significa fim do dia (24:00).</p></div>}
+          {replaceDaily&&<div className="grid grid-cols-2 gap-2"><label>Exibir a partir de<input className="w-full rounded border p-2" type="time" value={Number.isFinite(replaceFirst)?minuteLabel(replaceFirst):''} disabled={isBusy} onChange={e=>{const [h,m]=e.target.value.split(':').map(Number);setReplaceFirst(e.target.value?h*60+m:NaN);}}/>{dateHint(dailyInput(replaceDailyDate,replaceFirst),true,replacementZone)}</label><label>Exibir até<input className="w-full rounded border p-2" type="time" value={replaceLast===1440?'00:00':Number.isFinite(replaceLast)?minuteLabel(replaceLast):''} disabled={isBusy} onChange={e=>{const [h,m]=e.target.value.split(':').map(Number);setReplaceLast(e.target.value?(h*60+m||1440):NaN);}}/>{dateHint(dailyInput(replaceDailyDate,replaceLast),true,replacementZone)}</label><p className="col-span-2 text-xs">Fim às 00:00 significa meia-noite do dia seguinte.</p></div>}
           <RenewalPolicy cap={replaceRenewal} choice={renewalChoice} scheduled={replaceDays.length>0||replaceDaily} disabled={isBusy} onChange={setRenewalChoice}/>
           {!replaceAllowed&&<p role="status" className="text-amber-800">Aguarde a TV confirmar a programação atual (até 1 minuto com ela ligada) para publicar alterações.</p>}
-          {replaceAllowed&&!replacementBody(Date.now())&&<p className="text-amber-800">Confira a sequência salva, a data final e os horários.</p>}
-          <Button type="button" disabled={isBusy||!replaceAllowed||!replacementBody(Date.now())||prepared||futureIntent?.status==='PENDING'} onClick={()=>void run(publishReplacement)}>{busy?'Publicando…':prepared?'Publicado. Enviando para a TV…':scheduleFuture?'Agendar alteração':'Publicar alterações'}</Button>
+          {replaceAllowed&&!replacementBody(serverNow)&&<p className="text-amber-800">{serverNow===null?'Aguarde a sincronização do horário para publicar.':'Confira a sequência salva, a data final e os horários.'}</p>}
+          <Button type="button" disabled={isBusy||choosingPlaylist||!replaceAllowed||!replacementBody(serverNow)||prepared||futureIntent?.status==='PENDING'} onClick={()=>void run(publishReplacement)}>{busy?'Publicando…':prepared?'Publicado. Enviando para a TV…':scheduleFuture?'Agendar alteração':'Publicar alterações'}</Button>
           <Button type="button" variant="outline" size="sm" disabled={isBusy} onClick={()=>{setPrepared(false);setRefresh(v=>v+1);onChanged();}}>Atualizar situação</Button>
           {(pauseEnabled||history)&&<details className="rounded border p-3 space-y-2"><summary className="cursor-pointer font-medium">Mais ações</summary>
   {pauseEnabled&&<div className="rounded border p-2 space-y-2"><p>Pausar para a programação desta tela sem apagar mídias nem desconectar o aparelho.</p><Button type="button" variant="outline" disabled={isBusy||!pauseBody||futureIntent?.status==='PENDING'} onClick={()=>void run(pausePublication)}>Pausar programação</Button></div>}
@@ -553,7 +566,8 @@ export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocke
           <strong>Publicar programação</strong>
           <p>Confira a tela, as mídias e os horários. O aparelho recebe a programação na próxima sincronização.</p>
           <p><strong>{screen.name}</strong>{screen.player?` · ${screen.player.name}`:''}</p>
-          {draft?.items.length?<ol className="list-decimal pl-5">{draft.items.map(item=><li key={item.id}>{doohMediaDisplayName(item.mediaName)} · {item.durationMs/1000}s</li>)}</ol>:<p>Adicione mídia pronta à sequência.</p>}
+          {!screen.commercialUnit && !link?.scheduleId && playlistPicker}
+          {draft?.items.length?<ol className="list-decimal pl-5">{draft.items.map(item=><li key={item.id}>{doohMediaDisplayName(item.mediaName)} · {item.durationMs/1000}s</li>)}</ol>:<p>Escolha uma playlist pronta ou adicione mídias avulsas na etapa anterior.</p>}
           {link?.scheduleId?<div className="space-y-1"><p>Período já salvo: {linkedSchedule?.startsAt?new Date(linkedSchedule.startsAt).toLocaleString('pt-BR',{timeZone:linkedSchedule.timezone}):'—'} até {linkedSchedule?.endsAt?new Date(linkedSchedule.endsAt).toLocaleString('pt-BR',{timeZone:linkedSchedule.timezone}):'—'} ({linkedSchedule?.timezone}).</p>
             <p>{linkedSchedule?.dailyStartMinute===null?'Dia inteiro':`${minuteLabel(linkedSchedule?.dailyStartMinute)}–${minuteLabel(linkedSchedule?.dailyEndMinute)}`} · {linkedSchedule?.weekdays.length?linkedSchedule.weekdays.map(d=>WEEKDAYS[d-1]).join(', '):'Todos os dias'}</p>
             </div>:<>
@@ -570,7 +584,7 @@ export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocke
           <RenewalPolicy cap={initialRenewal} choice={renewalChoice} scheduled={initialScheduled} disabled={isBusy} onChange={setRenewalChoice}/>
           {!singleAllowed&&<p className="text-amber-800">{screen.commercialUnit?'Esta tela está ligada a um ponto do Marketplace. Publique pelas etapas abaixo.':'Conecte um aparelho a esta tela para publicar.'}</p>}
           {!initialBody&&singleAllowed&&<p className="text-amber-800">{initialIssue}</p>}
-          <Button type="button" disabled={isBusy||!singleAllowed||!initialBody||prepared} onClick={()=>void run(publishInitial)}>{busy?'Publicando…':prepared?'Publicado. Enviando para a TV…':link?.scheduleId?'Retomar publicação':'Publicar'}</Button>
+          <Button type="button" disabled={isBusy||choosingPlaylist||!singleAllowed||!initialBody||prepared} onClick={()=>void run(publishInitial)}>{busy?'Publicando…':prepared?'Publicado. Enviando para a TV…':link?.scheduleId?'Retomar publicação':'Publicar'}</Button>
           <Button type="button" variant="outline" size="sm" disabled={isBusy} onClick={()=>{setPrepared(false);setRefresh(v=>v+1);onChanged();}}>Atualizar situação</Button>
         </div>}
         {/* F12: the separate steps are only for screens linked to a Marketplace point or when one-step publishing is off. */}
@@ -578,9 +592,10 @@ export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocke
         <p className="text-sm text-gray-600">Publicação em etapas (telas do Marketplace).</p>
         <div className="rounded-lg border p-3 space-y-2 text-sm">
           <strong>1. Publicar a sequência de mídias</strong>
+          {!link?.scheduleId && (!single || !!screen.commercialUnit) && playlistPicker}
           <p>{unreviewed>0?`${unreviewed} arquivo(s) ainda na sequência em edição.`:chosen?`Lista publicada (versão ${chosen.version}).`:'Adicione mídia à sequência antes de publicar.'}</p>
           {!caps.playlist&&<p className="text-xs text-amber-800">A publicação de sequências não está liberada para a sua empresa.</p>}
-          <Button size="sm" type="button" disabled={isBusy||!canPublishPlaylist||!consent} onClick={()=>void run(publishPlaylist)}>Publicar lista de mídias</Button>
+          <Button size="sm" type="button" disabled={isBusy||choosingPlaylist||!canPublishPlaylist||!consent} onClick={()=>void run(publishPlaylist)}>Publicar lista de mídias</Button>
         </div>
         <div className="rounded-lg border p-3 space-y-3 text-sm">
           <strong>2. Definir quando exibir</strong>

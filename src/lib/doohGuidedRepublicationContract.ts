@@ -3,6 +3,7 @@ import { buildInitialPublication } from './doohGuidedInitialPublicationContract.
 import type { GuidedContentDraft } from './doohGuidedScreenContentContract.ts';
 import type { GuidedScheduleLink } from './doohGuidedPublicationContract.ts';
 import { localInputFor } from './doohGuidedPublicationContract.ts';
+import { doohUxIsoWithOffset } from './doohUxLocalTime.ts';
 import type { DoohScheduleSummary } from './doohScheduleCatalogContract.ts';
 import type { InspectedPublishedPlaylist } from './doohPublishedVersionInspectionContract.ts';
 import type { DoohPlayerDetailView } from './doohPlayerDetailContract.ts';
@@ -12,13 +13,23 @@ export const republicationEnabled = (v:unknown) => record(v)?.enabled===true;
 export function canReviewRepublication(link:GuidedScheduleLink|null,schedule:DoohScheduleSummary|null,player:DoohPlayerDetailView|null,screenId:string,playerId:string|null) {
   return !!(link && schedule && player && playerId && link.screenId===screenId && link.playerId===playerId && player.id===playerId && player.lifecycleStatus==='ACTIVE' && player.credentialActive && !player.screen && version(player.desiredManifestVersion) && player.currentManifestVersion===player.desiredManifestVersion && link.scheduleId===schedule.id && link.playlistVersionId===schedule.playlistVersionId && link.status==='PUBLISHED' && schedule.status==='PUBLISHED' && schedule.priority==='STANDARD' && schedule.targetCount===1 && schedule.startsAt && schedule.endsAt && schedule.publishedAt);
 }
-export function buildRepublication(draft:GuidedContentDraft|null,link:GuidedScheduleLink|null,schedule:DoohScheduleSummary|null,player:DoohPlayerDetailView|null,screenId:string,playerId:string|null,endLocal:string,timezone:string,weekdays:readonly number[],dailyStartMinute:number|null,dailyEndMinute:number|null,now:number,startLocal?:string) {
+function publicationInputTime(value: string, zone?: string): number {
+  if (zone) {
+    const iso = doohUxIsoWithOffset(value, zone);
+    return iso ? Date.parse(iso) : NaN;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return NaN;
+  const time = Date.parse(value);
+  return Number.isFinite(time) && localInputFor(time) === value ? time : NaN;
+}
+
+export function buildRepublication(draft:GuidedContentDraft|null,link:GuidedScheduleLink|null,schedule:DoohScheduleSummary|null,player:DoohPlayerDetailView|null,screenId:string,playerId:string|null,endLocal:string,timezone:string,weekdays:readonly number[],dailyStartMinute:number|null,dailyEndMinute:number|null,now:number,startLocal?:string,inputZone?:string) {
   if(!draft || draft.screenId!==screenId || !draft.draftId || !schedule || !player || !canReviewRepublication(link,schedule,player,screenId,playerId))return null;
-  if(!Number.isFinite(now) || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(endLocal))return null;
-  const start=startLocal===undefined?now:Date.parse(startLocal);
-  if(startLocal!==undefined&&(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(startLocal)||!Number.isFinite(start)||localInputFor(start)!==startLocal||start<=now+60_000||start>now+7*86_400_000))return null;
-  const end=Date.parse(endLocal);
-  if(!Number.isFinite(end)||localInputFor(end)!==endLocal||end-start<60_000||end-start>30*86_400_000)return null;
+  if(!Number.isFinite(now))return null;
+  const start=startLocal===undefined?now:publicationInputTime(startLocal,inputZone);
+  if(startLocal!==undefined&&(!Number.isFinite(start)||start<=now+60_000||start>now+7*86_400_000))return null;
+  const end=publicationInputTime(endLocal,inputZone);
+  if(!Number.isFinite(end)||end-start<60_000||end-start>30*86_400_000)return null;
   if(!timezone||timezone.length>64)return null;
   try{new Intl.DateTimeFormat('en-US',{timeZone:timezone});}catch{return null;}
   if(weekdays.length>7||new Set(weekdays).size!==weekdays.length||weekdays.some(d=>!Number.isInteger(d)||d<1||d>7))return null;
@@ -56,13 +67,13 @@ export function buildPausePublication(link:GuidedScheduleLink|null,schedule:Dooh
 export function parsePausePublicationReceipt(raw:unknown,screenId:string,body:NonNullable<ReturnType<typeof buildPausePublication>>){
   const v=record(raw);return !!(v&&v.screenId===screenId&&v.playerId===body.expectedPlayerId&&v.scheduleId===body.expectedScheduleId&&v.status==='PAUSE_PREPARED'&&version(v.manifestVersion)&&BigInt(v.manifestVersion)===BigInt(body.expectedManifestVersion)+1n);
 }
-export function buildResumePublication(snapshot:InspectedPublishedPlaylist|null,link:GuidedScheduleLink|null,schedule:DoohScheduleSummary|null,player:DoohPlayerDetailView|null,screenId:string,playerId:string|null,playlistId:string|null,endLocal:string,now:number){
+export function buildResumePublication(snapshot:InspectedPublishedPlaylist|null,link:GuidedScheduleLink|null,schedule:DoohScheduleSummary|null,player:DoohPlayerDetailView|null,screenId:string,playerId:string|null,playlistId:string|null,endLocal:string,now:number,inputZone?:string){
   if(!snapshot||!link||!schedule||link.status!=='PAUSED'||schedule.status!=='PAUSED'||snapshot.playlistId!==playlistId||snapshot.versionId!==schedule.playlistVersionId||!snapshot.items.length||snapshot.items.length>200)return null;
   // The existing reviewer verifies all scope and version invariants. Only the status is normalized for the paused path.
   const base=buildPausePublication({...link,status:'PUBLISHED'},{...schedule,status:'PUBLISHED'},player,screenId,playerId,playlistId);
-  if(!base||!Number.isFinite(now)||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(endLocal))return null;
-  const end=Date.parse(endLocal);
-  if(!Number.isFinite(end)||localInputFor(end)!==endLocal||end-now<60_000||end-now>30*86_400_000)return null;
+  if(!base||!Number.isFinite(now))return null;
+  const end=publicationInputTime(endLocal,inputZone);
+  if(!Number.isFinite(end)||end-now<60_000||end-now>30*86_400_000)return null;
   return {...base,confirmation:'PUBLICAR_PROGRAMACAO_GUIADA' as const,playlistVersionId:snapshot.versionId,expectedItems:snapshot.items,startsAt:new Date(now).toISOString(),endsAt:new Date(end).toISOString(),timezone:schedule.timezone,weekdays:[...schedule.weekdays].sort((a,b)=>a-b),dailyStartMinute:schedule.dailyStartMinute,dailyEndMinute:schedule.dailyEndMinute};
 }
 
