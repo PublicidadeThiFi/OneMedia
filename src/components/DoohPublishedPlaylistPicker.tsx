@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import apiClient from '../lib/apiClient';
-import { parseDoohReusablePlaylistCatalog, parseDoohPlaylistDetail,
+import { doohPlaylistReadError, parseDoohReusablePlaylistCatalog, parseDoohPlaylistDetail,
   type DoohPlaylistSummary, type DoohPlaylistVersionSummary } from '../lib/doohPlaylistCatalogContract';
 
 /** UX04: verified tenant playlist names -> published version UUID, without changing the schedule DTO. */
@@ -28,7 +28,7 @@ export function DoohPublishedPlaylistPicker({ companyId, value, onChange, disabl
         setItems(parsed);
         if (suggestedPlaylistId && parsed.some(item => item.id === suggestedPlaylistId && item.status === 'ACTIVE' && item.currentVersion > 0))
           setPlaylistId(suggestedPlaylistId);
-      }).catch(() => { if (!controller.signal.aborted) setError('Não foi possível consultar as listas publicadas.'); });
+      }).catch((cause: unknown) => { if (!controller.signal.aborted) setError(doohPlaylistReadError(cause, 'catalog')); });
     return () => controller.abort();
   }, [companyId, suggestedPlaylistId]);
 

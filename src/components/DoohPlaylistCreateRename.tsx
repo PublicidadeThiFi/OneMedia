@@ -9,12 +9,12 @@ import { canWriteDoohPlaylists, doohPlaylistWriteError, normalizeDoohPlaylistNam
   parseDoohPlaylistCreated, parseDoohPlaylistRenamed, playlistSnapshotCurrent,
   validPlaylistSnapshot } from '../lib/doohPlaylistWriteContract';
 
-interface Props { companyId: string; playlists: readonly DoohPlaylistSummary[]; onChanged: () => void }
+interface Props { companyId: string; playlists: readonly DoohPlaylistSummary[]; catalogAvailable: boolean; onChanged: () => void }
 
 /** D15C-02: POST inicial de playlist + PATCH exclusivo CAS para renomear.
  * Não altera versões, itens, agendas, manifestações ou status de publicação.
  */
-export function DoohPlaylistCreateRename({ companyId, playlists, onChanged }: Props) {
+export function DoohPlaylistCreateRename({ companyId, playlists, catalogAvailable, onChanged }: Props) {
   const { ask, confirmUi } = useInlineConfirm();
   const { user } = useAuth();
   const { snapshot } = useProductAccess();
@@ -43,7 +43,7 @@ export function DoohPlaylistCreateRename({ companyId, playlists, onChanged }: Pr
   const current = playlists.find((entry) => entry.id === selectedId);
   const name = normalizeDoohPlaylistName(nameInput);
   const canSubmit = Boolean(!busy && name && (operation === 'create' ||
-    (validPlaylistSnapshot(current) && current?.name !== name)));
+    (catalogAvailable && validPlaylistSnapshot(current) && current?.name !== name)));
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -105,7 +105,7 @@ export function DoohPlaylistCreateRename({ companyId, playlists, onChanged }: Pr
           className="w-full rounded-md border border-gray-300 bg-white p-2" onChange={(event) => {
             setOperation(event.target.value === 'rename' ? 'rename' : 'create');
             setSelectedId(''); setNameInput(''); setError(''); setNotice('');
-          }}><option value="create">Criar sequência</option><option value="rename">Renomear sequência</option></select>
+          }}><option value="create">Criar sequência</option><option value="rename" disabled={!catalogAvailable}>Renomear sequência</option></select>
       </label>
       {operation === 'rename' && <label className="space-y-1 text-sm"><span className="block">Sequência</span>
         <select aria-label="Selecionar sequência" disabled={busy} value={selectedId}

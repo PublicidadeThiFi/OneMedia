@@ -134,11 +134,13 @@ export function parseDoohPlaylistDetail(input: unknown, companyId: string, selec
     versions: versions.slice(0, 50) };
 }
 
-export function doohPlaylistReadError(error: unknown): string {
+export function doohPlaylistReadError(error: unknown, resource: 'playlist' | 'catalog' = 'playlist'): string {
   const status = obj(obj(error)?.response)?.status;
   if (status === 401) return 'Sessão expirada. Entre novamente.';
   if (status === 402 || status === 403) return 'Permissão insuficiente para consultar playlists DOOH.';
-  if (status === 404) return 'Playlist não encontrada para a empresa atual.';
+  if (status === 404) return resource === 'catalog'
+    ? 'O catálogo de playlists está indisponível. Verifique se o servidor está atualizado e tente novamente.'
+    : 'Playlist não encontrada para a empresa atual.';
   if (status === 429) return 'Consultas temporariamente limitadas. Aguarde.';
   if (typeof status === 'number' && status >= 500) return 'Serviço de playlists indisponível.';
   return 'Não foi possível consultar as playlists DOOH. Verifique a conexão.';

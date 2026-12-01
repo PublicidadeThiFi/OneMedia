@@ -109,5 +109,14 @@ test('D15C01-13: navegação integra catálogo sem remover associação Marketpl
 });
 test('D15C01-14: mensagem de erro não reflete segredos de resposta',()=>{
   assert.match(doohPlaylistReadError({response:{status:404,data:{token:'SECRET'}}}),/não encontrada/);
+  assert.match(doohPlaylistReadError({response:{status:404,data:{token:'SECRET'}}}, 'catalog'),/catálogo de playlists está indisponível/);
   assert.doesNotMatch(doohPlaylistReadError({message:'SECRET'}),/SECRET/);
+});
+
+test('falha no catálogo não bloqueia o formulário de criação',()=>{
+  const catalog=source('src/components/DoohPlaylistCatalogReadOnly.tsx');
+  assert.match(catalog,/action === 'create' && companyId && <DoohPlaylistCreateRename/);
+  assert.match(catalog,/playlists=\{entries \?\? emptyCatalog\}.*\s+catalogAvailable=\{entries !== null\}/);
+  const editor=source('src/components/DoohPlaylistCreateRename.tsx');
+  assert.match(editor,/<option value="rename" disabled=\{!catalogAvailable\}>/);
 });
