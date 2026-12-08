@@ -2,7 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = process.cwd();
-const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+const read = (file) => {
+  const full = path.join(root, file);
+  return fs.existsSync(full) ? fs.readFileSync(full, 'utf8') : '';
+};
 const failures = [];
 
 const runtimeFiles = [
@@ -42,9 +45,11 @@ for (const required of [
   "'/billing/checkout'",
   "'Idempotency-Key'",
   "'pay.cakto.com.br'",
-  "provider !== 'CAKTO'",
+  "'sandbox.asaas.com'",
+  'isCheckoutProvider(data.provider)',
+  'CHECKOUT_HOSTS[provider].includes',
   'window.location.assign',
-  'resumePendingCaktoCheckout',
+  'resumePendingBillingCheckout',
 ]) {
   if (!checkout.includes(required)) failures.push(`billingCheckout.ts sem proteção/integração obrigatória: ${required}`);
 }
@@ -55,8 +60,8 @@ if (!apiClient.includes("/^\\/billing\\/checkout\\b/i")) {
 }
 
 const settings = read('src/components/settings/SubscriptionSettings.tsx');
-for (const required of ['startCaktoCheckout', 'selectedOffer.code', 'Ir para checkout Cakto']) {
-  if (!settings.includes(required)) failures.push(`SubscriptionSettings sem fluxo Cakto: ${required}`);
+for (const required of ['startBillingCheckout', 'selectedOffer.code', 'Ir para o pagamento']) {
+  if (!settings.includes(required)) failures.push(`SubscriptionSettings sem fluxo de checkout: ${required}`);
 }
 
 const company = read('src/contexts/CompanyContext.tsx');
@@ -74,7 +79,7 @@ if (!signup.includes('rememberPendingBillingOffer(step1Data.selectedOfferCode)')
 }
 
 const auth = read('src/contexts/AuthContext.tsx');
-if (!auth.includes('resumePendingCaktoCheckout')) {
+if (!auth.includes('resumePendingBillingCheckout')) {
   failures.push('AuthContext não retoma checkout pendente após login.');
 }
 

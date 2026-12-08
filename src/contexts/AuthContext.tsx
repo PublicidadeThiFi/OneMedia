@@ -15,7 +15,7 @@ import { useNavigation } from '../contexts/NavigationContext';
 import apiClient, { publicApiClient } from '../lib/apiClient';
 import { clearAccessState } from '../lib/accessControl';
 import { clearStoredTokens, getStoredTokens, storeTokens } from '../lib/authStorage';
-import { resumePendingCaktoCheckout } from '../lib/billingCheckout';
+import { resumePendingBillingCheckout } from '../lib/billingCheckout';
 import {
   AuthUser,
   AuthTokens,
@@ -207,10 +207,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (authenticatedUser.companyId && authenticatedUser.onboardingCompleted !== false) {
         try {
-          const redirected = await resumePendingCaktoCheckout();
+          const redirected = await resumePendingBillingCheckout();
           if (redirected) return;
         } catch (checkoutError) {
-          console.warn('[auth] Checkout Cakto pendente não pôde ser retomado.', checkoutError);
+          console.warn('[auth] Checkout pendente não pôde ser retomado.', checkoutError);
         }
       }
 
@@ -242,10 +242,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const authenticatedUser = await setSessionFromTokens(extracted, { remember: false });
       if (authenticatedUser.companyId && authenticatedUser.onboardingCompleted !== false) {
         try {
-          const redirected = await resumePendingCaktoCheckout();
+          const redirected = await resumePendingBillingCheckout();
           if (redirected) return;
         } catch (checkoutError) {
-          console.warn('[auth] Checkout Cakto pendente não pôde ser retomado após 2FA.', checkoutError);
+          console.warn('[auth] Checkout pendente não pôde ser retomado após 2FA.', checkoutError);
         }
       }
       navigate('/app/');

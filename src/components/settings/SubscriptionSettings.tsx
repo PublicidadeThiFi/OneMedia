@@ -31,7 +31,7 @@ import {
   getCatalogAnnualPaymentTerms,
   getCatalogOffer,
 } from '../../lib/publicPricingCatalog';
-import { startCaktoCheckout } from '../../lib/billingCheckout';
+import { startBillingCheckout } from '../../lib/billingCheckout';
 import type {
   PricingCatalogBillingPeriod,
   PublicPricingCatalogPlan,
@@ -301,12 +301,12 @@ export function SubscriptionSettings({
 
     try {
       setCheckoutLoading(selectedOffer.code);
-      await startCaktoCheckout(selectedOffer.code);
+      await startBillingCheckout(selectedOffer.code);
     } catch (error: any) {
       toast.error(
         error?.response?.data?.message ||
           error?.message ||
-          'Não foi possível abrir o checkout seguro da Cakto.',
+          'Não foi possível abrir o pagamento seguro.',
       );
       setCheckoutLoading(null);
     }
@@ -318,9 +318,9 @@ export function SubscriptionSettings({
 
   const gatewayStatusLabel = billingSummary?.billingProfile?.autoChargeReady
     ? 'Cobrança recorrente ativa'
-    : gatewayProvider === 'CAKTO'
-      ? 'Checkout Cakto ainda não conciliado'
-      : 'Aguardando checkout Cakto';
+    : gatewayProvider === 'CAKTO' || gatewayProvider === 'ASAAS'
+      ? 'Pagamento ainda não confirmado'
+      : 'Aguardando o primeiro pagamento';
 
   return (
     <div className="space-y-6">
@@ -366,7 +366,7 @@ export function SubscriptionSettings({
               <div>
                 <div className="text-sm font-semibold text-gray-900">Alterar ou contratar plano</div>
                 <div className="text-xs text-gray-500 mt-1">
-                  O catálogo vem do backend e o pagamento acontece no checkout hospedado da Cakto. Nenhum dado de cartão passa pelo OneMedia.
+                  Você paga por Pix, boleto ou cartão na página segura do nosso parceiro de pagamento. Nenhum dado de cartão passa pelo OneMedia.
                 </div>
               </div>
 
@@ -468,7 +468,7 @@ export function SubscriptionSettings({
                           <div className="mt-1 text-xs text-gray-500">
                             {selectedAnnualTerms
                               ? `${selectedAnnualTerms.monthsAccess} meses pelo valor de ${selectedAnnualTerms.monthsCharged} mensalidades • economia efetiva de ${formatCatalogPercentage(selectedAnnualTerms.effectiveDiscountPercent)} • cobrança integral à vista`
-                              : `${selectedOffer.billingCycleMonths} meses de acesso • condições anuais no checkout Cakto`}
+                              : `${selectedOffer.billingCycleMonths} meses de acesso • condições anuais na página de pagamento`}
                           </div>
                         )}
                       </div>
@@ -484,7 +484,7 @@ export function SubscriptionSettings({
                         ) : (
                           <>
                             <ExternalLink className="w-4 h-4 mr-2" />
-                            Ir para checkout Cakto
+                            Ir para o pagamento
                           </>
                         )}
                       </Button>
@@ -589,8 +589,8 @@ export function SubscriptionSettings({
             <CardContent className="p-4 text-sm text-emerald-900 flex items-start gap-3">
               <ShieldCheck className="w-5 h-5 mt-0.5 shrink-0" />
               <div>
-                <b>Checkout hospedado pela Cakto.</b> O OneMedia não carrega SDK de cartão, não tokeniza cartão no navegador e não recebe número, validade ou CVV.
-                <div className="text-xs mt-1 text-emerald-800">A ativação do plano ocorre somente após webhook autenticado e reconciliação no backend.</div>
+                <b>Pagamento em página segura do parceiro.</b> O OneMedia não recebe número, validade ou CVV do cartão.
+                <div className="text-xs mt-1 text-emerald-800">O plano é ativado assim que o pagamento é confirmado. No Pix isso leva poucos minutos; no boleto, até 3 dias úteis.</div>
               </div>
             </CardContent>
           </Card>
@@ -605,7 +605,7 @@ export function SubscriptionSettings({
                   <div className="text-sm font-medium text-gray-900">Gateway de cobrança</div>
                   <div className="text-sm text-gray-600 mt-1">{gatewayStatusLabel}</div>
                   <div className="text-xs text-gray-500 mt-2">
-                    {gatewayProvider === 'CAKTO' ? 'Provider conciliado: Cakto.' : 'O provider passa a ser definido após o checkout e webhook conciliado.'}
+                    {gatewayProvider === 'ASAAS' ? 'Cobrança pelo Asaas.' : gatewayProvider === 'CAKTO' ? 'Cobrança pela Cakto.' : 'Definido após o primeiro pagamento.'}
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -653,7 +653,7 @@ export function SubscriptionSettings({
                       <SelectItem value="BOLETO">Boleto</SelectItem>
                     </SelectContent>
                   </Select>
-                  <div className="text-xs text-gray-500 mt-1">É apenas uma preferência cadastral. O meio disponível é confirmado no checkout Cakto.</div>
+                  <div className="text-xs text-gray-500 mt-1">É apenas uma preferência cadastral. O meio usado é escolhido na página de pagamento.</div>
                 </div>
                 <div>
                   <div className="text-sm font-medium mb-2">CEP</div>

@@ -1,11 +1,18 @@
 import apiClient from './apiClient';
 
-const CAKTO_CHECKOUT_HOST = 'pay.cakto.com.br';
+export type BillingCheckoutProvider = 'CAKTO' | 'ASAAS';
+
+// Destinos de checkout aceitos por provider. O Asaas devolve a fatura da 1ª
+// cobrança (www.asaas.com/i/... em produção, sandbox.asaas.com/i/... no teste).
+const CHECKOUT_HOSTS: Record<BillingCheckoutProvider, readonly string[]> = {
+  CAKTO: ['pay.cakto.com.br'],
+  ASAAS: ['www.asaas.com', 'asaas.com', 'sandbox.asaas.com'],
+};
 const pendingAttemptKeys = new Map<string, string>();
 const PENDING_OFFER_STORAGE_KEY = 'onemedia:billing:pending-offer';
 
 export interface BillingCheckoutResponse {
-  provider: 'CAKTO';
+  provider: BillingCheckoutProvider;
   checkoutSessionId: string;
   offerCode: string;
   checkoutUrl: string;
@@ -33,7 +40,11 @@ function getAttemptKey(offerCode: string): string {
   return created;
 }
 
-export function validateCaktoCheckoutUrl(rawUrl: string): string {
+function isCheckoutProvider(value: unknown): value is BillingCheckoutProvider {
+  return value === 'CAKTO' || value === 'ASAAS';
+}
+
+export function validateCheckoutUrl(rawUrl: string, provider: BillingCheckoutProvider = 'CAKTO'): string {
   let url: URL;
   try {
     url = new URL(String(rawUrl || '').trim());
@@ -41,7 +52,7 @@ export function validateCaktoCheckoutUrl(rawUrl: string): string {
     throw new Error('Checkout retornou uma URL inválida.');
   }
 
-  if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== CAKTO_CHECKOUT_HOST) {
+  if (url.protocol !== 'https:' || !CHECKOUT_HOSTS[provider].includes(url.hostname.toLowerCase())) {
     throw new Error('Checkout retornou um destino não autorizado.');
   }
 
@@ -65,17 +76,17 @@ export async function createBillingCheckout(offerCode: string): Promise<BillingC
   );
 
   const data = response.data;
-  if (!data || data.provider !== 'CAKTO' || normalizeOfferCode(data.offerCode) !== normalized) {
+  if (!data || !isCheckoutProvider(data.provider) || normalizeOfferCode(data.offerCode) !== normalized) {
     throw new Error('Backend retornou um checkout incompatível com a oferta selecionada.');
   }
 
   return {
     ...data,
-    checkoutUrl: validateCaktoCheckoutUrl(data.checkoutUrl),
+    checkoutUrl: validateCheckoutUrl(data.checkoutUrl, data.provider),
   };
 }
 
-export async function startCaktoCheckout(offerCode: string): Promise<boolean> {
+export async function startBillingCheckout(offerCode: string): Promise<boolean> {
   const normalized = normalizeOfferCode(offerCode);
   const checkout = await createBillingCheckout(normalized);
 
@@ -124,9 +135,9 @@ export function clearPendingBillingOffer(expectedOfferCode?: string): void {
   }
 }
 
-export async function resumePendingCaktoCheckout(): Promise<boolean> {
+export async function resumePendingBillingCheckout(): Promise<boolean> {
   const pendingOffer = getPendingBillingOffer();
   if (!pendingOffer) return false;
 
-  return startCaktoCheckout(pendingOffer);
+  return startBillingCheckout(pendingOffer);
 }

@@ -305,7 +305,7 @@ export function Step2Company({ data, onChange, onNext, onBack, errors }: Step2Co
           <h3 className="text-lg font-semibold text-gray-900 mb-2">Dados financeiros</h3>
           <p className="text-sm text-gray-600 mb-5">
             Nesta etapa coletamos apenas o perfil do pagador e o endereço de cobrança.
-            O pagamento é concluído depois no checkout hospedado da Cakto; o OneMedia não recebe dados de cartão.
+            O pagamento é concluído depois, por Pix, boleto ou cartão, na página segura do nosso parceiro; o OneMedia não recebe dados de cartão.
           </p>
 
           <div className="space-y-5">
