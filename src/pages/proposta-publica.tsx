@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { publicApiClient } from '../lib/apiClient';
+import {
+  SIGNATURE_TERMS_SHORT,
+  formatDocument,
+  formatSignedAt,
+  onlyDigits,
+  signFormProblem,
+  type ProposalSignature,
+} from '../lib/proposalSignature';
 
 type PublicProposal = {
   id: string;
@@ -18,6 +26,7 @@ type PublicProposal = {
   validUntil?: string | null;
   messagesCount?: number | null;
   itemsCount?: number | null;
+  signature?: ProposalSignature | null;
   items?: Array<{
     id: string;
     description?: string | null;
@@ -66,6 +75,8 @@ export default function PropostaPublica() {
 
   const [signerName, setSignerName] = useState('');
   const [signerEmail, setSignerEmail] = useState('');
+  const [signerDocument, setSignerDocument] = useState('');
+  const [acceptTerms, setAcceptTerms] = useState(false);
   const [comment, setComment] = useState('');
 
   const [actionLoading, setActionLoading] = useState(false);
@@ -209,15 +220,26 @@ export default function PropostaPublica() {
 
       if (!decisionToken) throw new Error('Token ausente.');
 
-      await publicApiClient.post(`/public/proposals/${encodeURIComponent(publicHash)}/approve`, {
+      const problem = signFormProblem({ name: signerName, document: signerDocument, accept: acceptTerms });
+      if (problem) {
+        setActionError(problem);
+        return;
+      }
+
+      const res = await publicApiClient.post(`/public/proposals/${encodeURIComponent(publicHash)}/approve`, {
         token: decisionToken,
         signerName: signerName.trim(),
         signerEmail: signerEmail.trim(),
+        signerDocument: onlyDigits(signerDocument),
+        acceptTerms: true,
         comment: comment.trim(),
       });
 
-      setActionSuccess('Proposta aprovada com sucesso!');
-      setProposal((prev) => (prev ? { ...prev, status: 'APROVADA' } : prev));
+      setActionSuccess('Proposta aprovada e assinada eletronicamente.');
+      const updated = res?.data as PublicProposal | undefined;
+      setProposal((prev) =>
+        prev ? { ...prev, status: 'APROVADA', signature: updated?.signature ?? prev.signature ?? null } : prev,
+      );
     } catch (e: any) {
       setActionError(getErrorMessage(e, 'Erro ao aprovar'));
     } finally {
@@ -612,8 +634,40 @@ export default function PropostaPublica() {
           ) : null}
         </div>
 
+        {/* Assinatura eletrônica */}
+        {proposal.signature && (
+          <div className="bg-white rounded-2xl shadow-sm p-6 border border-green-200">
+            <h2 className="text-lg font-semibold text-gray-900">Assinada eletronicamente</h2>
+            <p className="text-sm text-gray-700 mt-1">
+              Por <span className="font-medium">{proposal.signature.signerName}</span> ({proposal.signature.signerDocument})
+              em {formatSignedAt(proposal.signature.signedAt)}.
+            </p>
+            <p className="text-xs text-gray-500 mt-2 break-all">
+              Código de verificação {proposal.signature.verificationCode} · hash {proposal.signature.contentHash.slice(0, 16)}…
+            </p>
+            <div className="mt-3 flex flex-col sm:flex-row gap-2">
+              <a
+                className="inline-flex items-center justify-center rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50"
+                href={buildPublicApiUrl(`/public/proposals/${publicHash}/signature.pdf`)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Baixar comprovante (PDF)
+              </a>
+              <a
+                className="inline-flex items-center justify-center rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50"
+                href={`/verificar/${encodeURIComponent(proposal.signature.verificationCode)}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Verificar assinatura
+              </a>
+            </div>
+          </div>
+        )}
+
         {/* Decisão (aprovar/rejeitar) */}
-        {canDecide && (
+        {canDecide && proposal.status !== 'APROVADA' && proposal.status !== 'REPROVADA' && (
           <div className="bg-white rounded-2xl shadow-sm p-6">
             <h2 className="text-lg font-semibold text-gray-900">Ação</h2>
             <p className="text-sm text-gray-600 mt-1">
@@ -705,7 +759,7 @@ export default function PropostaPublica() {
 
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-xs text-gray-500">Seu nome</label>
+                <label className="text-xs text-gray-500">Seu nome completo</label>
                 <input
                   className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm"
                   value={signerName}
@@ -722,7 +776,27 @@ export default function PropostaPublica() {
                   placeholder="Ex.: joao@email.com"
                 />
               </div>
+              <div>
+                <label className="text-xs text-gray-500">CPF ou CNPJ de quem assina (para aprovar)</label>
+                <input
+                  className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm"
+                  value={signerDocument}
+                  onChange={(e) => setSignerDocument(formatDocument(e.target.value))}
+                  inputMode="numeric"
+                  placeholder="000.000.000-00"
+                />
+              </div>
             </div>
+
+            <label className="mt-3 flex items-start gap-2 text-sm text-gray-700">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={acceptTerms}
+                onChange={(e) => setAcceptTerms(e.target.checked)}
+              />
+              <span>{SIGNATURE_TERMS_SHORT}</span>
+            </label>
 
             <div className="mt-3">
               <label className="text-xs text-gray-500">Comentário (opcional)</label>
@@ -742,7 +816,7 @@ export default function PropostaPublica() {
                 onClick={handleApprove}
                 disabled={actionLoading}
               >
-                {actionLoading ? 'Enviando…' : 'Aprovar'}
+                {actionLoading ? 'Enviando…' : 'Aprovar e assinar'}
               </button>
               <button
                 className="inline-flex items-center justify-center rounded-xl bg-red-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"

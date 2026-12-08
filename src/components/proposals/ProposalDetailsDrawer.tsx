@@ -20,6 +20,7 @@ import {
 import apiClient from "../../lib/apiClient";
 import { Proposal } from "../../types";
 import { ProposalStatusBadge } from "./ProposalStatusBadge";
+import { formatSignedAt, type ProposalSignature } from "../../lib/proposalSignature";
 import type { Page } from "../../types/app-page";
 
 type PublicTokenResponse = { token: string; publicHash: string };
@@ -152,6 +153,44 @@ export function ProposalDetailsDrawer({
 
     setPublicHash(p.publicHash ?? p.public_hash ?? null);
   }, [proposal?.id, open]);
+
+  // Onda 4: assinatura eletrônica (só para proposta aprovada; falha = não mostra).
+  const [signature, setSignature] = useState<ProposalSignature | null>(null);
+  const [signaturePdfLoading, setSignaturePdfLoading] = useState(false);
+  useEffect(() => {
+    setSignature(null);
+    if (!proposal?.id || !open || p.status !== "APROVADA") return;
+    let alive = true;
+    apiClient
+      .get<{ signature: ProposalSignature | null }>(`/proposals/${proposal.id}/signature`)
+      .then((res) => {
+        if (alive) setSignature(res.data?.signature ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [proposal?.id, open, p.status]);
+
+  const handleDownloadSignature = async () => {
+    if (!proposal?.id || !signature) return;
+    setSignaturePdfLoading(true);
+    try {
+      const res = await apiClient.get<Blob>(`/proposals/${proposal.id}/signature.pdf`, { responseType: "blob" });
+      const url = window.URL.createObjectURL(new Blob([res.data], { type: "application/pdf" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `assinatura-${signature.verificationCode}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch {
+      setPdfError("Não foi possível baixar o comprovante da assinatura.");
+    } finally {
+      setSignaturePdfLoading(false);
+    }
+  };
 
   const clientName = useMemo(() => {
     return (
@@ -965,6 +1004,36 @@ export function ProposalDetailsDrawer({
                   </div>
                 </div>
               </div>
+
+              {signature && (
+                <div className="pt-4 border-t">
+                  <h3 className="text-gray-900 mb-2">Assinatura eletrônica</h3>
+                  <p className="text-sm text-gray-700">
+                    Assinada por {signature.signerName} ({signature.signerDocument}) em{" "}
+                    {formatSignedAt(signature.signedAt)}.
+                  </p>
+                  <p className="text-xs text-gray-500 mt-1 break-all">
+                    Código {signature.verificationCode} · hash {signature.contentHash.slice(0, 16)}…
+                  </p>
+                  <div className="mt-2 flex flex-col sm:flex-row gap-2">
+                    <Button
+                      variant="outline"
+                      className="w-full sm:w-auto"
+                      disabled={signaturePdfLoading}
+                      onClick={handleDownloadSignature}
+                    >
+                      {signaturePdfLoading ? "Baixando…" : "Baixar comprovante da assinatura"}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      className="w-full sm:w-auto"
+                      onClick={() => window.open(signature.verifyUrl, "_blank", "noopener")}
+                    >
+                      Página de verificação
+                    </Button>
+                  </div>
+                </div>
+              )}
 
               {/* Proposta */}
               <div className="pt-4 border-t">
