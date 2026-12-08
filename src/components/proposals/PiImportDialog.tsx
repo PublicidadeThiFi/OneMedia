@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { FileText, Loader2, Plus, Search, Upload } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { AlertTriangle, FileText, Loader2, Plus, Search, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import apiClient from '../../lib/apiClient';
 import { Button } from '../ui/button';
@@ -261,6 +261,59 @@ export function PiImportDialog({ open, onOpenChange, onCreated }: Props) {
   };
 
   const included = rows.filter((r) => r.include);
+
+  // Face ocupada no período do item (consulta o servidor; resultado guardado por face+datas).
+  type Availability = { available: boolean; nextAvailableAt: string | null } | 'loading' | 'error';
+  const [availability, setAvailability] = useState<Record<string, Availability>>({});
+  const availabilityKey = (r: Row) =>
+    r.mediaUnitId && r.startDate && r.endDate && r.endDate >= r.startDate ? `${r.mediaUnitId}|${r.startDate}|${r.endDate}` : '';
+  useEffect(() => {
+    const keys = rows.filter((r) => r.include).map(availabilityKey).filter((k) => k && !(k in availability));
+    if (!keys.length) return;
+    setAvailability((prev) => ({ ...prev, ...Object.fromEntries(keys.map((k) => [k, 'loading' as const])) }));
+    for (const key of Array.from(new Set(keys))) {
+      const [mediaUnitId, startDate, endDate] = key.split('|');
+      apiClient
+        .get<{ available: boolean; nextAvailableAt?: string | null }>('/reservations/availability', {
+          params: { mediaUnitId, startDate, endDate },
+        })
+        .then((res) =>
+          setAvailability((prev) => ({
+            ...prev,
+            [key]: { available: res.data?.available !== false, nextAvailableAt: res.data?.nextAvailableAt ?? null },
+          })),
+        )
+        .catch(() => setAvailability((prev) => ({ ...prev, [key]: 'error' })));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows]);
+
+  // A mesma face em dois itens com datas que se cruzam.
+  const duplicateOf = (index: number): number => {
+    const r = rows[index];
+    if (!r.include || !r.mediaUnitId) return -1;
+    return rows.findIndex(
+      (o, j) =>
+        j !== index &&
+        o.include &&
+        o.mediaUnitId === r.mediaUnitId &&
+        !!o.startDate && !!o.endDate && !!r.startDate && !!r.endDate &&
+        o.startDate <= r.endDate && r.startDate <= o.endDate,
+    );
+  };
+  const rowProblem = (index: number): string | null => {
+    const r = rows[index];
+    if (!r.include || !r.mediaUnitId) return null;
+    const dup = duplicateOf(index);
+    if (dup >= 0) return `Esta face já está no item ${dup + 1} com datas que se cruzam. Escolha outra face.`;
+    const a = availability[availabilityKey(r)];
+    if (a && typeof a === 'object' && !a.available) {
+      return `Face ocupada neste período${a.nextAvailableAt ? ` (livre a partir de ${new Date(a.nextAvailableAt).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })})` : ''}. Escolha outra face ou mude as datas.`;
+    }
+    return null;
+  };
+  const problems = rows.map((_, i) => rowProblem(i));
+  const hasProblem = problems.some(Boolean);
   const reviewTotal = included.reduce((sum, r) => sum + (parseMoneyInput(r.unitPrice) ?? 0) * (r.quantity || 1), 0);
 
   const confirm = async () => {
@@ -272,6 +325,11 @@ export function PiImportDialog({ open, onOpenChange, onCreated }: Props) {
     const missing = included.findIndex((r) => !r.mediaUnitId);
     if (missing >= 0) {
       toast.error(`Escolha a face do item "${included[missing].description}".`);
+      return;
+    }
+    const bad = problems.findIndex(Boolean);
+    if (bad >= 0) {
+      toast.error(`Item ${bad + 1}: ${problems[bad]}`);
       return;
     }
     setBusy('confirm');
@@ -445,6 +503,12 @@ export function PiImportDialog({ open, onOpenChange, onCreated }: Props) {
                           <Input inputMode="decimal" value={r.unitPrice} onChange={(e) => updateRow(i, { unitPrice: e.target.value })} />
                         </div>
                       </div>
+                      {problems[i] && (
+                        <div className="flex items-start gap-2 rounded border border-red-200 bg-red-50 p-2 text-sm text-red-800">
+                          <AlertTriangle className="w-4 h-4 mt-0.5 flex-none" />
+                          <span>{problems[i]}</span>
+                        </div>
+                      )}
                     </>
                   )}
                 </div>
@@ -478,7 +542,7 @@ export function PiImportDialog({ open, onOpenChange, onCreated }: Props) {
               <Button variant="ghost" onClick={() => void discard()} disabled={busy !== null}>
                 Descartar PI
               </Button>
-              <Button onClick={() => void confirm()} disabled={busy !== null || !included.length}>
+              <Button onClick={() => void confirm()} disabled={busy !== null || !included.length || hasProblem}>
                 {busy === 'confirm' && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                 Criar proposta aprovada
               </Button>

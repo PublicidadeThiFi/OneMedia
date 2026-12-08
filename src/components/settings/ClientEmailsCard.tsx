@@ -5,7 +5,15 @@ import apiClient from '../../lib/apiClient';
 import { useAuth } from '../../contexts/AuthContext';
 import { UserRoleType } from '../../types';
 import { Card, CardContent } from '../ui/card';
-import { BILLING_STEP_LABELS, ClientEmailSettings, countEnabled, readClientEmailSettings } from '../../lib/clientEmails';
+import {
+  BILLING_STEP_LABELS,
+  ClientEmailSettings,
+  EmailDelivery,
+  countEnabled,
+  deliveryKindLabel,
+  deliveryResult,
+  readClientEmailSettings,
+} from '../../lib/clientEmails';
 
 /**
  * Onda 3: e-mails automáticos para os clientes da empresa (anunciante/agência).
@@ -16,12 +24,17 @@ export function ClientEmailsCard() {
   const canEdit = Boolean(user?.isSuperAdmin || (user?.roles ?? []).includes(UserRoleType.ADMINISTRATIVO));
   const [settings, setSettings] = useState<ClientEmailSettings | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
+  const [delivery, setDelivery] = useState<EmailDelivery | null>(null);
 
   useEffect(() => {
     let alive = true;
     apiClient
       .get('/client-emails/settings')
       .then((res) => alive && setSettings(readClientEmailSettings(res.data)))
+      .catch(() => undefined);
+    apiClient
+      .get<EmailDelivery>('/client-emails/delivery')
+      .then((res) => alive && setDelivery(res.data ?? null))
       .catch(() => undefined);
     return () => {
       alive = false;
@@ -102,6 +115,32 @@ export function ClientEmailsCard() {
         <p className="text-xs text-gray-500">
           O checking é enviado na hora, pela aba Comprovação da campanha (botão "Enviar ao cliente").
         </p>
+        {delivery && !delivery.sending && (
+          <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+            O servidor do OneMedia ainda não está configurado para enviar e-mails, então nenhum e-mail sai por enquanto. Fale com o suporte.
+          </div>
+        )}
+        {delivery && delivery.recent.length > 0 && (
+          <div className="pt-2">
+            <p className="text-sm font-medium text-gray-900">Últimos envios</p>
+            <ul className="mt-1 space-y-1">
+              {delivery.recent.map((item, i) => {
+                const result = deliveryResult(item);
+                return (
+                  <li key={i} className="text-xs text-gray-600">
+                    {new Date(item.createdAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                    {' · '}
+                    {deliveryKindLabel(item)}
+                    {' · '}
+                    <span className={result.ok === true ? 'text-green-700' : result.ok === false ? 'text-red-700' : 'text-gray-700'}>
+                      {result.text}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

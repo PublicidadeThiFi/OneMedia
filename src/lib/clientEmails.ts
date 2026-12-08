@@ -44,3 +44,41 @@ export function parseRecipients(text: string, max = 5): string[] | null {
   }
   return out.length > max ? null : out;
 }
+
+/** Situação dos envios (GET /client-emails/delivery). */
+export type EmailDeliveryItem = {
+  audience: 'CLIENT' | 'TEAM';
+  kind: string;
+  status: string;
+  reason: string | null;
+  createdAt: string;
+};
+export type EmailDelivery = { sending: boolean; provider: 'NONE' | 'SMTP' | 'SES'; recent: EmailDeliveryItem[] };
+
+const KIND_LABELS: Record<string, string> = {
+  PROPOSAL_APPROVED: 'Proposta aprovada',
+  PROPOSAL_REJECTED: 'Proposta recusada',
+  PROPOSAL_EXPIRING: 'Proposta perto de vencer',
+  CAMPAIGN_LIVE: 'Campanha no ar',
+  INVOICE_DUE_SOON: 'Fatura perto de vencer',
+  INVOICE_OVERDUE: 'Fatura vencida',
+  INVOICE_before3: 'Lembrete: 3 dias antes',
+  INVOICE_dueToday: 'Lembrete: dia do vencimento',
+  INVOICE_after1: 'Lembrete: 1 dia depois',
+  INVOICE_after7: 'Lembrete: 7 dias depois',
+};
+
+export function deliveryKindLabel(item: EmailDeliveryItem): string {
+  const name = KIND_LABELS[item.kind] ?? item.kind;
+  return `${name} · ${item.audience === 'CLIENT' ? 'para o cliente' : 'para a equipe'}`;
+}
+
+/** Texto curto do resultado de um envio. */
+export function deliveryResult(item: EmailDeliveryItem): { text: string; ok: boolean | null } {
+  if (item.status === 'PROCESSED') return { text: 'Enviado', ok: true };
+  if (item.status === 'PENDING' || item.status === 'PROCESSING') return { text: 'Na fila', ok: null };
+  if (item.reason === 'CLIENT_EMAIL_MISSING') return { text: 'Não enviado: o cliente não tem e-mail no cadastro', ok: false };
+  if (item.reason === 'MAIL_NOT_CONFIGURED') return { text: 'Não enviado: o servidor não está configurado para enviar e-mails', ok: false };
+  if (item.status === 'FAILED') return { text: 'Falhou, tentando de novo', ok: null };
+  return { text: 'Não enviado', ok: false };
+}
