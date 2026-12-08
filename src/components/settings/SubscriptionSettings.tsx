@@ -38,6 +38,7 @@ import type {
   PublicPricingCatalogResponse,
 } from '../../types/pricingCatalog';
 import { toast } from 'sonner';
+import { AutomationQuotaCard } from './AutomationQuotaCard';
 
 interface SubscriptionSettingsProps {
   company: Company;
@@ -506,6 +507,8 @@ export function SubscriptionSettings({
               {currentPointsLimit != null && <Progress value={usagePercentage} />}
             </CardContent>
           </Card>
+
+          <AutomationQuotaCard />
 
           <Card className={(blockReason === 'STORAGE_EXCEEDED' || blockReason === 'TRAFFIC_EXCEEDED') ? 'border-red-200 bg-red-50' : 'border-gray-200'}>
             <CardContent className="p-4 space-y-4">
