@@ -1,0 +1,398 @@
+import { useState } from 'react';
+import { FileText, Loader2, Search, Upload } from 'lucide-react';
+import { toast } from 'sonner';
+import apiClient from '../../lib/apiClient';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import { Checkbox } from '../ui/checkbox';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+
+/**
+ * Onda 2: PI recebido da agência vira proposta aprovada.
+ * 1) envia o PI (PDF, imagem ou texto) e a IA lê os campos;
+ * 2) a pessoa revisa cliente, faces, datas e valores;
+ * 3) confirma: cliente (se novo), proposta aprovada, campanha, reservas e cobrança.
+ * O arquivo não fica guardado no servidor.
+ */
+
+type Party = { name: string | null; cnpj: string | null };
+type PiItem = {
+  description: string;
+  pointName: string | null;
+  faceLabel: string | null;
+  city: string | null;
+  state: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  quantity: number;
+  unitPrice: number | null;
+  totalPrice: number | null;
+};
+type Extraction = {
+  piNumber: string | null;
+  campaignName: string | null;
+  agency: Party;
+  advertiser: Party;
+  contactName: string | null;
+  contactEmail: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  grossTotal: number | null;
+  agencyCommissionPercent: number | null;
+  netTotal: number | null;
+  items: PiItem[];
+};
+type UnitOption = { mediaUnitId: string; label: string; pointName: string; city: string | null; state: string | null; score?: number };
+type Matches = {
+  client: { suggestedId: string | null; candidates: Array<{ id: string; name: string; cnpj: string | null; matchedBy: string }> };
+  items: Array<{ index: number; suggestedMediaUnitId: string | null; candidates: UnitOption[] }>;
+};
+type PiView = {
+  id: string;
+  status: 'READY' | 'FAILED' | 'CONFIRMED' | 'DISCARDED';
+  error: { code: string; message: string } | null;
+  extracted: Extraction | null;
+  matches: Matches | null;
+  proposalId: string | null;
+};
+type Row = {
+  include: boolean;
+  description: string;
+  mediaUnitId: string;
+  startDate: string;
+  endDate: string;
+  unitPrice: string;
+  quantity: number;
+  options: UnitOption[];
+  search: string;
+};
+
+const NEW_CLIENT = '__new__';
+const brl = (n: number | null | undefined) =>
+  n == null ? '-' : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(n);
+const dateBr = (d: string | null) => (d ? d.split('-').reverse().join('/') : '-');
+const MATCHED_BY: Record<string, string> = {
+  ADVERTISER_CNPJ: 'CNPJ do anunciante',
+  AGENCY_CNPJ: 'CNPJ da agência',
+  NAME: 'nome parecido',
+};
+
+function apiError(error: unknown, fallback: string): string {
+  const data = (error as { response?: { data?: { message?: unknown } } })?.response?.data;
+  const msg = Array.isArray(data?.message) ? data?.message[0] : data?.message;
+  return typeof msg === 'string' && msg ? msg : fallback;
+}
+
+function toMoneyInput(n: number | null): string {
+  return n == null ? '' : String(n).replace('.', ',');
+}
+
+function parseMoneyInput(v: string): number | null {
+  const s = v.replace(/[^\d,.-]/g, '');
+  if (!s) return null;
+  const n = Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+type Props = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onCreated: (proposalId: string) => void;
+};
+
+export function PiImportDialog({ open, onOpenChange, onCreated }: Props) {
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState<'upload' | 'confirm' | 'discard' | null>(null);
+  const [pi, setPi] = useState<PiView | null>(null);
+  const [clientChoice, setClientChoice] = useState<string>(NEW_CLIENT);
+  const [newClient, setNewClient] = useState({ companyName: '', cnpj: '', email: '' });
+  const [rows, setRows] = useState<Row[]>([]);
+
+  const reset = () => {
+    setFile(null);
+    setPi(null);
+    setRows([]);
+    setBusy(null);
+  };
+
+  const close = (value: boolean) => {
+    if (!value) reset();
+    onOpenChange(value);
+  };
+
+  const loadReview = (view: PiView) => {
+    setPi(view);
+    const ex = view.extracted;
+    const m = view.matches;
+    if (!ex || !m) return;
+    setClientChoice(m.client.suggestedId ?? NEW_CLIENT);
+    const party = ex.advertiser.name ? ex.advertiser : ex.agency;
+    setNewClient({ companyName: party.name ?? '', cnpj: party.cnpj ?? '', email: ex.contactEmail ?? '' });
+    setRows(
+      ex.items.map((it, i) => {
+        const match = m.items.find((x) => x.index === i);
+        return {
+          include: true,
+          description: it.description,
+          mediaUnitId: match?.suggestedMediaUnitId ?? '',
+          startDate: it.startDate ?? ex.startDate ?? '',
+          endDate: it.endDate ?? ex.endDate ?? '',
+          unitPrice: toMoneyInput(it.unitPrice),
+          quantity: it.quantity || 1,
+          options: match?.candidates ?? [],
+          search: it.pointName ?? '',
+        };
+      }),
+    );
+  };
+
+  const upload = async () => {
+    if (!file) return;
+    setBusy('upload');
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const res = await apiClient.post<PiView>('/pi-imports', form, {
+        timeout: 120_000,
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      loadReview(res.data);
+    } catch (error) {
+      toast.error(apiError(error, 'Não foi possível ler o PI. Tente de novo.'));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const updateRow = (i: number, patch: Partial<Row>) =>
+    setRows((current) => current.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
+
+  const searchFaces = async (i: number) => {
+    const term = rows[i]?.search.trim();
+    if (!term) return;
+    try {
+      const res = await apiClient.get<any>('/media-points', { params: { search: term, pageSize: 20, summary: true } });
+      const points: any[] = Array.isArray(res.data) ? res.data : res.data?.data ?? [];
+      const found: UnitOption[] = points.flatMap((p) =>
+        (Array.isArray(p.units) ? p.units : [])
+          .filter((u: any) => u.isActive !== false)
+          .map((u: any) => ({ mediaUnitId: u.id, label: u.label, pointName: p.name, city: p.addressCity ?? null, state: p.addressState ?? null })),
+      );
+      if (!found.length) {
+        toast.info('Nenhuma face encontrada com esse nome.');
+        return;
+      }
+      const merged = [...rows[i].options];
+      for (const f of found) if (!merged.some((o) => o.mediaUnitId === f.mediaUnitId)) merged.push(f);
+      updateRow(i, { options: merged, mediaUnitId: rows[i].mediaUnitId || found[0].mediaUnitId });
+    } catch {
+      toast.error('Não foi possível buscar as faces.');
+    }
+  };
+
+  const included = rows.filter((r) => r.include);
+  const reviewTotal = included.reduce((sum, r) => sum + (parseMoneyInput(r.unitPrice) ?? 0) * (r.quantity || 1), 0);
+
+  const confirm = async () => {
+    if (!pi) return;
+    if (!included.length) {
+      toast.error('Inclua pelo menos um item.');
+      return;
+    }
+    const missing = included.findIndex((r) => !r.mediaUnitId);
+    if (missing >= 0) {
+      toast.error(`Escolha a face do item "${included[missing].description}".`);
+      return;
+    }
+    setBusy('confirm');
+    try {
+      const res = await apiClient.post<PiView>(`/pi-imports/${pi.id}/confirm`, {
+        client: clientChoice === NEW_CLIENT ? { create: newClient } : { id: clientChoice },
+        items: included.map((r) => ({
+          mediaUnitId: r.mediaUnitId,
+          description: r.description,
+          startDate: r.startDate,
+          endDate: r.endDate,
+          unitPrice: parseMoneyInput(r.unitPrice),
+          quantity: r.quantity,
+        })),
+      });
+      toast.success('Proposta aprovada criada a partir do PI, com campanha, reservas e cobrança.');
+      const proposalId = res.data.proposalId;
+      close(false);
+      if (proposalId) onCreated(proposalId);
+    } catch (error) {
+      toast.error(apiError(error, 'Não foi possível criar a proposta.'));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const discard = async () => {
+    if (!pi) return;
+    setBusy('discard');
+    try {
+      await apiClient.post(`/pi-imports/${pi.id}/discard`);
+      toast.success('PI descartado. Os dados lidos foram apagados.');
+      close(false);
+    } catch (error) {
+      toast.error(apiError(error, 'Não foi possível descartar.'));
+      setBusy(null);
+    }
+  };
+
+  const ex = pi?.extracted ?? null;
+
+  return (
+    <Dialog open={open} onOpenChange={close}>
+      <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Importar PI</DialogTitle>
+          <DialogDescription>
+            Envie o PI que a agência mandou. A IA lê os dados, você confere e o sistema cria a proposta aprovada, a campanha, as
+            reservas e a cobrança. O arquivo não fica guardado.
+          </DialogDescription>
+        </DialogHeader>
+
+        {!pi || pi.status === 'FAILED' ? (
+          <div className="space-y-4">
+            {pi?.status === 'FAILED' && (
+              <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{pi.error?.message}</div>
+            )}
+            <div className="space-y-2">
+              <Label htmlFor="pi-file">Arquivo do PI (PDF, imagem ou texto, até 10 MB)</Label>
+              <Input
+                id="pi-file"
+                type="file"
+                accept="application/pdf,image/png,image/jpeg,image/webp,text/plain"
+                onChange={(e) => {
+                  setFile(e.target.files?.[0] ?? null);
+                  setPi(null);
+                }}
+              />
+            </div>
+            <div className="flex gap-2">
+              <Button onClick={() => void upload()} disabled={!file || busy !== null}>
+                {busy === 'upload' ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Upload className="w-4 h-4 mr-2" />}
+                {busy === 'upload' ? 'Lendo o PI...' : 'Ler PI'}
+              </Button>
+            </div>
+            <div className="text-xs text-gray-500">Cada leitura conta 1 na cota mensal de leituras de PI do seu plano.</div>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            <div className="rounded border border-gray-200 bg-gray-50 p-3 text-sm text-gray-700 space-y-1">
+              <div className="flex items-center gap-2 font-medium text-gray-900">
+                <FileText className="w-4 h-4" />
+                {ex?.piNumber ? `PI nº ${ex.piNumber}` : 'PI sem número'}
+                {ex?.campaignName ? ` · ${ex.campaignName}` : ''}
+              </div>
+              <div>Agência: {ex?.agency.name ?? '-'}{ex?.agency.cnpj ? ` (CNPJ ${ex.agency.cnpj})` : ''}</div>
+              <div>Anunciante: {ex?.advertiser.name ?? '-'}{ex?.advertiser.cnpj ? ` (CNPJ ${ex.advertiser.cnpj})` : ''}</div>
+              <div>Período: {dateBr(ex?.startDate ?? null)} a {dateBr(ex?.endDate ?? null)}</div>
+              <div>
+                Bruto {brl(ex?.grossTotal)}
+                {ex?.agencyCommissionPercent != null ? ` · comissão ${ex.agencyCommissionPercent}%` : ''} · líquido {brl(ex?.netTotal)}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Cliente da proposta</Label>
+              <Select value={clientChoice} onValueChange={setClientChoice}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {(pi.matches?.client.candidates ?? []).map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name} ({MATCHED_BY[c.matchedBy] ?? 'encontrado'})
+                    </SelectItem>
+                  ))}
+                  <SelectItem value={NEW_CLIENT}>Cadastrar cliente novo</SelectItem>
+                </SelectContent>
+              </Select>
+              {clientChoice === NEW_CLIENT && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                  <Input placeholder="Nome ou razão social" value={newClient.companyName} onChange={(e) => setNewClient({ ...newClient, companyName: e.target.value })} />
+                  <Input placeholder="CNPJ" value={newClient.cnpj} onChange={(e) => setNewClient({ ...newClient, cnpj: e.target.value })} />
+                  <Input placeholder="E-mail" value={newClient.email} onChange={(e) => setNewClient({ ...newClient, email: e.target.value })} />
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-3">
+              <Label>Itens do PI</Label>
+              {rows.length === 0 && <div className="text-sm text-gray-500">A IA não achou itens. Descarte e tente com outro arquivo.</div>}
+              {rows.map((r, i) => (
+                <div key={i} className="rounded border border-gray-200 p-3 space-y-2">
+                  <label className="flex items-center gap-2 text-sm text-gray-800">
+                    <Checkbox checked={r.include} onCheckedChange={(v) => updateRow(i, { include: v === true })} />
+                    {r.description}
+                  </label>
+                  {r.include && (
+                    <>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        <Select value={r.mediaUnitId || undefined} onValueChange={(v) => updateRow(i, { mediaUnitId: v })}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Escolha a face do seu inventário" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {r.options.map((o) => (
+                              <SelectItem key={o.mediaUnitId} value={o.mediaUnitId}>
+                                {o.pointName} · face {o.label}
+                                {o.city ? ` · ${o.city}/${o.state ?? ''}` : ''}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <div className="flex gap-2">
+                          <Input placeholder="Buscar ponto pelo nome" value={r.search} onChange={(e) => updateRow(i, { search: e.target.value })} />
+                          <Button type="button" variant="outline" onClick={() => void searchFaces(i)}>
+                            <Search className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                        <div>
+                          <Label className="text-xs">Início</Label>
+                          <Input type="date" value={r.startDate} onChange={(e) => updateRow(i, { startDate: e.target.value })} />
+                        </div>
+                        <div>
+                          <Label className="text-xs">Fim</Label>
+                          <Input type="date" value={r.endDate} onChange={(e) => updateRow(i, { endDate: e.target.value })} />
+                        </div>
+                        <div>
+                          <Label className="text-xs">Valor (R$)</Label>
+                          <Input inputMode="decimal" value={r.unitPrice} onChange={(e) => updateRow(i, { unitPrice: e.target.value })} />
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className="text-sm text-gray-700">
+              Total da proposta: <span className="font-medium text-gray-900">{brl(reviewTotal)}</span>
+              {ex?.netTotal != null && Math.abs(reviewTotal - ex.netTotal) > 0.01 && (
+                <span className="text-gray-500"> (líquido do PI: {brl(ex.netTotal)})</span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap justify-between gap-2">
+              <Button variant="ghost" onClick={() => void discard()} disabled={busy !== null}>
+                Descartar PI
+              </Button>
+              <Button onClick={() => void confirm()} disabled={busy !== null || !included.length}>
+                {busy === 'confirm' && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                Criar proposta aprovada
+              </Button>
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

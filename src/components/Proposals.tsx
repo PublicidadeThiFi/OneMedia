@@ -1,5 +1,5 @@
 import { Component, type ReactNode, useEffect, useMemo, useState } from 'react';
-import { CheckCircle, Edit, Plus, Send } from 'lucide-react';
+import { CheckCircle, Edit, FileText, Plus, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardContent } from './ui/card';
 import { Button } from './ui/button';
@@ -10,6 +10,7 @@ import { ProposalDetailsDrawer } from './proposals/ProposalDetailsDrawer';
 import { ProposalFiltersBar } from './proposals/ProposalFiltersBar';
 import { ProposalFormWizard } from './proposals/ProposalFormWizard';
 import { ProposalsTable } from './proposals/ProposalsTable';
+import { PiImportDialog } from './proposals/PiImportDialog';
 import type { Page } from '../types/app-page';
 
 interface ProposalsProps {
@@ -121,6 +122,7 @@ export function Proposals({ onNavigate }: ProposalsProps) {
   const [initialMediaPointIds, setInitialMediaPointIds] = useState<string[] | null>(null);
   const [detailsDrawerProposal, setDetailsDrawerProposal] = useState<Proposal | null>(null);
   const [loadingSingle, setLoadingSingle] = useState(false);
+  const [isPiImportOpen, setIsPiImportOpen] = useState(false);
 
   // Deep-link: /app/proposals?new=1&mediaPointId=... ou seleção do Mídia Map (Etapa 4)
   useEffect(() => {
@@ -378,11 +380,33 @@ const handleViewDetails = async (proposal: Proposal) => {
           </p>
         </div>
 
-        <Button type="button" className="gap-2" onClick={handleNewProposal} disabled={loadingSingle} data-tour="proposals-create">
-          <Plus className="w-4 h-4" />
-          Nova Proposta
-        </Button>
+        <div className="flex gap-2">
+          <Button type="button" variant="outline" className="gap-2" onClick={() => setIsPiImportOpen(true)}>
+            <FileText className="w-4 h-4" />
+            Importar PI
+          </Button>
+          <Button type="button" className="gap-2" onClick={handleNewProposal} disabled={loadingSingle} data-tour="proposals-create">
+            <Plus className="w-4 h-4" />
+            Nova Proposta
+          </Button>
+        </div>
       </div>
+
+      <PiImportDialog
+        open={isPiImportOpen}
+        onOpenChange={setIsPiImportOpen}
+        onCreated={(proposalId) => {
+          void refetch();
+          void (async () => {
+            try {
+              const full = await getProposalById(proposalId);
+              if (full) setDetailsDrawerProposal(full);
+            } catch {
+              // a lista já mostra a proposta nova
+            }
+          })();
+        }}
+      />
 
       {loading && <div>Carregando propostas...</div>}
       {!loading && error && <div>Erro ao carregar propostas.</div>}
