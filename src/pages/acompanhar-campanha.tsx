@@ -5,6 +5,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { publicApiClient } from '../lib/apiClient';
 import { resolveUploadsUrl } from '../lib/format';
+import { describeDistance, describeProofSource } from '../lib/campaignProofs';
 
 // Onda 2: link de acompanhamento da campanha (portal v1), aberto sem login pela agência ou o anunciante.
 
@@ -26,12 +27,20 @@ type Face = {
   referenceImageUrl: string | null;
   installationPhotoUrl: string | null;
   installationPhotoAt: string | null;
+  proofs?: Array<{
+    photoUrl: string | null;
+    takenAt: string | null;
+    takenAtSource: string | null;
+    locationSource: string | null;
+    distanceM: number | null;
+    note: string | null;
+  }>;
 };
 
 type Progress = {
   exhibitor: { name: string | null; logoUrl: string | null; primaryColor: string | null; site: string | null; email: string | null; phone: string | null };
   campaign: { name: string; status: string; startDate: string; endDate: string; checkInAt: string | null; clientName: string | null };
-  summary: { faces: number; installed: number; cities: string[] };
+  summary: { faces: number; installed: number; proofPhotos?: number; cities: string[] };
   faces: Face[];
   generatedAt: string;
 };
@@ -171,7 +180,8 @@ export default function AcompanharCampanha() {
               {summary.cities.length ? ` em ${summary.cities.join(', ')}` : ''}
             </span>
             <span className="flex items-center gap-1">
-              <Camera className="w-4 h-4" /> {summary.installed} de {summary.faces} com foto de instalação
+              <Camera className="w-4 h-4" /> {summary.installed} de {summary.faces} com foto
+              {summary.proofPhotos ? ` · ${summary.proofPhotos} foto(s) de comprovação` : ''}
             </span>
           </div>
         </section>
@@ -194,7 +204,10 @@ export default function AcompanharCampanha() {
 
         <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {faces.map((f) => {
-            const photo = resolveUploadsUrl(f.installationPhotoUrl);
+            const proofs = f.proofs ?? [];
+            const latest = proofs.length ? proofs[proofs.length - 1] : null;
+            const photo = resolveUploadsUrl(f.installationPhotoUrl) ?? resolveUploadsUrl(latest?.photoUrl);
+            const photoAt = f.installationPhotoUrl ? f.installationPhotoAt : latest?.takenAt ?? null;
             const reference = resolveUploadsUrl(f.referenceImageUrl);
             const image = photo ?? reference;
             return (
@@ -222,7 +235,7 @@ export default function AcompanharCampanha() {
                   <div className="pt-1 text-sm">
                     {photo ? (
                       <span className="flex items-center gap-1 text-green-700">
-                        <CheckCircle2 className="w-4 h-4" /> Instalada · foto de {when(f.installationPhotoAt)}
+                        <CheckCircle2 className="w-4 h-4" /> Instalada · foto de {when(photoAt)}
                       </span>
                     ) : (
                       <span className="flex items-center gap-1 text-gray-500">
@@ -230,6 +243,24 @@ export default function AcompanharCampanha() {
                       </span>
                     )}
                   </div>
+                  {proofs.length > 0 && (
+                    <div className="pt-3 space-y-2">
+                      <div className="text-xs font-medium text-gray-700">Fotos de comprovação ({proofs.length})</div>
+                      <div className="grid grid-cols-3 gap-2">
+                        {proofs.map((p, i) => {
+                          const url = resolveUploadsUrl(p.photoUrl);
+                          const distance = describeDistance(p.distanceM);
+                          const caption = [when(p.takenAt), describeProofSource(p), distance?.text, p.note].filter(Boolean).join(' · ');
+                          return url ? (
+                            <a key={`${f.key}-${i}`} href={url} target="_blank" rel="noreferrer" title={caption} className="block">
+                              <img src={url} alt={caption} className="w-full h-20 object-cover rounded" loading="lazy" />
+                              <div className="text-xs text-gray-500 truncate">{when(p.takenAt)}</div>
+                            </a>
+                          ) : null;
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </article>
             );

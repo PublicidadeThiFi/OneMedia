@@ -17,6 +17,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useProductAccess } from '../../contexts/ProductAccessContext';
 import { DoohCampaignDraftPanel } from './DoohCampaignDraftPanel';
 import { CampaignShareCard } from './CampaignShareCard';
+import { CampaignProofsPanel } from './CampaignProofsPanel';
 import { toast } from 'sonner';
 import { useNavigation } from '../../contexts/NavigationContext';
 import {
@@ -301,6 +302,7 @@ export function CampaignDetailsDrawer({
               <TabsTrigger value="media" className="flex-none">Veiculações</TabsTrigger>
               {canDraftDooh && <TabsTrigger value="dooh" className="flex-none">Programação DOOH</TabsTrigger>}
               <TabsTrigger value="installations" className="flex-none">Instalações OOH</TabsTrigger>
+              {canShareCampaign && <TabsTrigger value="proofs" className="flex-none">Comprovação</TabsTrigger>}
               <TabsTrigger value="billing" className="flex-none">Financeiro</TabsTrigger>
               <TabsTrigger value="messages" className="flex-none">Mensagens</TabsTrigger>
             </TabsList>
@@ -549,6 +551,13 @@ export function CampaignDetailsDrawer({
                 </div>
               )}
             </TabsContent>
+
+            {/* Aba: Comprovação (Onda 3) */}
+            {canShareCampaign && (
+              <TabsContent value="proofs" className="flex-1 overflow-y-auto p-6 space-y-4 min-h-0">
+                <CampaignProofsPanel campaignId={c.id} />
+              </TabsContent>
+            )}
 
             {/* Aba: Financeiro */}
             <TabsContent value="billing" className="flex-1 overflow-y-auto p-6 space-y-4 min-h-0">
