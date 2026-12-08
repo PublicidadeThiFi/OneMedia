@@ -139,3 +139,8 @@
 .w-44 { width: 11rem; }
 .w-48 { width: 12rem; }
 .min-w-\[12rem\] { min-width: 12rem; }
+
+/* Onda 4: assinatura eletrônica. */
+@media (min-width: 40rem) {
+  .sm\:w-auto { width: auto; }
+}
