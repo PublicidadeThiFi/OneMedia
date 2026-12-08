@@ -63,6 +63,16 @@ const day = (v: string | null) => {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : '-';
 };
 const faceText = (label: string | null) => (!label ? '' : /^face\b/i.test(label) ? ` · ${label}` : ` · face ${label}`);
+// "PAINEL_LED" -> "Painel LED" (códigos antigos de subcategoria).
+const prettyCategory = (v: string | null) => {
+  if (!v) return null;
+  if (!/^[A-Z0-9_]+$/.test(v)) return v;
+  return v
+    .split('_')
+    .filter(Boolean)
+    .map((w) => (w.length <= 3 ? w : w.charAt(0) + w.slice(1).toLowerCase()))
+    .join(' ');
+};
 const when = (v: string | null) =>
   v ? new Date(v).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
 
@@ -205,7 +215,7 @@ export default function AcompanharCampanha() {
                     {[f.address, [f.city, f.state].filter(Boolean).join('/')].filter(Boolean).join(' · ') || '-'}
                   </div>
                   <div className="text-xs text-gray-500">
-                    {[f.subcategory, f.widthM && f.heightM ? `${f.widthM} m x ${f.heightM} m` : null, `${day(f.startDate)} a ${day(f.endDate)}`]
+                    {[prettyCategory(f.subcategory), f.widthM && f.heightM ? `${f.widthM} m x ${f.heightM} m` : null, `${day(f.startDate)} a ${day(f.endDate)}`]
                       .filter(Boolean)
                       .join(' · ')}
                   </div>
