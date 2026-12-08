@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FileText, Loader2, Search, Upload } from 'lucide-react';
+import { FileText, Loader2, Plus, Search, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import apiClient from '../../lib/apiClient';
 import { Button } from '../ui/button';
@@ -8,6 +8,7 @@ import { Label } from '../ui/label';
 import { Checkbox } from '../ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { FileDropZone } from '../ui/file-dropzone';
 
 /**
  * Onda 2: PI recebido da agência vira proposta aprovada.
@@ -67,6 +68,7 @@ type Row = {
   quantity: number;
   options: UnitOption[];
   search: string;
+  manual?: boolean;
 };
 
 const NEW_CLIENT = '__new__';
@@ -96,6 +98,17 @@ function parseMoneyInput(v: string): number | null {
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
+function unitsFromPoints(points: any[]): UnitOption[] {
+  return points
+    .filter((p) => p && p.isActive !== false)
+    .flatMap((p) =>
+      (Array.isArray(p.units) ? p.units : [])
+        .filter((u: any) => u && u.id && u.isActive !== false)
+        .map((u: any) => ({ mediaUnitId: u.id, label: u.label, pointName: p.name, city: p.addressCity ?? null, state: p.addressState ?? null })),
+    )
+    .sort((a, b) => `${a.pointName} ${a.label}`.localeCompare(`${b.pointName} ${b.label}`, 'pt-BR'));
+}
+
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -109,11 +122,14 @@ export function PiImportDialog({ open, onOpenChange, onCreated }: Props) {
   const [clientChoice, setClientChoice] = useState<string>(NEW_CLIENT);
   const [newClient, setNewClient] = useState({ companyName: '', cnpj: '', email: '' });
   const [rows, setRows] = useState<Row[]>([]);
+  const [allFaces, setAllFaces] = useState<UnitOption[]>([]);
+  const [facesLoading, setFacesLoading] = useState(false);
 
   const reset = () => {
     setFile(null);
     setPi(null);
     setRows([]);
+    setAllFaces([]);
     setBusy(null);
   };
 
@@ -122,11 +138,25 @@ export function PiImportDialog({ open, onOpenChange, onCreated }: Props) {
     onOpenChange(value);
   };
 
+  const loadAllFaces = async () => {
+    setFacesLoading(true);
+    try {
+      const res = await apiClient.get<any>('/media-points', { params: { pageSize: 200, summary: true } });
+      const points: any[] = Array.isArray(res.data) ? res.data : res.data?.data ?? [];
+      setAllFaces(unitsFromPoints(points));
+    } catch {
+      toast.error('Não foi possível carregar as faces do seu inventário. Use a busca pelo nome.');
+    } finally {
+      setFacesLoading(false);
+    }
+  };
+
   const loadReview = (view: PiView) => {
     setPi(view);
     const ex = view.extracted;
     const m = view.matches;
     if (!ex || !m) return;
+    void loadAllFaces();
     setClientChoice(m.client.suggestedId ?? NEW_CLIENT);
     const party = ex.advertiser.name ? ex.advertiser : ex.agency;
     setNewClient({ companyName: party.name ?? '', cnpj: party.cnpj ?? '', email: ex.contactEmail ?? '' });
@@ -175,11 +205,7 @@ export function PiImportDialog({ open, onOpenChange, onCreated }: Props) {
     try {
       const res = await apiClient.get<any>('/media-points', { params: { search: term, pageSize: 20, summary: true } });
       const points: any[] = Array.isArray(res.data) ? res.data : res.data?.data ?? [];
-      const found: UnitOption[] = points.flatMap((p) =>
-        (Array.isArray(p.units) ? p.units : [])
-          .filter((u: any) => u.isActive !== false)
-          .map((u: any) => ({ mediaUnitId: u.id, label: u.label, pointName: p.name, city: p.addressCity ?? null, state: p.addressState ?? null })),
-      );
+      const found = unitsFromPoints(points);
       if (!found.length) {
         toast.info('Nenhuma face encontrada com esse nome.');
         return;
@@ -190,6 +216,33 @@ export function PiImportDialog({ open, onOpenChange, onCreated }: Props) {
     } catch {
       toast.error('Não foi possível buscar as faces.');
     }
+  };
+
+  const addItem = () => {
+    const ex = pi?.extracted;
+    setRows((current) => [
+      ...current,
+      {
+        include: true,
+        description: `Item ${current.length + 1}`,
+        mediaUnitId: '',
+        startDate: ex?.startDate ?? '',
+        endDate: ex?.endDate ?? '',
+        unitPrice: '',
+        quantity: 1,
+        options: [],
+        search: '',
+        manual: true,
+      },
+    ]);
+  };
+
+  const faceOptions = (r: Row): Array<UnitOption & { suggested: boolean }> => {
+    const seen = new Set<string>();
+    const out: Array<UnitOption & { suggested: boolean }> = [];
+    for (const o of r.options) if (!seen.has(o.mediaUnitId)) { seen.add(o.mediaUnitId); out.push({ ...o, suggested: true }); }
+    for (const o of allFaces) if (!seen.has(o.mediaUnitId)) { seen.add(o.mediaUnitId); out.push({ ...o, suggested: false }); }
+    return out;
   };
 
   const included = rows.filter((r) => r.include);
@@ -212,7 +265,7 @@ export function PiImportDialog({ open, onOpenChange, onCreated }: Props) {
         client: clientChoice === NEW_CLIENT ? { create: newClient } : { id: clientChoice },
         items: included.map((r) => ({
           mediaUnitId: r.mediaUnitId,
-          description: r.description,
+          description: r.description.trim() || 'Item do PI',
           startDate: r.startDate,
           endDate: r.endDate,
           unitPrice: parseMoneyInput(r.unitPrice),
@@ -261,18 +314,20 @@ export function PiImportDialog({ open, onOpenChange, onCreated }: Props) {
             {pi?.status === 'FAILED' && (
               <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{pi.error?.message}</div>
             )}
-            <div className="space-y-2">
-              <Label htmlFor="pi-file">Arquivo do PI (PDF, imagem ou texto, até 10 MB)</Label>
-              <Input
-                id="pi-file"
-                type="file"
-                accept="application/pdf,image/png,image/jpeg,image/webp,text/plain"
-                onChange={(e) => {
-                  setFile(e.target.files?.[0] ?? null);
-                  setPi(null);
-                }}
-              />
-            </div>
+            <FileDropZone label="Solte o PI aqui">
+              <div className="space-y-2">
+                <Label htmlFor="pi-file">Arquivo do PI (PDF, imagem ou texto, até 10 MB). Clique para escolher ou arraste o arquivo para cá.</Label>
+                <Input
+                  id="pi-file"
+                  type="file"
+                  accept="application/pdf,image/png,image/jpeg,image/webp,text/plain"
+                  onChange={(e) => {
+                    setFile(e.target.files?.[0] ?? null);
+                    setPi(null);
+                  }}
+                />
+              </div>
+            </FileDropZone>
             <div className="flex gap-2">
               <Button onClick={() => void upload()} disabled={!file || busy !== null}>
                 {busy === 'upload' ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Upload className="w-4 h-4 mr-2" />}
@@ -324,27 +379,34 @@ export function PiImportDialog({ open, onOpenChange, onCreated }: Props) {
 
             <div className="space-y-3">
               <Label>Itens do PI</Label>
-              {rows.length === 0 && <div className="text-sm text-gray-500">A IA não achou itens. Descarte e tente com outro arquivo.</div>}
+              {rows.length === 0 && <div className="text-sm text-gray-500">A IA não achou itens. Adicione os itens abaixo ou descarte e tente com outro arquivo.</div>}
               {rows.map((r, i) => (
                 <div key={i} className="rounded border border-gray-200 p-3 space-y-2">
                   <label className="flex items-center gap-2 text-sm text-gray-800">
                     <Checkbox checked={r.include} onCheckedChange={(v) => updateRow(i, { include: v === true })} />
-                    {r.description}
+                    {r.manual ? 'Item adicionado por você' : r.description}
                   </label>
+                  {r.include && r.manual && (
+                    <Input placeholder="Descrição do item" value={r.description} onChange={(e) => updateRow(i, { description: e.target.value })} />
+                  )}
                   {r.include && (
                     <>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                         <Select value={r.mediaUnitId || undefined} onValueChange={(v) => updateRow(i, { mediaUnitId: v })}>
                           <SelectTrigger>
-                            <SelectValue placeholder="Escolha a face do seu inventário" />
+                            <SelectValue placeholder={facesLoading ? 'Carregando faces...' : 'Escolha a face do seu inventário'} />
                           </SelectTrigger>
                           <SelectContent>
-                            {r.options.map((o) => (
+                            {faceOptions(r).map((o) => (
                               <SelectItem key={o.mediaUnitId} value={o.mediaUnitId}>
+                                {o.suggested ? '★ ' : ''}
                                 {o.pointName} · face {o.label}
                                 {o.city ? ` · ${o.city}/${o.state ?? ''}` : ''}
                               </SelectItem>
                             ))}
+                            {!facesLoading && faceOptions(r).length === 0 && (
+                              <div className="px-2 py-1.5 text-sm text-gray-500">Nenhuma face ativa no seu inventário.</div>
+                            )}
                           </SelectContent>
                         </Select>
                         <div className="flex gap-2">
@@ -372,6 +434,11 @@ export function PiImportDialog({ open, onOpenChange, onCreated }: Props) {
                   )}
                 </div>
               ))}
+              <Button type="button" variant="outline" size="sm" onClick={addItem} disabled={busy !== null}>
+                <Plus className="w-4 h-4 mr-2" />
+                Adicionar item
+              </Button>
+              <div className="text-xs text-gray-500">Faltou algum item do PI? Adicione aqui e escolha a face.</div>
             </div>
 
             <div className="text-sm text-gray-700">

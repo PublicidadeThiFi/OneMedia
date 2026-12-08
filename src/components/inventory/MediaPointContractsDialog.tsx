@@ -10,6 +10,7 @@ import { MediaPointContract } from '../../types';
 import { useCompany } from '../../contexts/CompanyContext';
 import { validateFileAgainstEntitlements } from '../../lib/mediaValidation';
 import { toast } from 'sonner';
+import { FileDropZone } from '../ui/file-dropzone';
 
 interface MediaPointContractsDialogProps {
   open: boolean;
@@ -253,29 +254,31 @@ function ContractForm({ onSave, onCancel, entitlements }: ContractFormProps) {
       <CardContent className="pt-6 space-y-4">
         <h4 className="text-gray-900 mb-2">Upload de Contrato</h4>
 
-        <div className="space-y-2">
-          <Label>Arquivo PDF *</Label>
-          <Input
-            type="file"
-            accept="application/pdf"
-            onChange={async (e) => {
-              const f = e.target.files?.[0] ?? null;
-              if (!f) {
-                setFile(null);
-                return;
-              }
-              const err = await validateFileAgainstEntitlements(f, 'pdf', entitlements);
-              if (err) {
-                toast.error(err);
-                try { (e.target as any).value = ''; } catch {}
-                setFile(null);
-                return;
-              }
-              setFile(f);
-            }}
-          />
-          <p className="text-xs text-gray-500">Somente PDF.</p>
-        </div>
+        <FileDropZone label="Solte o PDF aqui">
+          <div className="space-y-2">
+            <Label>Arquivo PDF *</Label>
+            <Input
+              type="file"
+              accept="application/pdf"
+              onChange={async (e) => {
+                const f = e.target.files?.[0] ?? null;
+                if (!f) {
+                  setFile(null);
+                  return;
+                }
+                const err = await validateFileAgainstEntitlements(f, 'pdf', entitlements);
+                if (err) {
+                  toast.error(err);
+                  try { (e.target as any).value = ''; } catch {}
+                  setFile(null);
+                  return;
+                }
+                setFile(f);
+              }}
+            />
+            <p className="text-xs text-gray-500">Somente PDF.</p>
+          </div>
+        </FileDropZone>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">

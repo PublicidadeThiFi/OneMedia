@@ -24,6 +24,7 @@ import { sanitizeMediaPointPayload } from '../../lib/inventoryPayload';
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import { forwardGeocodeOSM, lookupCep, reverseGeocodeOSM, type ReverseGeocodeAddress } from '../../lib/geocode';
+import { FileDropZone } from '../ui/file-dropzone';
 
 type LatLng = { lat: number; lng: number };
 type ExistingAssetPreview = { id?: string; src: string };
@@ -1134,120 +1135,124 @@ export function MediaPointFormDialog({ open, onOpenChange, mediaPoint, initialDa
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <Label>Imagens do ponto</Label>
-                <Input type="file" accept="image/*" multiple onChange={handleImageChange} />
-                {(existingImageAssets.length > 0 || imagePreviews.length > 0) && (
-                  <div className="mt-2 space-y-2 w-full max-w-2xl">
-                    <p className="text-xs font-medium text-gray-700">Imagens selecionadas/cadastradas</p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {existingImageAssets.map((asset, idx) => {
-                        const deleteAssetId = resolveExistingAssetId('image', asset.src, asset.id);
-                        return (
-                          <div key={`existing-img-${asset.id ?? idx}`} className="rounded-lg border bg-white p-2 space-y-2">
+              <FileDropZone label="Solte as imagens aqui">
+                <div className="space-y-2">
+                  <Label>Imagens do ponto</Label>
+                  <Input type="file" accept="image/*" multiple onChange={handleImageChange} />
+                  {(existingImageAssets.length > 0 || imagePreviews.length > 0) && (
+                    <div className="mt-2 space-y-2 w-full max-w-2xl">
+                      <p className="text-xs font-medium text-gray-700">Imagens selecionadas/cadastradas</p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {existingImageAssets.map((asset, idx) => {
+                          const deleteAssetId = resolveExistingAssetId('image', asset.src, asset.id);
+                          return (
+                            <div key={`existing-img-${asset.id ?? idx}`} className="rounded-lg border bg-white p-2 space-y-2">
+                              <div className="h-32 bg-gray-100 rounded overflow-hidden">
+                                <img src={asset.src} alt={`Imagem cadastrada ${idx + 1}`} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                              </div>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs text-gray-600">Imagem cadastrada {idx + 1}</span>
+                                {deleteAssetId && onDeleteAsset ? (
+                                  <Button
+                                    type="button"
+                                    variant="destructive"
+                                    size="sm"
+                                    disabled={deletingAssetId === deleteAssetId || isSaving}
+                                    onClick={() => handleDeleteExistingAsset('image', deleteAssetId)}
+                                  >
+                                    Excluir
+                                  </Button>
+                                ) : null}
+                              </div>
+                            </div>
+                          );
+                        })}
+                        {imagePreviews.map((src, idx) => (
+                          <div key={`img-${idx}`} className="rounded-lg border border-dashed bg-white p-2 space-y-2">
                             <div className="h-32 bg-gray-100 rounded overflow-hidden">
-                              <img src={asset.src} alt={`Imagem cadastrada ${idx + 1}`} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                              <img src={src} alt={`Nova imagem ${idx + 1}`} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                             </div>
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs text-gray-600">Imagem cadastrada {idx + 1}</span>
-                              {deleteAssetId && onDeleteAsset ? (
-                                <Button
-                                  type="button"
-                                  variant="destructive"
-                                  size="sm"
-                                  disabled={deletingAssetId === deleteAssetId || isSaving}
-                                  onClick={() => handleDeleteExistingAsset('image', deleteAssetId)}
-                                >
-                                  Excluir
-                                </Button>
-                              ) : null}
+                              <span className="text-xs text-gray-600">Nova imagem {idx + 1}</span>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => removePendingImage(idx)}
+                              >
+                                Remover
+                              </Button>
                             </div>
                           </div>
-                        );
-                      })}
-                      {imagePreviews.map((src, idx) => (
-                        <div key={`img-${idx}`} className="rounded-lg border border-dashed bg-white p-2 space-y-2">
-                          <div className="h-32 bg-gray-100 rounded overflow-hidden">
-                            <img src={src} alt={`Nova imagem ${idx + 1}`} loading="lazy" decoding="async" className="w-full h-full object-cover" />
-                          </div>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs text-gray-600">Nova imagem {idx + 1}</span>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => removePendingImage(idx)}
-                            >
-                              Remover
-                            </Button>
-                          </div>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                )}
-                <p className="text-xs text-gray-500">
-                  Selecione uma ou mais imagens. O upload será feito ao salvar. Máx. {fileLimits?.maxImageMb ?? 5}MB por arquivo e respeitando o armazenamento restante do plano.
-                </p>
-              </div>
+                  )}
+                  <p className="text-xs text-gray-500">
+                    Selecione uma ou mais imagens. O upload será feito ao salvar. Máx. {fileLimits?.maxImageMb ?? 5}MB por arquivo e respeitando o armazenamento restante do plano.
+                  </p>
+                </div>
+              </FileDropZone>
 
-              <div className="space-y-2">
-                <Label>Vídeos do ponto (opcional)</Label>
-                <Input type="file" accept="video/*" multiple onChange={handleVideoChange} />
-                {(existingVideoAssets.length > 0 || videoFiles.length > 0) && (
-                  <div className="mt-2 space-y-2 w-full max-w-2xl">
-                    <p className="text-xs font-medium text-gray-700">Vídeos selecionados/cadastrados</p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {existingVideoAssets.map((asset, idx) => {
-                        const deleteAssetId = resolveExistingAssetId('video', asset.src, asset.id);
-                        return (
-                          <div key={`existing-video-${asset.id ?? idx}`} className="rounded-lg border bg-white p-2 space-y-2">
-                            <div className="h-32 bg-gray-100 rounded overflow-hidden">
-                              <video src={asset.src} controls muted preload="none" className="w-full h-full object-cover" />
+              <FileDropZone label="Solte os vídeos aqui">
+                <div className="space-y-2">
+                  <Label>Vídeos do ponto (opcional)</Label>
+                  <Input type="file" accept="video/*" multiple onChange={handleVideoChange} />
+                  {(existingVideoAssets.length > 0 || videoFiles.length > 0) && (
+                    <div className="mt-2 space-y-2 w-full max-w-2xl">
+                      <p className="text-xs font-medium text-gray-700">Vídeos selecionados/cadastrados</p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {existingVideoAssets.map((asset, idx) => {
+                          const deleteAssetId = resolveExistingAssetId('video', asset.src, asset.id);
+                          return (
+                            <div key={`existing-video-${asset.id ?? idx}`} className="rounded-lg border bg-white p-2 space-y-2">
+                              <div className="h-32 bg-gray-100 rounded overflow-hidden">
+                                <video src={asset.src} controls muted preload="none" className="w-full h-full object-cover" />
+                              </div>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs text-gray-600">Vídeo cadastrado {idx + 1}</span>
+                                {deleteAssetId && onDeleteAsset ? (
+                                  <Button
+                                    type="button"
+                                    variant="destructive"
+                                    size="sm"
+                                    disabled={deletingAssetId === deleteAssetId || isSaving}
+                                    onClick={() => handleDeleteExistingAsset('video', deleteAssetId)}
+                                  >
+                                    Excluir
+                                  </Button>
+                                ) : null}
+                              </div>
+                            </div>
+                          );
+                        })}
+                        {videoFiles.map((file, idx) => (
+                          <div key={`video-${idx}`} className="rounded-lg border border-dashed bg-white p-3 space-y-2">
+                            <div className="rounded bg-gray-50 px-3 py-2 text-sm text-gray-700">
+                              <div className="font-medium truncate">{file.name}</div>
+                              <div className="text-xs text-gray-500">{formatBytes(file.size)} • upload pendente</div>
                             </div>
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs text-gray-600">Vídeo cadastrado {idx + 1}</span>
-                              {deleteAssetId && onDeleteAsset ? (
-                                <Button
-                                  type="button"
-                                  variant="destructive"
-                                  size="sm"
-                                  disabled={deletingAssetId === deleteAssetId || isSaving}
-                                  onClick={() => handleDeleteExistingAsset('video', deleteAssetId)}
-                                >
-                                  Excluir
-                                </Button>
-                              ) : null}
+                              <span className="text-xs text-gray-600">Novo vídeo {idx + 1}</span>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => removePendingVideo(idx)}
+                              >
+                                Remover
+                              </Button>
                             </div>
                           </div>
-                        );
-                      })}
-                      {videoFiles.map((file, idx) => (
-                        <div key={`video-${idx}`} className="rounded-lg border border-dashed bg-white p-3 space-y-2">
-                          <div className="rounded bg-gray-50 px-3 py-2 text-sm text-gray-700">
-                            <div className="font-medium truncate">{file.name}</div>
-                            <div className="text-xs text-gray-500">{formatBytes(file.size)} • upload pendente</div>
-                          </div>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs text-gray-600">Novo vídeo {idx + 1}</span>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => removePendingVideo(idx)}
-                            >
-                              Remover
-                            </Button>
-                          </div>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                )}
-                <p className="text-xs text-gray-500">
-                  Selecione um ou mais vídeos. O upload será feito ao salvar. Máx. {fileLimits?.maxVideoMb ?? 150}MB e {fileLimits?.maxVideoSeconds ?? 90}s por arquivo, respeitando o armazenamento restante do plano.
-                </p>
-              </div>
+                  )}
+                  <p className="text-xs text-gray-500">
+                    Selecione um ou mais vídeos. O upload será feito ao salvar. Máx. {fileLimits?.maxVideoMb ?? 150}MB e {fileLimits?.maxVideoSeconds ?? 90}s por arquivo, respeitando o armazenamento restante do plano.
+                  </p>
+                </div>
+              </FileDropZone>
 
               <div className="space-y-2">
                 <Label>Descrição</Label>

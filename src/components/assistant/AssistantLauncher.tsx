@@ -63,6 +63,7 @@ import { AssistantStructuredBlocks } from "./renderers/AssistantBlockRenderer";
 import { AssistantDataPointRenderer } from "./renderers/AssistantDataPointRenderer";
 import { RecurringOperationalBlockPanel } from "./RecurringOperationalBlockPanel";
 import { CampaignPlannerFoundationPanel } from "./CampaignPlannerFoundationPanel";
+import { FileDropZone } from '../ui/file-dropzone';
 
 function formatTime(value: string) {
   try {
@@ -1250,50 +1251,52 @@ export function AssistantLauncher() {
                             {(() => {
                               const entry = enrichmentFiles.main;
                               return (
-                                <label className="group relative cursor-pointer">
-                                  <input
-                                    type="file"
-                                    accept="image/*"
-                                    className="sr-only"
-                                    onChange={(e) => {
-                                      const f = e.target.files?.[0];
-                                      if (!f) return;
-                                      const preview = URL.createObjectURL(f);
-                                      setEnrichmentFiles((prev) => {
-                                        if (prev.main)
-                                          URL.revokeObjectURL(
-                                            prev.main.preview,
-                                          );
-                                        return {
-                                          ...prev,
-                                          main: { file: f, preview },
-                                        };
-                                      });
-                                      e.target.value = "";
-                                    }}
-                                  />
-                                  <div className="flex aspect-square flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 transition-colors group-hover:border-indigo-400 group-hover:bg-indigo-50">
-                                    {entry ? (
-                                      <>
-                                        <img
-                                          src={entry.preview}
-                                          alt=""
-                                          className="h-full w-full object-cover"
-                                        />
-                                        <span className="absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-white shadow">
-                                          <Check className="h-3 w-3" />
-                                        </span>
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Camera className="h-5 w-5 text-slate-300 group-hover:text-indigo-400" />
-                                        <span className="mt-1 text-[10px] font-medium text-slate-400 group-hover:text-indigo-500">
-                                          Foto
-                                        </span>
-                                      </>
-                                    )}
-                                  </div>
-                                </label>
+                                <FileDropZone label="Solte a foto">
+                                  <label className="group relative cursor-pointer">
+                                    <input
+                                      type="file"
+                                      accept="image/*"
+                                      className="sr-only"
+                                      onChange={(e) => {
+                                        const f = e.target.files?.[0];
+                                        if (!f) return;
+                                        const preview = URL.createObjectURL(f);
+                                        setEnrichmentFiles((prev) => {
+                                          if (prev.main)
+                                            URL.revokeObjectURL(
+                                              prev.main.preview,
+                                            );
+                                          return {
+                                            ...prev,
+                                            main: { file: f, preview },
+                                          };
+                                        });
+                                        e.target.value = "";
+                                      }}
+                                    />
+                                    <div className="flex aspect-square flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 transition-colors group-hover:border-indigo-400 group-hover:bg-indigo-50">
+                                      {entry ? (
+                                        <>
+                                          <img
+                                            src={entry.preview}
+                                            alt=""
+                                            className="h-full w-full object-cover"
+                                          />
+                                          <span className="absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-white shadow">
+                                            <Check className="h-3 w-3" />
+                                          </span>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Camera className="h-5 w-5 text-slate-300 group-hover:text-indigo-400" />
+                                          <span className="mt-1 text-[10px] font-medium text-slate-400 group-hover:text-indigo-500">
+                                            Foto
+                                          </span>
+                                        </>
+                                      )}
+                                    </div>
+                                  </label>
+                                </FileDropZone>
                               );
                             })()}
 
@@ -1306,59 +1309,61 @@ export function AssistantLauncher() {
                                 "",
                               );
                               return (
-                                <label
-                                  key={unit.actionId}
-                                  className="group relative cursor-pointer"
-                                >
-                                  <input
-                                    type="file"
-                                    accept="image/*"
-                                    className="sr-only"
-                                    onChange={(e) => {
-                                      const f = e.target.files?.[0];
-                                      if (!f) return;
-                                      const preview = URL.createObjectURL(f);
-                                      setEnrichmentFiles((prev) => {
-                                        if (prev.units[unit.actionId])
-                                          URL.revokeObjectURL(
-                                            prev.units[unit.actionId].preview,
-                                          );
-                                        return {
-                                          ...prev,
-                                          units: {
-                                            ...prev.units,
-                                            [unit.actionId]: {
-                                              file: f,
-                                              preview,
+                                <FileDropZone label="Solte a foto">
+                                  <label
+                                    key={unit.actionId}
+                                    className="group relative cursor-pointer"
+                                  >
+                                    <input
+                                      type="file"
+                                      accept="image/*"
+                                      className="sr-only"
+                                      onChange={(e) => {
+                                        const f = e.target.files?.[0];
+                                        if (!f) return;
+                                        const preview = URL.createObjectURL(f);
+                                        setEnrichmentFiles((prev) => {
+                                          if (prev.units[unit.actionId])
+                                            URL.revokeObjectURL(
+                                              prev.units[unit.actionId].preview,
+                                            );
+                                          return {
+                                            ...prev,
+                                            units: {
+                                              ...prev.units,
+                                              [unit.actionId]: {
+                                                file: f,
+                                                preview,
+                                              },
                                             },
-                                          },
-                                        };
-                                      });
-                                      e.target.value = "";
-                                    }}
-                                  />
-                                  <div className="flex aspect-square flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 transition-colors group-hover:border-indigo-400 group-hover:bg-indigo-50">
-                                    {entry ? (
-                                      <>
-                                        <img
-                                          src={entry.preview}
-                                          alt=""
-                                          className="h-full w-full object-cover"
-                                        />
-                                        <span className="absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-white shadow">
-                                          <Check className="h-3 w-3" />
-                                        </span>
-                                      </>
-                                    ) : (
-                                      <>
-                                        <ImagePlus className="h-5 w-5 text-slate-300 group-hover:text-indigo-400" />
-                                        <span className="mt-1 line-clamp-2 px-1 text-center text-[10px] font-medium leading-tight text-slate-400 group-hover:text-indigo-500">
-                                          {shortLabel}
-                                        </span>
-                                      </>
-                                    )}
-                                  </div>
-                                </label>
+                                          };
+                                        });
+                                        e.target.value = "";
+                                      }}
+                                    />
+                                    <div className="flex aspect-square flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 transition-colors group-hover:border-indigo-400 group-hover:bg-indigo-50">
+                                      {entry ? (
+                                        <>
+                                          <img
+                                            src={entry.preview}
+                                            alt=""
+                                            className="h-full w-full object-cover"
+                                          />
+                                          <span className="absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-white shadow">
+                                            <Check className="h-3 w-3" />
+                                          </span>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <ImagePlus className="h-5 w-5 text-slate-300 group-hover:text-indigo-400" />
+                                          <span className="mt-1 line-clamp-2 px-1 text-center text-[10px] font-medium leading-tight text-slate-400 group-hover:text-indigo-500">
+                                            {shortLabel}
+                                          </span>
+                                        </>
+                                      )}
+                                    </div>
+                                  </label>
+                                </FileDropZone>
                               );
                             })}
                           </div>
@@ -1812,84 +1817,86 @@ export function AssistantLauncher() {
                   </div>
                 ) : null}
 
-                <div className="rounded-[22px] border border-slate-200 bg-slate-50 p-2 shadow-sm">
-                  {/* Preview do arquivo anexado */}
-                  {attachedFile && (
-                    <div className="mb-2 flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2">
-                      <FileText className="h-4 w-4 shrink-0 text-indigo-500" />
-                      <span className="flex-1 truncate text-xs font-medium text-indigo-700">
-                        {attachedFile.name}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label="Remover arquivo"
-                        onClick={() => setAttachedFile(null)}
-                        className="shrink-0 rounded-full p-0.5 text-indigo-400 hover:bg-indigo-100 hover:text-indigo-600"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  )}
+                <FileDropZone label="Solte o arquivo para anexar">
+                  <div className="rounded-[22px] border border-slate-200 bg-slate-50 p-2 shadow-sm">
+                    {/* Preview do arquivo anexado */}
+                    {attachedFile && (
+                      <div className="mb-2 flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2">
+                        <FileText className="h-4 w-4 shrink-0 text-indigo-500" />
+                        <span className="flex-1 truncate text-xs font-medium text-indigo-700">
+                          {attachedFile.name}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label="Remover arquivo"
+                          onClick={() => setAttachedFile(null)}
+                          className="shrink-0 rounded-full p-0.5 text-indigo-400 hover:bg-indigo-100 hover:text-indigo-600"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
 
-                  <Textarea
-                    aria-label="Envie uma mensagem para o assistente"
-                    value={draft}
-                    onChange={(event) => setDraft(event.target.value)}
-                    placeholder={
-                      attachedFile
-                        ? "Adicione uma legenda (opcional)…"
-                        : "Envie uma mensagem para o assistente"
-                    }
-                    className="min-h-[72px] resize-none border-0 bg-transparent px-2 py-2 shadow-none focus-visible:ring-0"
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" && !event.shiftKey) {
-                        event.preventDefault();
-                        void handleSubmit();
+                    <Textarea
+                      aria-label="Envie uma mensagem para o assistente"
+                      value={draft}
+                      onChange={(event) => setDraft(event.target.value)}
+                      placeholder={
+                        attachedFile
+                          ? "Adicione uma legenda (opcional)…"
+                          : "Envie uma mensagem para o assistente"
                       }
-                    }}
-                  />
+                      className="min-h-[72px] resize-none border-0 bg-transparent px-2 py-2 shadow-none focus-visible:ring-0"
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" && !event.shiftKey) {
+                          event.preventDefault();
+                          void handleSubmit();
+                        }
+                      }}
+                    />
 
-                  <div className="flex items-center justify-between gap-3 border-t border-slate-200 px-2 pt-2">
-                    <div className="flex items-center gap-2 text-[11px] text-slate-500">
-                      <ShieldCheck className="h-3.5 w-3.5" />
-                      Escritas pedem sua confirmação.
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {/* Input de arquivo oculto */}
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept=".pdf,.csv,.xlsx,.xls,.png,.jpg,.jpeg,.webp,.heic,.heif,.docx,.doc,.txt,.json"
-                        className="hidden"
-                        onChange={handleFileChange}
-                      />
-                      <button
-                        type="button"
-                        aria-label="Anexar arquivo"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
-                      >
-                        <Paperclip className="h-4 w-4" />
-                      </button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => void resetConversation()}
-                      >
-                        <MessageSquarePlus className="h-4 w-4" />
-                        Nova
-                      </Button>
-                      <Button
-                        className="rounded-full bg-[#4F46E5] px-4 text-white hover:bg-[#4338CA]"
-                        onClick={() => void handleSubmit()}
-                        disabled={isSending || (!draft.trim() && !attachedFile)}
-                      >
-                        <SendHorizonal className="h-4 w-4" />
-                        Enviar
-                      </Button>
+                    <div className="flex items-center justify-between gap-3 border-t border-slate-200 px-2 pt-2">
+                      <div className="flex items-center gap-2 text-[11px] text-slate-500">
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        Escritas pedem sua confirmação.
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {/* Input de arquivo oculto */}
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept=".pdf,.csv,.xlsx,.xls,.png,.jpg,.jpeg,.webp,.heic,.heif,.docx,.doc,.txt,.json"
+                          className="hidden"
+                          onChange={handleFileChange}
+                        />
+                        <button
+                          type="button"
+                          aria-label="Anexar arquivo"
+                          onClick={() => fileInputRef.current?.click()}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                        >
+                          <Paperclip className="h-4 w-4" />
+                        </button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => void resetConversation()}
+                        >
+                          <MessageSquarePlus className="h-4 w-4" />
+                          Nova
+                        </Button>
+                        <Button
+                          className="rounded-full bg-[#4F46E5] px-4 text-white hover:bg-[#4338CA]"
+                          onClick={() => void handleSubmit()}
+                          disabled={isSending || (!draft.trim() && !attachedFile)}
+                        >
+                          <SendHorizonal className="h-4 w-4" />
+                          Enviar
+                        </Button>
+                      </div>
                     </div>
                   </div>
-                </div>
+                </FileDropZone>
               </div>
             )}
           </div>

@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { useCompany } from '../../contexts/CompanyContext';
 import { detectKind, validateFileAgainstEntitlements } from '../../lib/mediaValidation';
 import { useClientOwners } from '../../hooks/useClientOwners';
+import { FileDropZone } from '../ui/file-dropzone';
 
 interface ClientDocumentsSectionProps {
   clientId: string;
@@ -270,18 +271,20 @@ export function ClientDocumentsSection({
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="file">Arquivo</Label>
-              <Input
-                id="file"
-                type="file"
-                onChange={(e) => { void handleFileChange(e.target.files?.[0] || null); }}
-                accept="application/pdf,image/*,video/*"
-              />
-              <p className="text-xs text-gray-500">
-                Formatos aceitos: PDF, DOC, DOCX, XLS, XLSX, PNG, JPG
-              </p>
-            </div>
+            <FileDropZone>
+              <div className="space-y-2">
+                <Label htmlFor="file">Arquivo</Label>
+                <Input
+                  id="file"
+                  type="file"
+                  onChange={(e) => { void handleFileChange(e.target.files?.[0] || null); }}
+                  accept="application/pdf,image/*,video/*"
+                />
+                <p className="text-xs text-gray-500">
+                  Formatos aceitos: PDF, DOC, DOCX, XLS, XLSX, PNG, JPG
+                </p>
+              </div>
+            </FileDropZone>
 
             <div className="flex justify-end gap-2 pt-4">
               <Button variant="outline" onClick={() => setUploadDialogOpen(false)}>
