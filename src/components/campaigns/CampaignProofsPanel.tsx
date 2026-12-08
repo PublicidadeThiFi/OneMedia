@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, Loader2, MapPin, Trash2 } from 'lucide-react';
+import { Camera, FileDown, Loader2, MapPin, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import apiClient from '../../lib/apiClient';
 import { resolveUploadsUrl } from '../../lib/format';
@@ -16,6 +16,7 @@ import {
   AlertDialogTitle,
 } from '../ui/alert-dialog';
 import { describeDistance, describeProofSource, proofErrorMessage } from '../../lib/campaignProofs';
+import { CheckingReportDialog } from './CheckingReportDialog';
 
 type Proof = {
   id: string;
@@ -60,6 +61,7 @@ export function CampaignProofsPanel({ campaignId }: { campaignId: string }) {
   const [sending, setSending] = useState<string | null>(null);
   const [useDeviceLocation, setUseDeviceLocation] = useState(true);
   const [toDelete, setToDelete] = useState<Proof | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
   const notes = useRef<Record<string, string>>({});
 
   const load = async () => {
@@ -138,7 +140,12 @@ export function CampaignProofsPanel({ campaignId }: { campaignId: string }) {
   return (
     <div className="space-y-4">
       <div className="bg-blue-50 border border-blue-200 p-4 rounded-lg space-y-2">
-        <p className="text-sm text-blue-900 font-medium">Comprovação da campanha</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-blue-900 font-medium">Comprovação da campanha</p>
+          <Button size="sm" variant="outline" onClick={() => setReportOpen(true)}>
+            <FileDown className="mr-2 h-4 w-4" /> Relatório de checking (PDF)
+          </Button>
+        </div>
         <p className="text-sm text-blue-800">
           Envie quantas fotos quiser por face durante a campanha. A data e o local saem da própria foto quando a câmera
           grava essa informação. Essas fotos aparecem no link de acompanhamento e vão para o relatório de checking.
@@ -237,6 +244,8 @@ export function CampaignProofsPanel({ campaignId }: { campaignId: string }) {
           </div>
         );
       })}
+
+      <CheckingReportDialog campaignId={campaignId} open={reportOpen} onOpenChange={setReportOpen} />
 
       <AlertDialog open={!!toDelete} onOpenChange={(open) => !open && setToDelete(null)}>
         <AlertDialogContent>
