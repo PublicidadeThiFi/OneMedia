@@ -20,6 +20,7 @@ import { CampaignShareCard } from './CampaignShareCard';
 import { CampaignProofsPanel } from './CampaignProofsPanel';
 import { toast } from 'sonner';
 import { useNavigation } from '../../contexts/NavigationContext';
+import { isAwaitingInstallation } from '../../lib/campaignInstallation';
 import {
   formatBRL,
   formatBRLFromCents,
@@ -482,7 +483,7 @@ export function CampaignDetailsDrawer({
                   </div>
                 ) : null}
 
-                {!hasCheckIn && onRequestCheckIn && c.status === 'EM_INSTALACAO' && (
+                {!hasCheckIn && onRequestCheckIn && isAwaitingInstallation(c.status) && (
                   <div>
                     <Button onClick={() => onRequestCheckIn(c)} disabled={invoices.length > 0 && !paymentGate.ok}>
                       Realizar check-in

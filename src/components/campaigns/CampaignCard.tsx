@@ -6,6 +6,7 @@ import { Campaign } from '../../types';
 import { CampaignStatusBadge } from './CampaignStatusBadge';
 import { toNumber } from '../../lib/number';
 import { formatBRLFromCents, formatDateBR, safeDate } from '../../lib/format';
+import { isAwaitingInstallation } from '../../lib/campaignInstallation';
 
 interface CampaignCardProps {
   campaign: Campaign;
@@ -110,7 +111,7 @@ export function CampaignCard({
             Ver Detalhes
           </Button>
 
-          {showAllActions && onCheckIn && campaign.status === 'EM_INSTALACAO' && (
+          {showAllActions && onCheckIn && isAwaitingInstallation(campaign.status) && (
             <Button
               variant="outline"
               size="sm"
