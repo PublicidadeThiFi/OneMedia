@@ -11,6 +11,20 @@ import { initSentry } from "./lib/sentry";
 // Rastreamento de erros (Onda 0): antes de tudo, para pegar erros de carga.
 initSentry();
 
+// Arquivo solto fora de um campo de upload não deve abrir no navegador e tirar a pessoa da tela.
+// Os campos (FileDropZone) tratam o arraste antes e marcam o evento como tratado.
+if (typeof window !== "undefined") {
+  const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes("Files");
+  window.addEventListener("dragover", (e) => {
+    if (!hasFiles(e) || e.defaultPrevented) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "none";
+  });
+  window.addEventListener("drop", (e) => {
+    if (hasFiles(e) && !e.defaultPrevented) e.preventDefault();
+  });
+}
+
 // Run cache guards ASAP (safe even without PWA/Service Worker)
 void (async () => {
   await manualCacheRescueIfRequested();

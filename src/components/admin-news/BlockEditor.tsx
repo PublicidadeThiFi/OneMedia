@@ -10,6 +10,7 @@ import {
   type NewsImageItem,
   type NewsSourceItem,
 } from '../../types/news';
+import { FileDropZone } from '../ui/file-dropzone';
 
 interface BlockEditorUploadParams {
   file: File;
@@ -164,36 +165,38 @@ function ImageItemFields({
           />
         </CardField>
       </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-        {onUploadFile ? (
-          <>
-            <input
-              id={inputId}
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-              className="hidden"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                event.currentTarget.value = '';
-                if (file) onUploadFile(file);
-              }}
-            />
-            <label
-              htmlFor={inputId}
-              className={`inline-flex cursor-pointer items-center rounded-xl border px-3 py-2 text-xs font-semibold transition ${uploading ? 'border-blue-400/30 bg-blue-500/10 text-blue-100' : 'border-emerald-400/20 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20'}`}
-            >
-              {uploading ? 'Enviando imagem...' : 'Enviar arquivo'}
-            </label>
-          </>
-        ) : <span />}
-        <button
-          type="button"
-          onClick={onRemove}
-          className="rounded-xl border border-red-400/20 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-200 transition hover:bg-red-500/20"
-        >
-          Remover imagem
-        </button>
-      </div>
+      <FileDropZone label="Solte a imagem aqui">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          {onUploadFile ? (
+            <>
+              <input
+                id={inputId}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                className="hidden"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.currentTarget.value = '';
+                  if (file) onUploadFile(file);
+                }}
+              />
+              <label
+                htmlFor={inputId}
+                className={`inline-flex cursor-pointer items-center rounded-xl border px-3 py-2 text-xs font-semibold transition ${uploading ? 'border-blue-400/30 bg-blue-500/10 text-blue-100' : 'border-emerald-400/20 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20'}`}
+              >
+                {uploading ? 'Enviando imagem...' : 'Enviar arquivo'}
+              </label>
+            </>
+          ) : <span />}
+          <button
+            type="button"
+            onClick={onRemove}
+            className="rounded-xl border border-red-400/20 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-200 transition hover:bg-red-500/20"
+          >
+            Remover imagem
+          </button>
+        </div>
+      </FileDropZone>
     </div>
   );
 }

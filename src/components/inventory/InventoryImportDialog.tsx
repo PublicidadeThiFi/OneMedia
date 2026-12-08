@@ -22,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
+import { FileDropZone } from '../ui/file-dropzone';
 
 /**
  * Onda 1: importador de pontos por planilha com prévia.
@@ -372,15 +373,17 @@ export function InventoryImportDialog({ open, onOpenChange, onImported }: Props)
               Baixar modelo {importType} ({format.toUpperCase()})
             </Button>
 
-            <div className="space-y-2">
-              <Label>Selecione o arquivo</Label>
-              <Input
-                type="file"
-                accept=".xlsx,.csv"
-                onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
-                disabled={isBusy}
-              />
-            </div>
+            <FileDropZone label="Solte a planilha aqui">
+              <div className="space-y-2">
+                <Label>Selecione o arquivo</Label>
+                <Input
+                  type="file"
+                  accept=".xlsx,.csv"
+                  onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+                  disabled={isBusy}
+                />
+              </div>
+            </FileDropZone>
 
             <div className="p-3 bg-gray-50 rounded text-xs text-gray-600 space-y-2">
               <p>

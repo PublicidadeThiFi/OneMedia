@@ -10,6 +10,7 @@ import { TwoFactorType, User as UserType } from '../../types';
 import { AuthUser } from '../../types/auth';
 import { toast } from 'sonner';
 import { validateFileBinarySignature } from '../../lib/mediaValidation';
+import { FileDropZone } from '../ui/file-dropzone';
 
 interface AccountSettingsProps {
   currentUser: AuthUser;
@@ -79,35 +80,37 @@ export function AccountSettings({ currentUser, onUpdateUser }: AccountSettingsPr
       </CardHeader>
       <CardContent className="space-y-6">
         {/* Foto de perfil */}
-        <div className="flex items-center gap-6">
-          <div className="w-24 h-24 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center overflow-hidden">
-            {photoPreview ? (
-              <img src={photoPreview} alt="Preview" className="w-full h-full object-cover" />
-            ) : (
-              <User className="w-12 h-12" />
-            )}
+        <FileDropZone label="Solte a foto aqui">
+          <div className="flex items-center gap-6">
+            <div className="w-24 h-24 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center overflow-hidden">
+              {photoPreview ? (
+                <img src={photoPreview} alt="Preview" className="w-full h-full object-cover" />
+              ) : (
+                <User className="w-12 h-12" />
+              )}
+            </div>
+            <div>
+              <input
+                type="file"
+                id="photo-upload"
+                accept="image/*"
+                className="hidden"
+                onChange={handlePhotoChange}
+              />
+              <Button
+                variant="outline"
+                onClick={() => document.getElementById('photo-upload')?.click()}
+              >
+                Alterar Foto
+              </Button>
+              {selectedPhotoFile && (
+                <p className="text-xs text-gray-500 mt-1">
+                  Arquivo: {selectedPhotoFile.name}
+                </p>
+              )}
+            </div>
           </div>
-          <div>
-            <input
-              type="file"
-              id="photo-upload"
-              accept="image/*"
-              className="hidden"
-              onChange={handlePhotoChange}
-            />
-            <Button
-              variant="outline"
-              onClick={() => document.getElementById('photo-upload')?.click()}
-            >
-              Alterar Foto
-            </Button>
-            {selectedPhotoFile && (
-              <p className="text-xs text-gray-500 mt-1">
-                Arquivo: {selectedPhotoFile.name}
-              </p>
-            )}
-          </div>
-        </div>
+        </FileDropZone>
 
         {/* Dados básicos */}
         <div className="grid grid-cols-2 gap-4">

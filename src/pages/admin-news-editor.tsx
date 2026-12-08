@@ -24,6 +24,7 @@ import {
   type NewsArticleUpsertInput,
   type NewsSourceItem,
 } from '../types/news';
+import { FileDropZone } from '../components/ui/file-dropzone';
 
 function slugify(value: string) {
   return String(value || '')
@@ -446,35 +447,37 @@ export default function AdminNewsEditorPage({ articleId }: { articleId?: string 
                     />
                   </Field>
                 </div>
-                <div className="mt-4 rounded-2xl border border-dashed border-white/10 bg-slate-950/40 p-4">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <p className="text-sm font-semibold text-slate-100">Upload da capa</p>
-                      <p className="mt-1 text-xs leading-6 text-slate-400">Envie JPG, PNG, WEBP, GIF ou AVIF direto do editor. O caminho salvo entra automaticamente no campo acima.</p>
-                    </div>
-                    <div className="flex flex-wrap gap-3">
-                      <input
-                        id={coverInputId}
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-                        className="hidden"
-                        onChange={(event) => {
-                          const file = event.target.files?.[0];
-                          event.currentTarget.value = '';
-                          if (file) {
-                            void handleImageUpload(file, { key: 'cover', kind: 'cover' });
-                          }
-                        }}
-                      />
-                      <label
-                        htmlFor={coverInputId}
-                        className={`inline-flex cursor-pointer items-center justify-center rounded-2xl border px-4 py-3 text-sm font-semibold transition ${uploadingTargetKey === 'cover' ? 'border-blue-400/30 bg-blue-500/10 text-blue-100' : 'border-emerald-400/20 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20'}`}
-                      >
-                        {uploadingTargetKey === 'cover' ? 'Enviando capa...' : 'Enviar imagem de capa'}
-                      </label>
+                <FileDropZone label="Solte a capa aqui">
+                  <div className="mt-4 rounded-2xl border border-dashed border-white/10 bg-slate-950/40 p-4">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <p className="text-sm font-semibold text-slate-100">Upload da capa</p>
+                        <p className="mt-1 text-xs leading-6 text-slate-400">Envie JPG, PNG, WEBP, GIF ou AVIF direto do editor. O caminho salvo entra automaticamente no campo acima.</p>
+                      </div>
+                      <div className="flex flex-wrap gap-3">
+                        <input
+                          id={coverInputId}
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                          className="hidden"
+                          onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            event.currentTarget.value = '';
+                            if (file) {
+                              void handleImageUpload(file, { key: 'cover', kind: 'cover' });
+                            }
+                          }}
+                        />
+                        <label
+                          htmlFor={coverInputId}
+                          className={`inline-flex cursor-pointer items-center justify-center rounded-2xl border px-4 py-3 text-sm font-semibold transition ${uploadingTargetKey === 'cover' ? 'border-blue-400/30 bg-blue-500/10 text-blue-100' : 'border-emerald-400/20 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20'}`}
+                        >
+                          {uploadingTargetKey === 'cover' ? 'Enviando capa...' : 'Enviar imagem de capa'}
+                        </label>
+                      </div>
                     </div>
                   </div>
-                </div>
+                </FileDropZone>
               </article>
 
               <article className="rounded-3xl border border-white/10 bg-white/5 p-6 shadow-xl">

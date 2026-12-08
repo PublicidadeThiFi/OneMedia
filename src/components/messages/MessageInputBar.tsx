@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import { Input } from '../ui/input';
 import { Button } from '../ui/button';
 import { Send, Paperclip } from 'lucide-react';
+import { FileDropZone } from '../ui/file-dropzone';
 
 interface MessageInputBarProps {
   onSend: (messageText: string) => void;
@@ -46,47 +47,49 @@ export function MessageInputBar({ onSend, onAttach, disabled = false }: MessageI
   };
 
   return (
-    <div className="space-y-2">
-      {/* Input hidden para file picker */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        multiple
-        className="hidden"
-        onChange={handleFileChange}
-        accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"
-      />
-      
-      <div className="flex items-center gap-2">
-        <Input
-          placeholder="Digite sua mensagem..."
-          value={messageText}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setMessageText(e.target.value)}
-          onKeyDown={handleKeyDown}
-          disabled={disabled}
+    <FileDropZone label="Solte os arquivos aqui">
+      <div className="space-y-2">
+        {/* Input hidden para file picker */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple
+          className="hidden"
+          onChange={handleFileChange}
+          accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"
         />
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleAttachClick}
-          disabled={disabled}
-          title="Anexar arquivo"
-        >
-          <Paperclip className="w-4 h-4" />
-        </Button>
-        <Button
-          size="sm"
-          className="gap-2"
-          onClick={handleSend}
-          disabled={disabled || !messageText.trim()}
-        >
-          <Send className="w-4 h-4" />
-          Enviar
-        </Button>
+      
+        <div className="flex items-center gap-2">
+          <Input
+            placeholder="Digite sua mensagem..."
+            value={messageText}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setMessageText(e.target.value)}
+            onKeyDown={handleKeyDown}
+            disabled={disabled}
+          />
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleAttachClick}
+            disabled={disabled}
+            title="Anexar arquivo"
+          >
+            <Paperclip className="w-4 h-4" />
+          </Button>
+          <Button
+            size="sm"
+            className="gap-2"
+            onClick={handleSend}
+            disabled={disabled || !messageText.trim()}
+          >
+            <Send className="w-4 h-4" />
+            Enviar
+          </Button>
+        </div>
+        <p className="text-xs text-gray-500">
+          Canal: Email • WhatsApp (via integração futura)
+        </p>
       </div>
-      <p className="text-xs text-gray-500">
-        Canal: Email • WhatsApp (via integração futura)
-      </p>
-    </div>
+    </FileDropZone>
   );
 }

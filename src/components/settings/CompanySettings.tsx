@@ -10,6 +10,7 @@ import { useCompany } from '../../contexts/CompanyContext';
 import { validateFileAgainstEntitlements } from '../../lib/mediaValidation';
 import { toast } from 'sonner';
 import apiClient from '../../lib/apiClient';
+import { FileDropZone } from '../ui/file-dropzone';
 
 interface CompanySettingsProps {
   company: Company;
@@ -175,42 +176,44 @@ export function CompanySettings({ company, onUpdateCompany, onRefreshCompany }: 
       </CardHeader>
       <CardContent className="space-y-6">
         {/* Logo */}
-        <div className="flex items-center gap-6">
-          <div className="w-24 h-24 bg-indigo-100 text-indigo-600 rounded-lg flex items-center justify-center overflow-hidden">
-            {logoPreview ? (
-              <img src={logoPreview} alt="Logo" className="w-full h-full object-cover" />
-            ) : (
-              <Building2 className="w-12 h-12" />
-            )}
+        <FileDropZone label="Solte o logo aqui">
+          <div className="flex items-center gap-6">
+            <div className="w-24 h-24 bg-indigo-100 text-indigo-600 rounded-lg flex items-center justify-center overflow-hidden">
+              {logoPreview ? (
+                <img src={logoPreview} alt="Logo" className="w-full h-full object-cover" />
+              ) : (
+                <Building2 className="w-12 h-12" />
+              )}
+            </div>
+            <div>
+              <input
+                type="file"
+                id="logo-upload"
+                accept="image/*"
+                className="hidden"
+                onChange={handleLogoChange}
+              />
+              <Button
+                variant="outline"
+                onClick={() => document.getElementById('logo-upload')?.click()}
+                disabled={isSaving || isUploadingLogo}
+              >
+                Alterar Logo (logoUrl)
+              </Button>
+              {selectedLogoFile && (
+                <p className="text-xs text-gray-500 mt-1">
+                  Arquivo: {selectedLogoFile.name}
+                </p>
+              )}
+              {isUploadingLogo && (
+                <p className="text-xs text-gray-500 mt-2 flex items-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Enviando logo...
+                </p>
+              )}
+            </div>
           </div>
-          <div>
-            <input
-              type="file"
-              id="logo-upload"
-              accept="image/*"
-              className="hidden"
-              onChange={handleLogoChange}
-            />
-            <Button
-              variant="outline"
-              onClick={() => document.getElementById('logo-upload')?.click()}
-              disabled={isSaving || isUploadingLogo}
-            >
-              Alterar Logo (logoUrl)
-            </Button>
-            {selectedLogoFile && (
-              <p className="text-xs text-gray-500 mt-1">
-                Arquivo: {selectedLogoFile.name}
-              </p>
-            )}
-            {isUploadingLogo && (
-              <p className="text-xs text-gray-500 mt-2 flex items-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Enviando logo...
-              </p>
-            )}
-          </div>
-        </div>
+        </FileDropZone>
 
         {/* Dados básicos */}
         <div className="grid grid-cols-2 gap-4">

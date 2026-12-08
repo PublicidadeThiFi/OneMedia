@@ -9,6 +9,7 @@ import { BillingInvoice, BillingInvoiceType, BillingStatus, Campaign } from '../
 import { useCompany } from '../../contexts/CompanyContext';
 import { validateFileAgainstEntitlements } from '../../lib/mediaValidation';
 import { formatBRL, formatDateBR, safeDate } from '../../lib/format';
+import { FileDropZone } from '../ui/file-dropzone';
 
 type UnitRow = {
   mediaUnitId: string;
@@ -417,40 +418,42 @@ export function CampaignCheckInDialog({ open, onOpenChange, campaign, onCheckInC
                           {u.label || `ID: ${u.mediaUnitId}`}
                         </td>
                         <td className="px-4 py-3">
-                          <div className="space-y-1">
-                            <Label className="text-xs text-gray-600">Enviar foto</Label>
-                            <input
-                              type="file"
-                              accept="image/*"
-                              onChange={async (e) => {
-                              const f = e.target.files?.[0] || null;
-                              if (!f) {
-                                setFile(u.mediaUnitId, null);
-                                return;
-                              }
-                              const err = await validateFileAgainstEntitlements(f, 'image', entitlements);
-                              if (err) {
-                                toast.error(err);
-                                try { (e.target as any).value = ''; } catch {}
-                                setFile(u.mediaUnitId, null);
-                                return;
-                              }
-                              setFile(u.mediaUnitId, f);
-                            }}
-                            />
-                            {uploaded ? (
-                              <a
-                                href={uploaded}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="text-xs text-blue-600 underline"
-                              >
-                                Ver foto enviada
-                              </a>
-                            ) : file ? (
-                              <div className="text-xs text-gray-600">{file.name}</div>
-                            ) : null}
-                          </div>
+                          <FileDropZone label="Solte a foto aqui">
+                            <div className="space-y-1">
+                              <Label className="text-xs text-gray-600">Enviar foto</Label>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={async (e) => {
+                                const f = e.target.files?.[0] || null;
+                                if (!f) {
+                                  setFile(u.mediaUnitId, null);
+                                  return;
+                                }
+                                const err = await validateFileAgainstEntitlements(f, 'image', entitlements);
+                                if (err) {
+                                  toast.error(err);
+                                  try { (e.target as any).value = ''; } catch {}
+                                  setFile(u.mediaUnitId, null);
+                                  return;
+                                }
+                                setFile(u.mediaUnitId, f);
+                              }}
+                              />
+                              {uploaded ? (
+                                <a
+                                  href={uploaded}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-xs text-blue-600 underline"
+                                >
+                                  Ver foto enviada
+                                </a>
+                              ) : file ? (
+                                <div className="text-xs text-gray-600">{file.name}</div>
+                              ) : null}
+                            </div>
+                          </FileDropZone>
                         </td>
                         <td className="px-4 py-3">
                           <Badge className={ok ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}>
