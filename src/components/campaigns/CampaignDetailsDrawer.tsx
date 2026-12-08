@@ -16,6 +16,7 @@ import apiClient from '../../lib/apiClient';
 import { useAuth } from '../../contexts/AuthContext';
 import { useProductAccess } from '../../contexts/ProductAccessContext';
 import { DoohCampaignDraftPanel } from './DoohCampaignDraftPanel';
+import { CampaignShareCard } from './CampaignShareCard';
 import { toast } from 'sonner';
 import { useNavigation } from '../../contexts/NavigationContext';
 import {
@@ -82,6 +83,7 @@ export function CampaignDetailsDrawer({
   const navigate = useNavigation();
   const { user } = useAuth();
   const { canWriteModule } = useProductAccess();
+  const canShareCampaign = Boolean(user?.roles?.some((role) => String(role) === 'COMERCIAL' || String(role) === 'ADMINISTRATIVO'));
   const canDraftDooh = canWriteModule('DOOH') && Boolean(user?.roles?.some((role) => String(role) === 'TI' || String(role) === 'ADMINISTRATIVO'));
   const [loading, setLoading] = useState(false);
   const [localCampaign, setLocalCampaign] = useState<Campaign | null>(null);
@@ -306,6 +308,8 @@ export function CampaignDetailsDrawer({
             {/* Aba: Resumo */}
             <TabsContent value="summary" className="flex-1 overflow-y-auto p-6 space-y-6 min-h-0">
               {loading && <div className="text-sm text-gray-500">Carregando dados...</div>}
+
+              {canShareCampaign && <CampaignShareCard campaignId={c.id} />}
 
               <div className="grid grid-cols-4 gap-4">
                 <div className="bg-blue-50 p-4 rounded-lg">
