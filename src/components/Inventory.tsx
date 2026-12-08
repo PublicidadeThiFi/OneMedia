@@ -189,6 +189,26 @@ export function Inventory() {
     }
   };
 
+  // Deep-link da busca global: /app/inventory?mediaPointId=<id> abre o ponto.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const mediaPointId = params.get('mediaPointId');
+    if (!mediaPointId) return;
+    params.delete('mediaPointId');
+    const next = params.toString();
+    window.history.replaceState({}, '', `${window.location.pathname}${next ? `?${next}` : ''}`);
+    void apiClient
+      .get<MediaPoint>(`/media-points/${mediaPointId}`)
+      .then((res) => {
+        if (res.data?.id) {
+          setEditingPoint(res.data);
+          setIsFormDialogOpen(true);
+        }
+      })
+      .catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleEditPoint = async (point: MediaPoint) => {
     setEditingPoint(point);
     setIsFormDialogOpen(true);

@@ -18,6 +18,8 @@ import { Sidebar } from "./Sidebar";
 import { useAuth } from "../contexts/AuthContext";
 import { useCompany } from "../contexts/CompanyContext";
 import { useNavigation } from "../contexts/NavigationContext";
+import { GlobalSearch } from "./header/GlobalSearch";
+import { NoticesBell } from "./header/NoticesBell";
 import type { Page } from "../types/app-page";
 import { useTutorial } from "../contexts/TutorialContext";
 import { TutorialOverlay } from "./tutorial/TutorialOverlay";
@@ -579,6 +581,8 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
                     {user.email}
                   </p>
                 </div>
+                {requestedModule === "OOH" ? <GlobalSearch /> : null}
+                {requestedModule === "OOH" ? <NoticesBell /> : null}
                 {requestedModule === "OOH" ? (
                   <button
                     type="button"

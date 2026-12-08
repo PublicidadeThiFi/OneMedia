@@ -38,6 +38,25 @@ export function Clients() {
   const [detailsDrawerClient, setDetailsDrawerClient] = useState<Client | null>(null);
   const [detailsTab, setDetailsTab] = useState<'resumo' | 'documentos' | 'propostas' | 'atividades'>('resumo');
 
+  // Deep-link da busca global: /app/clients?clientId=<id> abre o detalhe.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const clientId = params.get('clientId');
+    if (!clientId) return;
+    params.delete('clientId');
+    const next = params.toString();
+    window.history.replaceState({}, '', `${window.location.pathname}${next ? `?${next}` : ''}`);
+    void apiClient
+      .get<Client>(`/clients/${clientId}`)
+      .then((res) => {
+        if (res.data?.id) {
+          setDetailsDrawerClient(res.data);
+          setDetailsTab('resumo');
+        }
+      })
+      .catch(() => undefined);
+  }, []);
+
   // Estatísticas baseadas em ClientStatus (do resultado atual)
   const stats = {
     total: total || clients.length,
