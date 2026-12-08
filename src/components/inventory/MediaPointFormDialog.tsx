@@ -23,7 +23,7 @@ import { sanitizeMediaPointPayload } from '../../lib/inventoryPayload';
 
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
-import { reverseGeocodeOSM, type ReverseGeocodeAddress } from '../../lib/geocode';
+import { forwardGeocodeOSM, lookupCep, reverseGeocodeOSM, type ReverseGeocodeAddress } from '../../lib/geocode';
 
 type LatLng = { lat: number; lng: number };
 type ExistingAssetPreview = { id?: string; src: string };
@@ -222,6 +222,9 @@ export function MediaPointFormDialog({ open, onOpenChange, mediaPoint, initialDa
   const [pinPos, setPinPos] = useState<LatLng | null>(null);
   const [geoLoading, setGeoLoading] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
+  const [cepLoading, setCepLoading] = useState(false);
+  const [addressHint, setAddressHint] = useState<{ tone: 'ok' | 'warn'; text: string } | null>(null);
+  const [locateLoading, setLocateLoading] = useState(false);
   const lastAutoRef = useRef<ReverseGeocodeAddress | null>(null);
   const formDataRef = useRef<Partial<MediaPoint>>({});
   const geoAbortRef = useRef<AbortController | null>(null);
@@ -771,6 +774,80 @@ export function MediaPointFormDialog({ open, onOpenChange, mediaPoint, initialDa
     await reverseGeocodeAndApply(lat, lng, { force: true });
   };
 
+  // CEP -> rua, bairro, cidade e UF. Só sobrescreve o que o CEP trouxe.
+  const handleCepLookup = async (rawCep?: string) => {
+    const cep = String(rawCep ?? formDataRef.current?.addressZipcode ?? '').replace(/\D/g, '');
+    if (cep.length !== 8) {
+      setAddressHint({ tone: 'warn', text: 'Digite um CEP com 8 números.' });
+      return;
+    }
+    try {
+      setCepLoading(true);
+      setAddressHint(null);
+      const addr = await lookupCep(cep);
+      if (!addr) {
+        setAddressHint({ tone: 'warn', text: 'CEP não encontrado. Preencha o endereço manualmente.' });
+        return;
+      }
+      if (addr.addressState) updateField('addressState', addr.addressState);
+      if (addr.addressCity) {
+        const cityName = addr.addressCity;
+        setCitiesForUf((prev) =>
+          prev.includes(cityName) ? prev : [...prev, cityName].sort((a, b) => a.localeCompare(b, 'pt-BR')),
+        );
+        updateField('addressCity', cityName);
+      }
+      if (addr.addressStreet) updateField('addressStreet', addr.addressStreet);
+      if (addr.addressDistrict) updateField('addressDistrict', addr.addressDistrict);
+      updateField('addressZipcode', addr.addressZipcode);
+      if (!formDataRef.current?.addressCountry) updateField('addressCountry', 'Brasil');
+      setAddressHint({
+        tone: 'ok',
+        text: addr.addressStreet
+          ? 'Endereço preenchido pelo CEP. Confira e informe o número.'
+          : 'Cidade e estado preenchidos pelo CEP (CEP geral da cidade). Informe a rua e o número.',
+      });
+    } catch {
+      setAddressHint({ tone: 'warn', text: 'Não foi possível consultar o CEP agora. Preencha manualmente.' });
+    } finally {
+      setCepLoading(false);
+    }
+  };
+
+  // Endereço -> latitude/longitude, sem mexer nos campos de endereço.
+  const handleLocateByAddress = async () => {
+    const current = formDataRef.current ?? {};
+    if (!String(current.addressCity ?? '').trim() || !String(current.addressState ?? '').trim()) {
+      setAddressHint({ tone: 'warn', text: 'Preencha ao menos cidade e estado (o CEP já preenche) para localizar no mapa.' });
+      return;
+    }
+    try {
+      setLocateLoading(true);
+      setAddressHint(null);
+      const found = await forwardGeocodeOSM(current as any);
+      if (!found) {
+        setAddressHint({ tone: 'warn', text: 'Endereço não encontrado no mapa. Clique no mapa para marcar o ponto.' });
+        return;
+      }
+      applyPinPosition({ lat: found.lat, lng: found.lng }, { autoFill: false });
+      setAddressHint({
+        tone: found.precision === 'number' ? 'ok' : 'warn',
+        text:
+          found.precision === 'number'
+            ? 'Ponto marcado no mapa pelo endereço. Arraste o pino se precisar de ajuste fino.'
+            : found.precision === 'street'
+              ? 'Marcado na rua, sem o número exato. Arraste o pino até o local do ponto.'
+              : found.precision === 'district'
+                ? 'Marcado no centro do bairro. Arraste o pino até o local do ponto.'
+                : 'Marcado no centro da cidade. Arraste o pino até o local do ponto.',
+      });
+    } catch {
+      setAddressHint({ tone: 'warn', text: 'Não foi possível localizar agora. Clique no mapa para marcar o ponto.' });
+    } finally {
+      setLocateLoading(false);
+    }
+  };
+
   const currentUf = String(formData.addressState ?? '').trim().toUpperCase();
 
   const [citiesForUf, setCitiesForUf] = useState<string[]>([]);
@@ -796,7 +873,16 @@ export function MediaPointFormDialog({ open, onOpenChange, mediaPoint, initialDa
         const data = (res as any)?.data;
         const list = Array.isArray(data) ? data : Array.isArray(data?.cities) ? data.cities : [];
 
-        if (!cancelled) setCitiesForUf(list.length ? list : fallback);
+        if (!cancelled) {
+          const base: string[] = list.length ? list : fallback;
+          // Mantém na lista a cidade que veio do CEP/mapa e ainda não está cadastrada.
+          const currentCity = String(formDataRef.current?.addressCity ?? '').trim();
+          setCitiesForUf(
+            currentCity && !base.includes(currentCity)
+              ? [...base, currentCity].sort((a, b) => a.localeCompare(b, 'pt-BR'))
+              : base,
+          );
+        }
       } catch {
         if (!cancelled) setCitiesForUf(fallback);
       } finally {
@@ -1294,11 +1380,32 @@ export function MediaPointFormDialog({ open, onOpenChange, mediaPoint, initialDa
               <div className="grid grid-cols-3 gap-4">
                 <div className="space-y-2">
                   <Label>CEP</Label>
-                  <Input
-                    placeholder="00000-000"
-                    value={formData.addressZipcode || ''}
-                    onChange={(e) => updateField('addressZipcode', normalizeZipcodeInput(e.target.value))}
-                  />
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="00000-000"
+                      value={formData.addressZipcode || ''}
+                      onChange={(e) => {
+                        const next = normalizeZipcodeInput(e.target.value);
+                        const prevDigits = String(formData.addressZipcode ?? '').replace(/\D/g, '');
+                        updateField('addressZipcode', next);
+                        // Ao completar os 8 números, já busca o endereço.
+                        if (next.replace(/\D/g, '').length === 8 && prevDigits.length !== 8) {
+                          void handleCepLookup(next);
+                        }
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      aria-label="Buscar endereço pelo CEP"
+                      title="Buscar endereço pelo CEP"
+                      disabled={cepLoading}
+                      onClick={() => void handleCepLookup()}
+                    >
+                      <Search className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
                 <div className="space-y-2 col-span-2">
                   <Label>Rua/Avenida</Label>
@@ -1432,6 +1539,27 @@ export function MediaPointFormDialog({ open, onOpenChange, mediaPoint, initialDa
                   />
                   {errors.longitude && <p className="text-xs text-red-600">{errors.longitude}</p>}
                 </div>
+              </div>
+
+              <div className="space-y-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full gap-2"
+                  disabled={locateLoading}
+                  onClick={() => {
+                    void handleLocateByAddress();
+                  }}
+                >
+                  <MapPin className="h-4 w-4" />
+                  {locateLoading ? 'Localizando…' : 'Localizar no mapa pelo endereço'}
+                </Button>
+                {cepLoading ? <p className="text-xs text-gray-600">Buscando CEP…</p> : null}
+                {addressHint ? (
+                  <p className={addressHint.tone === 'ok' ? 'text-xs text-green-700' : 'text-xs text-amber-700'}>
+                    {addressHint.text}
+                  </p>
+                ) : null}
               </div>
 
               <div className="space-y-2" data-tour="inventory-point-coordinates">

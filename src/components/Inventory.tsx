@@ -274,14 +274,26 @@ export function Inventory() {
   }, []);
 
   const handleDuplicatePoint = async (point: MediaPoint) => {
-    const payload: Partial<MediaPoint> = sanitizeMediaPointPayload(point);
-    payload.name = `${point.name} (cópia)`;
     try {
-      const response = await apiClient.post<MediaPoint>(
-        "/media-points",
-        payload,
+      let response;
+      try {
+        // Copia o ponto com faces/telas e proprietários (sem fotos e contratos).
+        response = await apiClient.post<MediaPoint>(
+          `/media-points/${point.id}/duplicate`,
+        );
+      } catch (err: any) {
+        const routeMissing =
+          err?.response?.status === 404 &&
+          String(err?.response?.data?.message ?? "").startsWith("Cannot POST");
+        if (!routeMissing) throw err;
+        // Servidor ainda sem a rota nova: copia só os dados do ponto.
+        const payload: Partial<MediaPoint> = sanitizeMediaPointPayload(point);
+        payload.name = `${point.name} (cópia)`;
+        response = await apiClient.post<MediaPoint>("/media-points", payload);
+      }
+      toast.success(
+        "Ponto duplicado. Confira o endereço e a localização da cópia e envie as fotos.",
       );
-      toast.success("Ponto duplicado!");
       refetch();
       await refreshPointsUsed();
       return response.data;

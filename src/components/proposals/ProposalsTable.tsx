@@ -1,4 +1,4 @@
-import { Download, Edit, Eye, Send } from 'lucide-react';
+import { Copy, Download, Edit, Eye, Send } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import { Button } from '../ui/button';
 import { Proposal, ProposalStatus } from '../../types';
@@ -20,6 +20,7 @@ interface ProposalsTableProps {
   onViewDetails: (proposal: Proposal) => void;
   onEditProposal: (proposal: Proposal) => void;
   onSendProposal: (proposal: Proposal) => void;
+  onDuplicateProposal?: (proposal: Proposal) => void;
 }
 
 export function ProposalsTable({
@@ -27,6 +28,7 @@ export function ProposalsTable({
   onViewDetails,
   onEditProposal,
   onSendProposal,
+  onDuplicateProposal,
 }: ProposalsTableProps) {
   if (proposals.length === 0) {
     return (
@@ -220,6 +222,18 @@ export function ProposalsTable({
                           <Send className="w-4 h-4" />
                         </Button>
                       </>
+                    )}
+
+                    {onDuplicateProposal && (
+                      <Button type="button"
+                        variant="ghost"
+                        size="sm"
+                        title="Duplicar proposta"
+                        onClick={(e: MouseEvent) => { e.preventDefault(); e.stopPropagation(); onDuplicateProposal(proposal); }}
+                        aria-label="Duplicar proposta"
+                      >
+                        <Copy className="w-4 h-4" />
+                      </Button>
                     )}
 
                     <Button type="button"
