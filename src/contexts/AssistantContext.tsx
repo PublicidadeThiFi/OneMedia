@@ -14,7 +14,7 @@ import {
   DOOH_SUBCATEGORIES,
   ENVIRONMENTS,
   OOH_SUBCATEGORIES,
-} from "../lib/mockData";
+} from "../lib/catalogConstants";
 import {
   getAssistantModuleLabel,
   getAssistantStarterPrompts,

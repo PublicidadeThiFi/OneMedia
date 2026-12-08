@@ -18,7 +18,7 @@ import { useMediaPointsMeta } from '../../hooks/useMediaPointsMeta';
 import { useTransactionCategories } from '../../hooks/useTransactionCategories';
 import apiClient from '../../lib/apiClient';
 import { resolveUploadsUrl } from '../../lib/format';
-import { OOH_SUBCATEGORIES, DOOH_SUBCATEGORIES, ENVIRONMENTS, BRAZILIAN_STATES, SOCIAL_CLASSES } from '../../lib/mockData';
+import { OOH_SUBCATEGORIES, DOOH_SUBCATEGORIES, ENVIRONMENTS, BRAZILIAN_STATES, SOCIAL_CLASSES } from '../../lib/catalogConstants';
 import { sanitizeMediaPointPayload } from '../../lib/inventoryPayload';
 
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
