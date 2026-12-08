@@ -27,7 +27,7 @@ import { appendRetryAfter } from '../lib/retryAfter';
 import { useAuth } from '../contexts/AuthContext';
 import { SocialAuthButtons } from '../components/auth/SocialAuthButtons';
 import { stripOAuthErrorParams } from '../lib/urlSecurity';
-import { rememberPendingBillingOffer, startCaktoCheckout } from '../lib/billingCheckout';
+import { rememberPendingBillingOffer, startBillingCheckout } from '../lib/billingCheckout';
 
 export default function Cadastro() {
   const navigate = useNavigation();
@@ -436,10 +436,10 @@ export default function Cadastro() {
         if (step1Data.selectedOfferCode) {
           rememberPendingBillingOffer(step1Data.selectedOfferCode);
           try {
-            await startCaktoCheckout(step1Data.selectedOfferCode);
+            await startBillingCheckout(step1Data.selectedOfferCode);
             return;
           } catch (checkoutError: any) {
-            console.warn('[signup] Checkout Cakto não abriu após onboarding OAuth.', checkoutError);
+            console.warn('[signup] Checkout não abriu após onboarding OAuth.', checkoutError);
           }
         }
 
