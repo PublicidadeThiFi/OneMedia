@@ -55,20 +55,27 @@ export function CampaignCheckInDialog({ open, onOpenChange, campaign, onCheckInC
 
   const units: UnitRow[] = useMemo(() => {
     if (!campaign) return [];
+    // A mesma face aparece uma vez só: uma foto vale para ela inteira.
+    const unique = (rows: UnitRow[]) => {
+      const seen = new Set<string>();
+      return rows.filter((r) => (seen.has(r.mediaUnitId) ? false : (seen.add(r.mediaUnitId), true)));
+    };
 
     // Preferir resposta do backend (novo contrato)
     if (status?.faces?.length) {
-      return status.faces.map((u) => ({ mediaUnitId: u.mediaUnitId, label: u.label ?? undefined }));
+      return unique(status.faces.map((u) => ({ mediaUnitId: u.mediaUnitId, label: u.label ?? undefined })));
     }
 
     // Compat: contrato antigo
     if (status?.expectedUnits?.length) {
-      return status.expectedUnits.map((u) => ({ mediaUnitId: u.mediaUnitId, label: u.label ?? undefined }));
+      return unique(status.expectedUnits.map((u) => ({ mediaUnitId: u.mediaUnitId, label: u.label ?? undefined })));
     }
 
-    return (campaign.items || [])
-      .filter((i) => !!i.mediaUnitId)
-      .map((i) => ({ mediaUnitId: i.mediaUnitId, label: undefined }));
+    return unique(
+      (campaign.items || [])
+        .filter((i) => !!i.mediaUnitId)
+        .map((i) => ({ mediaUnitId: i.mediaUnitId, label: undefined })),
+    );
   }, [campaign, status?.faces, status?.expectedUnits]);
 
   const deadlineAt = useMemo(() => {
@@ -192,6 +199,9 @@ export function CampaignCheckInDialog({ open, onOpenChange, campaign, onCheckInC
     loadInvoices();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, campaign?.id]);
+
+  // Conta na hora, com as fotos já enviadas e as escolhidas agora.
+  const missingPhotoCount = units.filter((u) => !photosByUnit[u.mediaUnitId] && !filesByUnit[u.mediaUnitId]).length;
 
   if (!campaign) return null;
 
@@ -469,16 +479,16 @@ export function CampaignCheckInDialog({ open, onOpenChange, campaign, onCheckInC
             </div>
           )}
 
-          {(status?.blockers?.length || status?.blockingReasons?.length || status?.missingPhotos?.length) ? (
+          {(status?.blockers?.length || status?.blockingReasons?.length || missingPhotoCount) ? (
             <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
               <p className="text-sm text-yellow-900 mb-2">Pendências</p>
               <ul className="list-disc pl-5 text-sm text-yellow-800 space-y-1">
                 {(status?.blockers || status?.blockingReasons || []).map((r) => (
                   <li key={r}>{r}</li>
                 ))}
-                {status?.missingPhotos?.length ? (
+                {missingPhotoCount ? (
                   <li key="missing-photos">
-                    Faltam fotos para {status.missingPhotos.length} unidade(s).
+                    Falta foto para {missingPhotoCount} face(s).
                   </li>
                 ) : null}
               </ul>
