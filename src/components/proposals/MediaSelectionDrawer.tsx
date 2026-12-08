@@ -9,6 +9,7 @@ import { Calendar } from '../ui/calendar';
 import apiClient from '../../lib/apiClient';
 import { MediaPoint, MediaPointOwner, MediaType, MediaUnit, ProductionCosts, ProposalItem, ProposalItemDiscountApplyTo } from '../../types';
 import { useCompany } from '../../contexts/CompanyContext';
+import { resolveProductionCosts } from '../../lib/productionCosts';
 
 interface MediaSelectionDrawerProps {
   open: boolean;
@@ -99,16 +100,21 @@ function pickOverrideOrFallback(primary: unknown, fallback: unknown) {
   return 0;
 }
 
-function resolveEffectiveProductionCosts(unit: Partial<{ productionCosts: ProductionCosts | null; pointProductionCosts: ProductionCosts | null }>, point: Partial<{ productionCosts: ProductionCosts | null }>) {
+function resolveEffectiveProductionCosts(unit: Partial<{ productionCosts: ProductionCosts | null; pointProductionCosts: ProductionCosts | null; widthM: number; heightM: number }>, point: Partial<{ productionCosts: ProductionCosts | null }>) {
   const unitCosts = (unit as any)?.productionCosts ?? null;
   const pointCosts = unit.pointProductionCosts ?? point.productionCosts ?? null;
 
-  return {
-    lona: pickOverrideOrFallback(unitCosts?.lona, pointCosts?.lona),
-    adesivo: pickOverrideOrFallback((unitCosts as any)?.adesivo, (pointCosts as any)?.adesivo),
-    vinil: pickOverrideOrFallback((unitCosts as any)?.vinil, (pointCosts as any)?.vinil),
-    montagem: pickOverrideOrFallback(unitCosts?.montagem, pointCosts?.montagem),
-  };
+  return resolveProductionCosts(
+    {
+      lona: pickOverrideOrFallback(unitCosts?.lona, pointCosts?.lona),
+      adesivo: pickOverrideOrFallback((unitCosts as any)?.adesivo, (pointCosts as any)?.adesivo),
+      vinil: pickOverrideOrFallback((unitCosts as any)?.vinil, (pointCosts as any)?.vinil),
+      montagem: pickOverrideOrFallback(unitCosts?.montagem, pointCosts?.montagem),
+      perSquareMeter: (pointCosts as any)?.perSquareMeter === true,
+    },
+    (unit as any)?.widthM,
+    (unit as any)?.heightM,
+  );
 }
 
 function formatPrice(value: number) {
@@ -807,6 +813,12 @@ function MediaUnitCard({
             <div className="rounded-lg border bg-gray-50 p-3 md:col-span-2 text-sm space-y-1">
               <div className="flex justify-between"><span>Aluguel por unidade</span><span>{formatPrice(rentPerUnit)}</span></div>
               <div className="flex justify-between"><span>Custos (produção/instalação)</span><span>{formatPrice(upfrontPerUnit)}</span></div>
+              {effectiveProductionCosts.areaM2 != null ? (
+                <div className="text-xs text-gray-500">Material por m²: {effectiveProductionCosts.areaM2.toLocaleString('pt-BR')} m² desta face.</div>
+              ) : null}
+              {effectiveProductionCosts.missingArea ? (
+                <div className="text-xs text-amber-700">O material é cobrado por m², mas esta face não tem largura e altura cadastradas. Cadastre as medidas da face para somar o material.</div>
+              ) : null}
               <div className="flex justify-between font-medium border-t pt-1"><span>Total por unidade</span><span>{formatPrice(computedPerUnitTotal)}</span></div>
             </div>
 

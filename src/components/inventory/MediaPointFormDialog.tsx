@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Badge } from '../ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible';
-import { X, ChevronDown, Package, ExternalLink, MapPin, Search } from 'lucide-react';
+import { X, ChevronDown, Package, ExternalLink, MapPin, Search, LocateFixed } from 'lucide-react';
 import { toast } from 'sonner';
 import { MediaPoint, MediaType, ProductionCosts, CashFlowType, PaymentMethod, PaymentType, CashTransaction } from '../../types';
 import { useCompany } from '../../contexts/CompanyContext';
@@ -25,6 +25,7 @@ import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-lea
 import L from 'leaflet';
 import { forwardGeocodeOSM, lookupCep, reverseGeocodeOSM, type ReverseGeocodeAddress } from '../../lib/geocode';
 import { FileDropZone } from '../ui/file-dropzone';
+import { readGpsFromFiles } from '../../lib/exifGps';
 
 type LatLng = { lat: number; lng: number };
 type ExistingAssetPreview = { id?: string; src: string };
@@ -600,6 +601,66 @@ export function MediaPointFormDialog({ open, onOpenChange, mediaPoint, initialDa
 
     setImageFiles((prev) => [...prev, ...files]);
     setImagePreviews((prev) => [...prev, ...files.map((file) => URL.createObjectURL(file))]);
+    void applyLocationFromPhotos(files);
+  };
+
+  // Ponto por foto: a localização gravada pela câmera preenche o mapa e o endereço.
+  const applyLocationFromPhotos = async (files: File[]) => {
+    let gps: { lat: number; lng: number } | null = null;
+    try {
+      gps = await readGpsFromFiles(files);
+    } catch {
+      gps = null;
+    }
+    if (!gps) return;
+    const point = gps;
+    const current = formDataRef.current;
+    const filled = (v: unknown) => v !== null && v !== undefined && v !== '';
+    const hasLocation =
+      filled(current?.latitude) && filled(current?.longitude) && isValidLatitude(current?.latitude) && isValidLongitude(current?.longitude);
+    if (!hasLocation) {
+      applyPinPosition(point, { autoFill: true, forceAddressRefresh: true });
+      toast.success('Localização lida da foto: mapa e endereço preenchidos. Confira antes de salvar.');
+      return;
+    }
+    const sameSpot =
+      Math.abs(Number(current?.latitude) - point.lat) < 0.0002 && Math.abs(Number(current?.longitude) - point.lng) < 0.0002;
+    if (sameSpot) return;
+    toast.info('A foto tem uma localização diferente da do ponto.', {
+      action: {
+        label: 'Usar a da foto',
+        onClick: () => applyPinPosition(point, { autoFill: true, forceAddressRefresh: true }),
+      },
+    });
+  };
+
+  const [locating, setLocating] = useState(false);
+  const useCurrentLocation = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      toast.error('Este navegador não informa a localização.');
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        applyPinPosition(
+          { lat: Number(pos.coords.latitude.toFixed(6)), lng: Number(pos.coords.longitude.toFixed(6)) },
+          { autoFill: true, forceAddressRefresh: true },
+        );
+        const acc = Math.round(pos.coords.accuracy || 0);
+        toast.success(acc > 0 ? `Localização atual aplicada (precisão de ~${acc} m). Confira o pin.` : 'Localização atual aplicada. Confira o pin.');
+      },
+      (err) => {
+        setLocating(false);
+        toast.error(
+          err?.code === 1
+            ? 'Permita o acesso à localização no navegador para usar este botão.'
+            : 'Não foi possível obter a localização agora. Tente de novo ou marque no mapa.',
+        );
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 },
+    );
   };
 
   const handleVideoChange = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -1138,6 +1199,7 @@ export function MediaPointFormDialog({ open, onOpenChange, mediaPoint, initialDa
               <FileDropZone label="Solte as imagens aqui">
                 <div className="space-y-2">
                   <Label>Imagens do ponto</Label>
+                  <p className="text-xs text-gray-500">Foto tirada no local com a localização ativada já posiciona o ponto no mapa e preenche o endereço.</p>
                   <Input type="file" accept="image/*" multiple onChange={handleImageChange} />
                   {(existingImageAssets.length > 0 || imagePreviews.length > 0) && (
                     <div className="mt-2 space-y-2 w-full max-w-2xl">
@@ -1329,11 +1391,21 @@ export function MediaPointFormDialog({ open, onOpenChange, mediaPoint, initialDa
                     >
                       <ExternalLink className="w-4 h-4" /> Street View
                     </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="gap-2 h-8"
+                      disabled={locating}
+                      onClick={useCurrentLocation}
+                    >
+                      <LocateFixed className="w-4 h-4" /> {locating ? 'Localizando...' : 'Usar minha localização'}
+                    </Button>
                   </div>
                 </div>
 
                 <div className="text-xs text-gray-600">
-                  Clique no mapa ou arraste o pin para definir a posição. Ao soltar, tentamos preencher endereço automaticamente.
+                  Clique no mapa ou arraste o pin para definir a posição. Ao soltar, tentamos preencher endereço automaticamente. No local, use "Usar minha localização"; ao enviar uma foto tirada no ponto com localização ativada, o pin vai para o lugar da foto.
                 </div>
 
                 <div className="border rounded-2xl overflow-hidden" style={{ height: 320 }}>
@@ -1691,9 +1763,29 @@ export function MediaPointFormDialog({ open, onOpenChange, mediaPoint, initialDa
                         serão usados como referência para orçamentos e cálculos de custo.
                       </p>
 
+                      <label className="mb-4 flex items-start gap-2 text-sm text-gray-800">
+                        <input
+                          type="checkbox"
+                          className="mt-1"
+                          checked={formData.productionCosts?.perSquareMeter === true}
+                          onChange={(e) =>
+                            updateField('productionCosts', {
+                              ...formData.productionCosts,
+                              perSquareMeter: e.target.checked ? true : null,
+                            })
+                          }
+                        />
+                        <span>
+                          Cobrar lona, adesivo e vinil por m²
+                          <span className="block text-xs text-gray-500">
+                            O valor é multiplicado pela medida de cada face (largura × altura). A montagem continua um valor fixo por face.
+                          </span>
+                        </span>
+                      </label>
+
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
-                          <Label>Lona (R$)</Label>
+                          <Label>{formData.productionCosts?.perSquareMeter ? 'Lona (R$/m²)' : 'Lona (R$)'}</Label>
                           <Input
                             type="number"
                             min="0"
@@ -1711,7 +1803,7 @@ export function MediaPointFormDialog({ open, onOpenChange, mediaPoint, initialDa
                         </div>
 
                         <div className="space-y-2">
-                          <Label>Adesivo (R$)</Label>
+                          <Label>{formData.productionCosts?.perSquareMeter ? 'Adesivo (R$/m²)' : 'Adesivo (R$)'}</Label>
                           <Input
                             type="number"
                             min="0"
@@ -1729,7 +1821,7 @@ export function MediaPointFormDialog({ open, onOpenChange, mediaPoint, initialDa
                         </div>
 
                         <div className="space-y-2">
-                          <Label>Vinil (R$)</Label>
+                          <Label>{formData.productionCosts?.perSquareMeter ? 'Vinil (R$/m²)' : 'Vinil (R$)'}</Label>
                           <Input
                             type="number"
                             min="0"

@@ -76,6 +76,7 @@ export function sanitizeMediaPointPayload(source?: Partial<MediaPoint> | null): 
           adesivo: source.productionCosts.adesivo,
           vinil: source.productionCosts.vinil,
           montagem: source.productionCosts.montagem,
+          perSquareMeter: source.productionCosts.perSquareMeter === true ? true : undefined,
         }
       : undefined,
   };

@@ -11,13 +11,17 @@ import {
   ImagePlus,
   MapPin,
   MessageSquarePlus,
+  Mic,
+  MicOff,
   Paperclip,
   SendHorizonal,
   ShieldCheck,
   Sparkles,
   X,
 } from "lucide-react";
+import { toast } from "sonner";
 import { useAssistant } from "../../contexts/AssistantContext";
+import { useSpeechDictation } from "../../hooks/useSpeechDictation";
 import { getAssistantModuleLabel } from "../../lib/assistant";
 import type { AssistantActionSuggestion } from "../../types/assistant";
 import type { AssistantEntityType } from "../../types/assistant";
@@ -127,6 +131,13 @@ export function AssistantLauncher() {
     retryImport,
   } = useAssistant();
   const [draft, setDraft] = useState("");
+  const draftRef = useRef("");
+  draftRef.current = draft;
+  const dictation = useSpeechDictation({
+    getText: () => draftRef.current,
+    setText: setDraft,
+    onError: (message) => toast.error(message),
+  });
   const [attachedFile, setAttachedFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [showHistory, setShowHistory] = useState(false);
@@ -353,6 +364,7 @@ export function AssistantLauncher() {
 
   const handleSubmit = async () => {
     if (isSending) return;
+    dictation.cancel();
     if (attachedFile) {
       const caption = draft.trim();
       setDraft("");
@@ -1842,9 +1854,11 @@ export function AssistantLauncher() {
                       value={draft}
                       onChange={(event) => setDraft(event.target.value)}
                       placeholder={
-                        attachedFile
-                          ? "Adicione uma legenda (opcional)…"
-                          : "Envie uma mensagem para o assistente"
+                        dictation.listening
+                          ? "Ouvindo… fale o pedido (ex.: proposta para a Padaria, 3 outdoors em janeiro)"
+                          : attachedFile
+                            ? "Adicione uma legenda (opcional)…"
+                            : "Envie uma mensagem ou toque no microfone para falar"
                       }
                       className="min-h-[72px] resize-none border-0 bg-transparent px-2 py-2 shadow-none focus-visible:ring-0"
                       onKeyDown={(event) => {
@@ -1877,6 +1891,21 @@ export function AssistantLauncher() {
                         >
                           <Paperclip className="h-4 w-4" />
                         </button>
+                        {dictation.supported ? (
+                          <button
+                            type="button"
+                            aria-label={dictation.listening ? "Parar o ditado" : "Ditar por voz"}
+                            title={dictation.listening ? "Parar o ditado" : "Ditar por voz (ex.: proposta para a Padaria, 3 outdoors em janeiro)"}
+                            onClick={() => dictation.toggle()}
+                            className={
+                              dictation.listening
+                                ? "inline-flex h-8 w-8 items-center justify-center rounded-full bg-red-50 text-red-600 transition-colors"
+                                : "inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                            }
+                          >
+                            {dictation.listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                          </button>
+                        ) : null}
                         <Button
                           variant="ghost"
                           size="sm"

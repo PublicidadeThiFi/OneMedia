@@ -351,6 +351,8 @@ export interface ProductionCosts {
   adesivo?: number | null;
   vinil?: number | null;
   montagem?: number | null;
+  /** Lona, adesivo e vinil em R$/m² (multiplica pela área da face). */
+  perSquareMeter?: boolean | null;
 }
 
 export interface MediaUnit {
