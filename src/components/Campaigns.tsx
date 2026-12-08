@@ -114,6 +114,37 @@ export function Campaigns() {
       .catch(() => undefined);
   }, [pendingCheckInId, loading, campaigns]);
 
+  // Deep-link dos e-mails: /app/campaigns?campaignId=<id>[&tab=proofs] abre o detalhe.
+  const [pendingDetailsId, setPendingDetailsId] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return new URLSearchParams(window.location.search).get('campaignId');
+  });
+  useEffect(() => {
+    if (!pendingDetailsId || loading) return;
+    const params = new URLSearchParams(window.location.search);
+    const tab = params.get('tab') || 'summary';
+    params.delete('campaignId');
+    params.delete('tab');
+    const next = params.toString();
+    window.history.replaceState({}, '', `${window.location.pathname}${next ? `?${next}` : ''}`);
+    const found = campaigns.find((c) => c.id === pendingDetailsId);
+    setPendingDetailsId(null);
+    if (found) {
+      setDetailsDrawerCampaign(found);
+      setDetailsDrawerTab(tab);
+      return;
+    }
+    void apiClient
+      .get<Campaign>(`/campaigns/${pendingDetailsId}`)
+      .then((res) => {
+        if (res.data?.id) {
+          setDetailsDrawerCampaign(res.data);
+          setDetailsDrawerTab(tab);
+        }
+      })
+      .catch(() => undefined);
+  }, [pendingDetailsId, loading, campaigns]);
+
   // Handlers
   const handleViewDetails = (campaign: Campaign, tab: string = 'summary') => {
     setDetailsDrawerCampaign(campaign);

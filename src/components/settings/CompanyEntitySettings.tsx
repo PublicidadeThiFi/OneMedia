@@ -18,6 +18,7 @@ import apiClient from '../../lib/apiClient';
 import { Company, OwnerCompany } from '../../types';
 import { CompanySettings } from './CompanySettings';
 import { MessageTemplatesCard } from './MessageTemplatesCard';
+import { ClientEmailsCard } from './ClientEmailsCard';
 import { useCompany } from '../../contexts/CompanyContext';
 import { validateFileAgainstEntitlements } from '../../lib/mediaValidation';
 import { FileDropZone } from '../ui/file-dropzone';
@@ -142,6 +143,7 @@ export function CompanyEntitySettings({
         <>
           <CompanySettings company={company} onUpdateCompany={onUpdateCompany} onRefreshCompany={onRefreshCompany} />
           <MessageTemplatesCard />
+          <ClientEmailsCard />
         </>
       ) : (
         <OwnerCompanyEditor

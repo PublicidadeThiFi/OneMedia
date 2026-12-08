@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, FileDown, Loader2, MapPin, Trash2 } from 'lucide-react';
+import { Camera, FileDown, Loader2, MapPin, Send, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import apiClient from '../../lib/apiClient';
 import { resolveUploadsUrl } from '../../lib/format';
@@ -62,6 +62,7 @@ export function CampaignProofsPanel({ campaignId }: { campaignId: string }) {
   const [useDeviceLocation, setUseDeviceLocation] = useState(true);
   const [toDelete, setToDelete] = useState<Proof | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
+  const [sendOpen, setSendOpen] = useState(false);
   const notes = useRef<Record<string, string>>({});
 
   const load = async () => {
@@ -142,9 +143,14 @@ export function CampaignProofsPanel({ campaignId }: { campaignId: string }) {
       <div className="bg-blue-50 border border-blue-200 p-4 rounded-lg space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-blue-900 font-medium">Comprovação da campanha</p>
-          <Button size="sm" variant="outline" onClick={() => setReportOpen(true)}>
-            <FileDown className="mr-2 h-4 w-4" /> Relatório de checking (PDF)
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => setReportOpen(true)}>
+              <FileDown className="mr-2 h-4 w-4" /> Relatório de checking (PDF)
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setSendOpen(true)}>
+              <Send className="mr-2 h-4 w-4" /> Enviar ao cliente
+            </Button>
+          </div>
         </div>
         <p className="text-sm text-blue-800">
           Envie quantas fotos quiser por face durante a campanha. A data e o local saem da própria foto quando a câmera
@@ -246,6 +252,7 @@ export function CampaignProofsPanel({ campaignId }: { campaignId: string }) {
       })}
 
       <CheckingReportDialog campaignId={campaignId} open={reportOpen} onOpenChange={setReportOpen} />
+      <CheckingReportDialog campaignId={campaignId} open={sendOpen} onOpenChange={setSendOpen} mode="email" />
 
       <AlertDialog open={!!toDelete} onOpenChange={(open) => !open && setToDelete(null)}>
         <AlertDialogContent>
