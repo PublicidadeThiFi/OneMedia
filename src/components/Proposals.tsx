@@ -88,6 +88,7 @@ export function Proposals({ onNavigate }: ProposalsProps) {
     updateProposal,
     updateProposalStatus,
     getProposalById,
+    duplicateProposal,
   } = useProposals({
     search: searchQuery || undefined,
     status: effectiveStatus,
@@ -274,6 +275,28 @@ const handleViewDetails = async (proposal: Proposal) => {
   }
 };
 
+  // Cria uma cópia em rascunho (itens incluídos) e abre para revisar datas e validade.
+  const handleDuplicateProposal = async (proposal: Proposal) => {
+    try {
+      setLoadingSingle(true);
+      const copy = await duplicateProposal(proposal.id);
+      const copyId = copy?.id;
+      await refetch();
+      if (!copyId) {
+        toast.success('Proposta duplicada.');
+        return;
+      }
+      const full = await getProposalById(copyId);
+      setEditingProposal(full);
+      setIsFormWizardOpen(true);
+      toast.success('Cópia criada como rascunho. Revise o período e a validade antes de enviar.');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Erro ao duplicar proposta');
+    } finally {
+      setLoadingSingle(false);
+    }
+  };
+
   const handleSendProposal = async (proposal: Proposal) => {
     try {
       await updateProposalStatus(proposal.id, ProposalStatus.ENVIADA);
@@ -434,6 +457,7 @@ const handleViewDetails = async (proposal: Proposal) => {
           onViewDetails={handleViewDetails}
           onEditProposal={handleEditProposal}
           onSendProposal={handleSendProposal}
+          onDuplicateProposal={handleDuplicateProposal}
         />
 
         <div className="flex items-center justify-between px-6 py-4 border-t">
