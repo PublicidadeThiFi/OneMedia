@@ -12,6 +12,7 @@ import CampaignReportDialog from './campaigns/CampaignReportDialog';
 import { CampaignBillingDrawer } from './campaigns/CampaignBillingDrawer';
 import { formatBRL, safeDate } from '../lib/format';
 import { useTutorial } from '../contexts/TutorialContext';
+import apiClient from '../lib/apiClient';
 
 export function Campaigns() {
   const { activeTutorial, maybeOpenModuleTutorial, openModuleTutorial } = useTutorial();
@@ -87,6 +88,31 @@ export function Campaigns() {
     if (activeTutorial) return;
     void maybeOpenModuleTutorial('campaigns-create-flow');
   }, [activeTutorial, maybeOpenModuleTutorial]);
+
+  // Deep-link vindo de "O que fazer hoje": /app/campaigns?checkin=<id> abre o check-in.
+  const [pendingCheckInId, setPendingCheckInId] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return new URLSearchParams(window.location.search).get('checkin');
+  });
+  useEffect(() => {
+    if (!pendingCheckInId || loading) return;
+    const params = new URLSearchParams(window.location.search);
+    params.delete('checkin');
+    const next = params.toString();
+    window.history.replaceState({}, '', `${window.location.pathname}${next ? `?${next}` : ''}`);
+    const found = campaigns.find((c) => c.id === pendingCheckInId);
+    setPendingCheckInId(null);
+    if (found) {
+      setCheckInDialogCampaign(found);
+      return;
+    }
+    void apiClient
+      .get<Campaign>(`/campaigns/${pendingCheckInId}`)
+      .then((res) => {
+        if (res.data?.id) setCheckInDialogCampaign(res.data);
+      })
+      .catch(() => undefined);
+  }, [pendingCheckInId, loading, campaigns]);
 
   // Handlers
   const handleViewDetails = (campaign: Campaign, tab: string = 'summary') => {

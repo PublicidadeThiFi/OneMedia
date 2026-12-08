@@ -187,6 +187,29 @@ export function Proposals({ onNavigate }: ProposalsProps) {
     }
   }, []);
 
+  // Deep-link vindo de "O que fazer hoje": /app/proposals?proposalId=...
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const proposalId = params.get('proposalId');
+    if (!proposalId) return;
+    params.delete('proposalId');
+    const next = params.toString();
+    window.history.replaceState({}, '', `${window.location.pathname}${next ? `?${next}` : ''}`);
+    let cancelled = false;
+    void (async () => {
+      try {
+        const full = await getProposalById(proposalId);
+        if (!cancelled && full) setDetailsDrawerProposal(full);
+      } catch {
+        if (!cancelled) toast.error('Não foi possível abrir a proposta.');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Cards de estatísticas (baseado na lista carregada)
   const fallbackStats = useMemo(() => {
     const currentMonth = new Date().getMonth();

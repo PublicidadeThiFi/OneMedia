@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Button } from '../components/ui/button';
+import { TodayPanel } from './TodayPanel';
 import { Input } from '../components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../components/ui/dialog';
 import { useAuth } from '../contexts/AuthContext';
@@ -2030,6 +2031,9 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             </Button>
           </div>
         </div>
+
+        {/* Onda 1: pendências do dia */}
+        <TodayPanel />
 
         {/* Global Filter Bar */}
         <Card data-tour="dashboard-filters">
