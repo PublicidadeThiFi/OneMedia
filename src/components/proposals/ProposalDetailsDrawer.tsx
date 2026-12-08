@@ -2,6 +2,16 @@ import { useEffect, useMemo, useState } from "react";
 import { Copy, Link as LinkIcon } from "lucide-react";
 import { Button } from "../ui/button";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "../ui/alert-dialog";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -125,6 +135,8 @@ export function ProposalDetailsDrawer({
 
   const [messageLoading, setMessageLoading] = useState(false);
   const [tokenLoading, setTokenLoading] = useState(false);
+  const [revokeOpen, setRevokeOpen] = useState(false);
+  const [revokeLoading, setRevokeLoading] = useState(false);
 
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
@@ -360,6 +372,33 @@ export function ProposalDetailsDrawer({
       );
     } finally {
       setTokenLoading(false);
+    }
+  };
+
+  // Cancela todos os links já enviados (ver, decidir e conversar). O cliente
+  // só volta a acessar com um link novo gerado depois.
+  const handleRevokeLinks = async () => {
+    if (!proposal) return;
+    setLinkMessage(null);
+    setLinkError(null);
+    try {
+      setRevokeLoading(true);
+      const res = await apiClient.post<{ publicHash?: string }>(
+        `/proposals/${proposal.id}/public-links/revoke`,
+      );
+      setPublicHash(res.data?.publicHash ?? null);
+      setDecisionToken(null);
+      setMessageToken(null);
+      setLinkMessage(
+        "Links cancelados. Os links enviados antes não abrem mais; gere um novo para o cliente.",
+      );
+    } catch (e: any) {
+      setLinkError(
+        e?.response?.data?.message || e?.message || "Erro ao cancelar os links",
+      );
+    } finally {
+      setRevokeLoading(false);
+      setRevokeOpen(false);
     }
   };
 
@@ -839,7 +878,7 @@ export function ProposalDetailsDrawer({
                         <Copy className="w-4 h-4" />
                       </Button>
                     </div>
-                    <div className="mt-2">
+                    <div className="mt-2 flex flex-wrap gap-2">
                       <Button
                         variant="outline"
                         onClick={handleGenerateDecisionLink}
@@ -848,7 +887,44 @@ export function ProposalDetailsDrawer({
                       >
                         {tokenLoading ? "Gerando…" : "Gerar link de decisão"}
                       </Button>
+                      <Button
+                        variant="ghost"
+                        onClick={() => setRevokeOpen(true)}
+                        disabled={revokeLoading}
+                        className="w-full sm:w-auto text-red-600"
+                      >
+                        Cancelar links enviados
+                      </Button>
                     </div>
+                    <AlertDialog open={revokeOpen} onOpenChange={setRevokeOpen}>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>
+                            Cancelar os links desta proposta?
+                          </AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Todos os links já enviados (ver, aprovar ou recusar
+                            e conversar) param de abrir na hora, inclusive o QR
+                            code do PDF. Para o cliente voltar a acessar, gere e
+                            envie um link novo.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel disabled={revokeLoading}>
+                            Voltar
+                          </AlertDialogCancel>
+                          <AlertDialogAction
+                            disabled={revokeLoading}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              void handleRevokeLinks();
+                            }}
+                          >
+                            {revokeLoading ? "Cancelando…" : "Cancelar links"}
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
                   </div>
 
                   {linkError && (
