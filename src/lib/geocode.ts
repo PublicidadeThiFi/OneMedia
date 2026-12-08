@@ -186,6 +186,23 @@ export async function lookupCep(cep: string, signal?: AbortSignal): Promise<CepA
  * Tenta do mais preciso ao menos preciso: rua e número, rua, bairro, cidade.
  * Só aceita resultado na mesma UF informada. `precision` diz até onde chegou.
  */
+// O Nominatim pede no máximo 1 pedido por segundo. Vale para a busca de um
+// ponto e para a localização em lote do importador de planilha.
+let lastNominatimAt = 0;
+async function waitNominatimTurn(signal?: AbortSignal) {
+  const wait = lastNominatimAt + 1100 - Date.now();
+  if (wait > 0) {
+    await new Promise<void>((resolve, reject) => {
+      const t = setTimeout(resolve, wait);
+      signal?.addEventListener('abort', () => {
+        clearTimeout(t);
+        reject(new DOMException('Aborted', 'AbortError'));
+      });
+    });
+  }
+  lastNominatimAt = Date.now();
+}
+
 export type GeocodePrecision = 'number' | 'street' | 'district' | 'city';
 
 export async function forwardGeocodeOSM(
@@ -215,6 +232,7 @@ export async function forwardGeocodeOSM(
 
   for (const attempt of attempts) {
     const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=3&addressdetails=1&countrycodes=br&accept-language=pt-BR&q=${encodeURIComponent(attempt.q)}`;
+    await waitNominatimTurn(signal);
     const res = await fetch(url, { signal, headers: { Accept: 'application/json' } });
     if (!res.ok) continue;
     const list: any = await res.json();
