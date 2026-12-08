@@ -50,8 +50,9 @@ jobs:
           URL_ONE_MEDIA: ${{ vars.URL_ONE_MEDIA }}
           VITE_ASSISTANT_PERSISTENT_CLIENT_IMPORTS: ${{ vars.VITE_ASSISTANT_PERSISTENT_CLIENT_IMPORTS }}
           VITE_ASSISTANT_PERSISTENT_INVENTORY_IMPORTS: ${{ vars.VITE_ASSISTANT_PERSISTENT_INVENTORY_IMPORTS }}
-          # Rastreamento de erros (Onda 0). O DSN do navegador é público por natureza.
-          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
+          # Rastreamento de erros (Onda 0). O DSN do navegador é público por natureza
+          # (vai dentro do JavaScript do site); a variável do repositório, se existir, vence.
+          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN || 'https://59941272ea93ea76b7a205b671a6100e@o4512563852410880.ingest.us.sentry.io/4512563866501120' }}
           VITE_SENTRY_ENVIRONMENT: production
           VITE_GIT_SHA: ${{ github.sha }}
         run: npm run build
