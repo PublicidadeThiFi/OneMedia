@@ -9,8 +9,10 @@ import {
 } from './accessControl';
 import { clearStoredTokens, getAccessToken, getRefreshToken, persistRotatedTokens } from './authStorage';
 
-function isSafeWhenBlocked(url: string): boolean {
+function isSafeWhenBlocked(url: string, method = 'get'): boolean {
   const u = String(url || '');
+  // allow saving the company profile (CNPJ is required to subscribe)
+  if (String(method).toLowerCase() === 'put' && /^\/company\/?(\?.*)?$/i.test(u)) return true;
   // allow authentication allow-list even when blocked (otherwise user can get stuck on login)
   if (/^\/auth\/(login|refresh|logout|verify-2fa)\b/i.test(u)) return true;
   // allow signup
@@ -189,7 +191,7 @@ apiClient.interceptors.request.use(
       const isDownload = (config as any).responseType === 'blob' || /(\/export|\/download|\/report|\/pdf|\/csv)/i.test(url);
       // Important: never block auth/subscription endpoints, otherwise users can get stuck
       // on the login screen due to a stale local "blocked" state.
-      const safe = isSafeWhenBlocked(url);
+      const safe = isSafeWhenBlocked(url, method);
 
       if ((isWrite || isDownload) && !safe) {
         const msg = access.message ?? defaultBlockMessage(access.reason);
