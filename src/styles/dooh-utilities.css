@@ -134,3 +134,8 @@
   .lg\:inline { display: inline; }
   .lg\:hidden { display: none; }
 }
+
+/* Onda 4: resultado por ponto no Financeiro. */
+.w-44 { width: 11rem; }
+.w-48 { width: 12rem; }
+.min-w-\[12rem\] { min-width: 12rem; }

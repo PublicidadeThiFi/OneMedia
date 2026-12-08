@@ -514,6 +514,8 @@ export interface MediaPointContract {
   mediaPointId: string;
   fileName: string;
   s3Key: string;
+  /** CONTRATO (locação) ou ALVARA (licença). Ausente = contrato. */
+  kind?: 'CONTRATO' | 'ALVARA';
   url?: string;
   signedAt?: Date | null;
   expiresAt?: Date | null;

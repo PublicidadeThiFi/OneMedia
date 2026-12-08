@@ -62,7 +62,7 @@ export function MediaPointContractsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[calc(100vw-2rem)] max-w-3xl max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Contratos do Ponto - {mediaPointName}</DialogTitle>
+          <DialogTitle>Contratos e alvarás - {mediaPointName}</DialogTitle>
           <p className="text-gray-600">
             Upload e gerenciamento dos contratos deste ponto.
           </p>
@@ -90,10 +90,10 @@ export function MediaPointContractsDialog({
             ) : contracts.length === 0 ? (
               <Card>
                 <CardContent className="py-8 text-center">
-                  <p className="text-gray-500 mb-4">Nenhum contrato cadastrado</p>
+                  <p className="text-gray-500 mb-4">Nenhum contrato ou alvará cadastrado</p>
                   <Button onClick={() => setIsAdding(true)}>
                     <Upload className="w-4 h-4 mr-2" />
-                    Upload Contrato
+                    Enviar documento
                   </Button>
                 </CardContent>
               </Card>
@@ -107,7 +107,12 @@ export function MediaPointContractsDialog({
                           <div className="flex items-start gap-3 mb-3">
                             <FileText className="w-5 h-5 text-red-600 mt-0.5" />
                             <div>
-                              <h4 className="text-gray-900">{contract.fileName}</h4>
+                              <h4 className="text-gray-900">
+                                <span className="text-xs mr-2 px-2 py-0.5 rounded bg-gray-100 text-gray-700">
+                                  {contract.kind === 'ALVARA' ? 'Alvará' : 'Contrato'}
+                                </span>
+                                {contract.fileName}
+                              </h4>
                               <p className="text-sm text-gray-600">ID: {contract.id}</p>
                             </div>
                           </div>
@@ -117,7 +122,7 @@ export function MediaPointContractsDialog({
                               <div>
                                 <span className="text-gray-600">Assinado em: </span>
                                 <span className="text-gray-900">
-                                  {new Date(contract.signedAt as any).toLocaleDateString('pt-BR')}
+                                  {new Date(contract.signedAt as any).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
                                 </span>
                               </div>
                             )}
@@ -125,7 +130,7 @@ export function MediaPointContractsDialog({
                               <div>
                                 <span className="text-gray-600">Vence em: </span>
                                 <span className="text-gray-900">
-                                  {new Date(contract.expiresAt as any).toLocaleDateString('pt-BR')}
+                                  {new Date(contract.expiresAt as any).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
                                 </span>
                               </div>
                             )}
@@ -194,7 +199,7 @@ export function MediaPointContractsDialog({
 
                 <Button variant="outline" className="w-full" onClick={() => setIsAdding(true)}>
                   <Upload className="w-4 h-4 mr-2" />
-                  Upload Contrato
+                  Enviar documento
                 </Button>
               </>
             )}
@@ -203,10 +208,11 @@ export function MediaPointContractsDialog({
           {/* Formulário de upload */}
           {isAdding && (
             <ContractForm
-              onSave={async ({ file, signedAt, expiresAt }) => {
+              onSave={async ({ file, signedAt, expiresAt, kind }) => {
                 try {
                   const form = new FormData();
                   form.append('file', file);
+                  form.append('kind', kind);
 
                   if (signedAt) form.append('signedAt', signedAt);
                   if (expiresAt) form.append('expiresAt', expiresAt);
@@ -239,7 +245,7 @@ export function MediaPointContractsDialog({
 }
 
 interface ContractFormProps {
-  onSave: (data: { file: File; signedAt?: string; expiresAt?: string }) => void;
+  onSave: (data: { file: File; signedAt?: string; expiresAt?: string; kind: 'CONTRATO' | 'ALVARA' }) => void;
   onCancel: () => void;
   entitlements: any;
 }
@@ -248,11 +254,28 @@ function ContractForm({ onSave, onCancel, entitlements }: ContractFormProps) {
   const [file, setFile] = useState<File | null>(null);
   const [signedAt, setSignedAt] = useState<string>('');
   const [expiresAt, setExpiresAt] = useState<string>('');
+  const [kind, setKind] = useState<'CONTRATO' | 'ALVARA'>('CONTRATO');
 
   return (
     <Card className="border-2 border-red-100 bg-red-50/30">
       <CardContent className="pt-6 space-y-4">
-        <h4 className="text-gray-900 mb-2">Upload de Contrato</h4>
+        <h4 className="text-gray-900 mb-2">Enviar documento do ponto</h4>
+
+        <div className="space-y-2">
+          <Label htmlFor="media-point-document-kind">Tipo do documento</Label>
+          <select
+            id="media-point-document-kind"
+            value={kind}
+            onChange={(e) => setKind(e.target.value === 'ALVARA' ? 'ALVARA' : 'CONTRATO')}
+            className="w-full h-10 rounded-md border border-gray-300 bg-white px-3 text-sm"
+          >
+            <option value="CONTRATO">Contrato de locação</option>
+            <option value="ALVARA">Alvará / licença</option>
+          </select>
+          <p className="text-xs text-gray-500">
+            Com a data de vencimento preenchida, o Financeiro avisa 60 dias antes de vencer.
+          </p>
+        </div>
 
         <FileDropZone label="Solte o PDF aqui">
           <div className="space-y-2">
@@ -306,6 +329,7 @@ function ContractForm({ onSave, onCancel, entitlements }: ContractFormProps) {
                 file,
                 signedAt: signedAt || undefined,
                 expiresAt: expiresAt || undefined,
+                kind,
               });
             }}
           >

@@ -2,6 +2,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { FinancialCharges } from './financial/FinancialCharges';
 import { CashFlow } from './financial/CashFlow';
 import { FinancialReports } from './financial/FinancialReports';
+import { PointResults } from './financial/PointResults';
 
 export function Financial() {
   return (
@@ -15,6 +16,7 @@ export function Financial() {
         <TabsList data-tour="financial-tabs">
           <TabsTrigger value="charges" data-tour="financial-transactions">Cobranças</TabsTrigger>
           <TabsTrigger value="cashflow" data-tour="financial-payments">Fluxo de Caixa</TabsTrigger>
+          <TabsTrigger value="points">Resultado por ponto</TabsTrigger>
           <TabsTrigger value="reports" data-tour="financial-indicators">Relatórios</TabsTrigger>
         </TabsList>
 
@@ -24,6 +26,10 @@ export function Financial() {
 
         <TabsContent value="cashflow">
           <CashFlow />
+        </TabsContent>
+
+        <TabsContent value="points">
+          <PointResults />
         </TabsContent>
 
         <TabsContent value="reports">
