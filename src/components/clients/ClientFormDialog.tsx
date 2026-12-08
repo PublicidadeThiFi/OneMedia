@@ -19,7 +19,7 @@ import {
   SelectValue,
 } from '../ui/select';
 import { Client, ClientCompanyLookupResponse, ClientStatus } from '../../types';
-import { BRAZILIAN_STATES } from '../../lib/mockData';
+import { BRAZILIAN_STATES } from '../../lib/catalogConstants';
 import apiClient from '../../lib/apiClient';
 import { toast } from 'sonner';
 import { useTutorial } from '../../contexts/TutorialContext';
