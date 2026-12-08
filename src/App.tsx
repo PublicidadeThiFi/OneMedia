@@ -11,6 +11,7 @@ import { AdminAuthProvider } from './contexts/AdminAuthContext';
 import { AssistantProvider } from './contexts/AssistantContext';
 import { MarketplaceAuthProvider } from './contexts/MarketplaceAuthContext';
 import { ENTERPRISE_SIGNUP_WAITLIST_ORIGIN, isEnterpriseSignupEnabled } from './lib/enterpriseSignup';
+import { reportError } from './lib/sentry';
 
 const InstitutionalHome = lazy(() => import('./pages/index'));
 const MarketplaceIndex = lazy(() => import('./pages/marketplace-index'));
@@ -67,6 +68,7 @@ class RootErrorBoundary extends Component<{ children: ReactNode }, { hasError: b
 
   componentDidCatch(err: unknown) {
     console.error('Root render crashed:', err);
+    reportError(err, 'root');
   }
 
   render() {
