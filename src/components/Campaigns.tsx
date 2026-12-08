@@ -13,6 +13,7 @@ import { CampaignBillingDrawer } from './campaigns/CampaignBillingDrawer';
 import { formatBRL, safeDate } from '../lib/format';
 import { useTutorial } from '../contexts/TutorialContext';
 import apiClient from '../lib/apiClient';
+import { isAwaitingInstallation } from '../lib/campaignInstallation';
 
 export function Campaigns() {
   const { activeTutorial, maybeOpenModuleTutorial, openModuleTutorial } = useTutorial();
@@ -37,7 +38,7 @@ export function Campaigns() {
     const currentYear = new Date().getFullYear();
 
     const emVeiculacao = campaigns.filter((c) => c.status === CampaignStatus.EM_VEICULACAO);
-    const emInstalacao = campaigns.filter((c) => c.status === CampaignStatus.EM_INSTALACAO);
+    const emInstalacao = campaigns.filter((c) => isAwaitingInstallation(c.status));
     
     const finalizadasMes = campaigns.filter((c) => {
       if (c.status !== CampaignStatus.FINALIZADA) return false;
@@ -65,7 +66,8 @@ export function Campaigns() {
     () =>
       campaigns.filter(
         (c) =>
-          c.status === CampaignStatus.EM_INSTALACAO ||
+          c.status === CampaignStatus.RASCUNHO ||
+          isAwaitingInstallation(c.status) ||
           c.status === CampaignStatus.EM_VEICULACAO ||
           c.status === CampaignStatus.ATIVA
       ),

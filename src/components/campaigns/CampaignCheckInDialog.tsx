@@ -10,6 +10,7 @@ import { useCompany } from '../../contexts/CompanyContext';
 import { validateFileAgainstEntitlements } from '../../lib/mediaValidation';
 import { formatBRL, formatDateBR, safeDate } from '../../lib/format';
 import { FileDropZone } from '../ui/file-dropzone';
+import { isAwaitingInstallation } from '../../lib/campaignInstallation';
 
 type UnitRow = {
   mediaUnitId: string;
@@ -245,8 +246,8 @@ export function CampaignCheckInDialog({ open, onOpenChange, campaign, onCheckInC
   const handleConfirm = async () => {
     if (loading) return;
 
-    if (campaign.status !== 'EM_INSTALACAO') {
-      toast.error('Check-in só pode ser feito quando a campanha estiver em EM_INSTALACAO.');
+    if (!isAwaitingInstallation(campaign.status)) {
+      toast.error('Check-in só pode ser feito em campanhas que aguardam a instalação.');
       return;
     }
 

@@ -2,8 +2,9 @@ import { MapPin, Wrench, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Button } from '../ui/button';
-import { Campaign, CampaignStatus } from '../../types';
+import { Campaign } from '../../types';
 import { formatDateBR, safeDate } from '../../lib/format';
+import { isAwaitingInstallation } from '../../lib/campaignInstallation';
 
 interface CampaignInstallationsViewProps {
   campaigns: Campaign[];
@@ -18,7 +19,7 @@ interface CampaignInstallationsViewProps {
  * Ele recebe uma lista de campanhas e filtra as que estão em EM_INSTALACAO.
  */
 export function CampaignInstallationsView({ campaigns, onViewDetails, onCheckIn }: CampaignInstallationsViewProps) {
-  const installationCampaigns = (campaigns || []).filter((c) => c.status === CampaignStatus.EM_INSTALACAO);
+  const installationCampaigns = (campaigns || []).filter((c) => isAwaitingInstallation(c.status));
 
   return (
     <div className="space-y-6">
