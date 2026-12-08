@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 import apiClient from '../../lib/apiClient';
 import { Company, OwnerCompany } from '../../types';
 import { CompanySettings } from './CompanySettings';
+import { MessageTemplatesCard } from './MessageTemplatesCard';
 import { useCompany } from '../../contexts/CompanyContext';
 import { validateFileAgainstEntitlements } from '../../lib/mediaValidation';
 
@@ -137,7 +138,10 @@ export function CompanyEntitySettings({
       </Card>
 
       {target.type === 'company' ? (
-        <CompanySettings company={company} onUpdateCompany={onUpdateCompany} onRefreshCompany={onRefreshCompany} />
+        <>
+          <CompanySettings company={company} onUpdateCompany={onUpdateCompany} onRefreshCompany={onRefreshCompany} />
+          <MessageTemplatesCard />
+        </>
       ) : (
         <OwnerCompanyEditor
           key={target.id}
