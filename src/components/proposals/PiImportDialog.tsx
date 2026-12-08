@@ -9,6 +9,7 @@ import { Checkbox } from '../ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { FileDropZone } from '../ui/file-dropzone';
+import { applyNet, piNetFactor } from '../../lib/piNet';
 
 /**
  * Onda 2: PI recebido da agência vira proposta aprovada.
@@ -69,6 +70,7 @@ type Row = {
   options: UnitOption[];
   search: string;
   manual?: boolean;
+  grossPrice?: number | null;
 };
 
 const NEW_CLIENT = '__new__';
@@ -124,6 +126,7 @@ export function PiImportDialog({ open, onOpenChange, onCreated }: Props) {
   const [rows, setRows] = useState<Row[]>([]);
   const [allFaces, setAllFaces] = useState<UnitOption[]>([]);
   const [facesLoading, setFacesLoading] = useState(false);
+  const [useNet, setUseNet] = useState(true);
 
   const reset = () => {
     setFile(null);
@@ -158,6 +161,8 @@ export function PiImportDialog({ open, onOpenChange, onCreated }: Props) {
     if (!ex || !m) return;
     void loadAllFaces();
     setClientChoice(m.client.suggestedId ?? NEW_CLIENT);
+    setUseNet(true);
+    const factor = piNetFactor(ex);
     const party = ex.advertiser.name ? ex.advertiser : ex.agency;
     setNewClient({ companyName: party.name ?? '', cnpj: party.cnpj ?? '', email: ex.contactEmail ?? '' });
     setRows(
@@ -169,7 +174,8 @@ export function PiImportDialog({ open, onOpenChange, onCreated }: Props) {
           mediaUnitId: match?.suggestedMediaUnitId ?? '',
           startDate: it.startDate ?? ex.startDate ?? '',
           endDate: it.endDate ?? ex.endDate ?? '',
-          unitPrice: toMoneyInput(it.unitPrice),
+          unitPrice: toMoneyInput(applyNet(it.unitPrice, factor)),
+          grossPrice: it.unitPrice,
           quantity: it.quantity || 1,
           options: match?.candidates ?? [],
           search: it.pointName ?? '',
@@ -243,6 +249,15 @@ export function PiImportDialog({ open, onOpenChange, onCreated }: Props) {
     for (const o of r.options) if (!seen.has(o.mediaUnitId)) { seen.add(o.mediaUnitId); out.push({ ...o, suggested: true }); }
     for (const o of allFaces) if (!seen.has(o.mediaUnitId)) { seen.add(o.mediaUnitId); out.push({ ...o, suggested: false }); }
     return out;
+  };
+
+  const netFactor = piNetFactor(pi?.extracted ?? null);
+
+  const toggleNet = (value: boolean) => {
+    setUseNet(value);
+    setRows((current) =>
+      current.map((r) => (r.manual || r.grossPrice == null ? r : { ...r, unitPrice: toMoneyInput(applyNet(r.grossPrice, value ? netFactor : null)) })),
+    );
   };
 
   const included = rows.filter((r) => r.include);
@@ -426,7 +441,7 @@ export function PiImportDialog({ open, onOpenChange, onCreated }: Props) {
                           <Input type="date" value={r.endDate} onChange={(e) => updateRow(i, { endDate: e.target.value })} />
                         </div>
                         <div>
-                          <Label className="text-xs">Valor (R$)</Label>
+                          <Label className="text-xs">{netFactor != null && useNet ? 'Valor líquido (R$)' : 'Valor (R$)'}</Label>
                           <Input inputMode="decimal" value={r.unitPrice} onChange={(e) => updateRow(i, { unitPrice: e.target.value })} />
                         </div>
                       </div>
@@ -441,11 +456,22 @@ export function PiImportDialog({ open, onOpenChange, onCreated }: Props) {
               <div className="text-xs text-gray-500">Faltou algum item do PI? Adicione aqui e escolha a face.</div>
             </div>
 
+            {netFactor != null && (
+              <label className="flex items-center gap-2 text-sm text-gray-800">
+                <Checkbox checked={useNet} onCheckedChange={(v) => toggleNet(v === true)} />
+                Descontar a comissão da agência ({Math.round((1 - netFactor) * 1000) / 10}%) e cobrar o valor líquido
+              </label>
+            )}
+
             <div className="text-sm text-gray-700">
               Total da proposta: <span className="font-medium text-gray-900">{brl(reviewTotal)}</span>
-              {ex?.netTotal != null && Math.abs(reviewTotal - ex.netTotal) > 0.01 && (
-                <span className="text-gray-500"> (líquido do PI: {brl(ex.netTotal)})</span>
-              )}
+              {(() => {
+                const ref = netFactor != null && useNet ? ex?.netTotal : ex?.grossTotal;
+                const name = netFactor != null && useNet ? 'líquido' : 'bruto';
+                return ref != null && Math.abs(reviewTotal - ref) > 0.01 ? (
+                  <span className="text-gray-500"> ({name} do PI: {brl(ref)})</span>
+                ) : null;
+              })()}
             </div>
 
             <div className="flex flex-wrap justify-between gap-2">
