@@ -33,6 +33,7 @@ import {
   type DoohFoundationSection,
 } from "../lib/productNavigation";
 import { DoohFoundationPage } from "./DoohFoundationPage";
+import { reportError } from "../lib/sentry";
 
 const HomePage = lazy(() =>
   import("./HomePage").then((m) => ({ default: m.HomePage })),
@@ -121,6 +122,7 @@ class AppErrorBoundary extends Component<
     // Log to console for diagnostics
     // eslint-disable-next-line no-console
     console.error("Error in page render:", error);
+    reportError(error, "page");
   }
 
   render() {

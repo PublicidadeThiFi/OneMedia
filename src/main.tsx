@@ -6,6 +6,10 @@ import "./styles/dooh-utilities.css";
 // Leaflet base styles (map). Import global para garantir que carregue antes do componente.
 import "leaflet/dist/leaflet.css";
 import { manualCacheRescueIfRequested, ensureLatestBuild } from "./versionGuard";
+import { initSentry } from "./lib/sentry";
+
+// Rastreamento de erros (Onda 0): antes de tudo, para pegar erros de carga.
+initSentry();
 
 // Run cache guards ASAP (safe even without PWA/Service Worker)
 void (async () => {
