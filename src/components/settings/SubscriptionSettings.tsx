@@ -31,7 +31,7 @@ import {
   getCatalogAnnualPaymentTerms,
   getCatalogOffer,
 } from '../../lib/publicPricingCatalog';
-import { startBillingCheckout } from '../../lib/billingCheckout';
+import { openCheckoutTab, startBillingCheckout } from '../../lib/billingCheckout';
 import type {
   PricingCatalogBillingPeriod,
   PublicPricingCatalogPlan,
@@ -155,6 +155,17 @@ export function SubscriptionSettings({
   const [selectedPlanCode, setSelectedPlanCode] = useState<string>('');
   const [selectedBillingPeriod, setSelectedBillingPeriod] = useState<PricingCatalogBillingPeriod>(initialBillingPeriod);
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
+  const [awaitingPayment, setAwaitingPayment] = useState(false);
+
+  // Pagamento aberto em outra aba: ao voltar para o painel, recarrega o plano.
+  useEffect(() => {
+    if (!awaitingPayment || typeof window === 'undefined') return undefined;
+    const onFocus = () => {
+      void Promise.all([refreshCompanyData(), refreshEntitlements(), refreshBillingSummary()]).catch(() => undefined);
+    };
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [awaitingPayment, refreshCompanyData, refreshEntitlements, refreshBillingSummary]);
   const [isSavingBilling, setIsSavingBilling] = useState(false);
   const [isRefreshingBillingStatus, setIsRefreshingBillingStatus] = useState(false);
   const [billingForm, setBillingForm] = useState<PlatformBillingProfile>({
@@ -300,8 +311,14 @@ export function SubscriptionSettings({
     }
 
     try {
+      const tab = openCheckoutTab();
       setCheckoutLoading(selectedOffer.code);
-      await startBillingCheckout(selectedOffer.code);
+      const opened = await startBillingCheckout(selectedOffer.code, tab);
+      if (opened === 'new_tab') {
+        setCheckoutLoading(null);
+        setAwaitingPayment(true);
+        toast.success('Página de pagamento aberta em uma nova aba. Ao voltar para cá, o plano é atualizado.');
+      }
     } catch (error: any) {
       toast.error(
         error?.response?.data?.message ||

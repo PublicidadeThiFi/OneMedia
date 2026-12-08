@@ -86,9 +86,24 @@ export async function createBillingCheckout(offerCode: string): Promise<BillingC
   };
 }
 
-export async function startBillingCheckout(offerCode: string): Promise<boolean> {
+/**
+ * Abre o pagamento. Com `targetWindow` (aba aberta no clique, antes da
+ * chamada ao servidor, para o navegador não bloquear), o pagamento abre nela
+ * e o painel continua na aba atual. Sem ela, redireciona a aba atual.
+ * Devolve 'new_tab' ou 'redirect'.
+ */
+export async function startBillingCheckout(
+  offerCode: string,
+  targetWindow?: Window | null,
+): Promise<'new_tab' | 'redirect'> {
   const normalized = normalizeOfferCode(offerCode);
-  const checkout = await createBillingCheckout(normalized);
+  let checkout: BillingCheckoutResponse;
+  try {
+    checkout = await createBillingCheckout(normalized);
+  } catch (error) {
+    if (targetWindow && !targetWindow.closed) targetWindow.close();
+    throw error;
+  }
 
   pendingAttemptKeys.delete(normalized);
   clearPendingBillingOffer(normalized);
@@ -97,8 +112,30 @@ export async function startBillingCheckout(offerCode: string): Promise<boolean> 
     throw new Error('Redirecionamento para checkout indisponível fora do navegador.');
   }
 
+  if (targetWindow && !targetWindow.closed) {
+    targetWindow.location.href = checkout.checkoutUrl;
+    return 'new_tab';
+  }
+
   window.location.assign(checkout.checkoutUrl);
-  return true;
+  return 'redirect';
+}
+
+/** Abre uma aba vazia no clique; null se o navegador bloquear. */
+export function openCheckoutTab(): Window | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const tab = window.open('', '_blank');
+    if (tab) {
+      tab.opener = null;
+      tab.document.title = 'Abrindo pagamento…';
+      tab.document.body.innerHTML =
+        '<p style="font-family:system-ui,sans-serif;padding:24px;color:#374151">Abrindo a página de pagamento…</p>';
+    }
+    return tab;
+  } catch {
+    return null;
+  }
 }
 
 export function rememberPendingBillingOffer(offerCode: string): void {
@@ -139,5 +176,6 @@ export async function resumePendingBillingCheckout(): Promise<boolean> {
   const pendingOffer = getPendingBillingOffer();
   if (!pendingOffer) return false;
 
-  return startBillingCheckout(pendingOffer);
+  await startBillingCheckout(pendingOffer);
+  return true;
 }
