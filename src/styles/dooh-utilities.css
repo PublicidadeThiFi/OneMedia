@@ -111,6 +111,7 @@
 
 /* Importador de planilha (Onda 1): prévia larga e tabela com cabeçalho fixo. */
 .max-h-80 { max-height: 20rem; }
+.max-h-\[60vh\] { max-height: 60vh; }
 .sticky { position: sticky; }
 @media (min-width: 40rem) {
   .sm\:max-w-4xl { max-width: 56rem; }

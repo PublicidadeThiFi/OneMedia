@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FileDown, Loader2 } from 'lucide-react';
+import { FileDown, Loader2, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import apiClient from '../../lib/apiClient';
 import { Button } from '../ui/button';
@@ -13,6 +13,7 @@ import {
   persistableCheckingOptions,
   restoreCheckingOptions,
 } from '../../lib/checkingReport';
+import { parseRecipients } from '../../lib/clientEmails';
 
 const readSaved = () => {
   try {
@@ -43,9 +44,22 @@ async function blobErrorMessage(err: any): Promise<string> {
 }
 
 /** Onda 3: escolhe o que entra no relatório de checking e baixa o PDF. */
-export function CheckingReportDialog({ campaignId, open, onOpenChange }: { campaignId: string; open: boolean; onOpenChange: (v: boolean) => void }) {
+export function CheckingReportDialog({
+  campaignId,
+  open,
+  onOpenChange,
+  mode = 'download',
+}: {
+  campaignId: string;
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  mode?: 'download' | 'email';
+}) {
   const [opts, setOpts] = useState<CheckingReportOptions>(readSaved);
   const [busy, setBusy] = useState(false);
+  const [to, setTo] = useState('');
+  const [message, setMessage] = useState('');
+  const recipients = parseRecipients(to);
 
   useEffect(() => {
     if (open) setOpts((cur) => ({ ...readSaved(), notes: cur.notes, from: cur.from, to: cur.to }));
@@ -54,15 +68,40 @@ export function CheckingReportDialog({ campaignId, open, onOpenChange }: { campa
   const set = <K extends keyof CheckingReportOptions>(k: K, v: CheckingReportOptions[K]) => setOpts((o) => ({ ...o, [k]: v }));
   const periodError = checkingPeriodError(opts);
 
+  const remember = () => {
+    try {
+      window.localStorage.setItem(CHECKING_STORAGE_KEY, persistableCheckingOptions(opts));
+    } catch {
+      // navegador sem armazenamento: segue sem lembrar
+    }
+  };
+
+  const sendEmail = async () => {
+    if (periodError || recipients === null) return;
+    setBusy(true);
+    try {
+      remember();
+      const res = await apiClient.post<{ recipients: number }>(`/campaigns/${campaignId}/send-checking`, {
+        to: recipients,
+        message: message.trim() || undefined,
+        options: checkingQuery(opts),
+      });
+      toast.success(res.data?.recipients === 1 ? 'Checking enviado por e-mail.' : `Checking enviado para ${res.data?.recipients ?? ''} e-mails.`);
+      setMessage('');
+      onOpenChange(false);
+    } catch (err: any) {
+      const msg = err?.response?.data?.message;
+      toast.error(typeof msg === 'string' ? msg : 'Não foi possível enviar agora.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const download = async () => {
     if (periodError) return;
     setBusy(true);
     try {
-      try {
-        window.localStorage.setItem(CHECKING_STORAGE_KEY, persistableCheckingOptions(opts));
-      } catch {
-        // navegador sem armazenamento: segue sem lembrar
-      }
+      remember();
       const res = await apiClient.get<Blob>(`/campaigns/${campaignId}/proofs/report.pdf`, {
         params: checkingQuery(opts),
         responseType: 'blob',
@@ -100,12 +139,33 @@ export function CheckingReportDialog({ campaignId, open, onOpenChange }: { campa
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Relatório de checking</DialogTitle>
+          <DialogTitle>{mode === 'email' ? 'Enviar checking ao cliente' : 'Relatório de checking'}</DialogTitle>
           <DialogDescription>
-            Escolha o que entra no PDF. O painel lembra estas escolhas na próxima vez.
+            {mode === 'email'
+              ? 'O e-mail leva o link para baixar o PDF e o link de acompanhamento da campanha.'
+              : 'Escolha o que entra no PDF. O painel lembra estas escolhas na próxima vez.'}
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 text-sm">
+        <div className="space-y-4 text-sm max-h-[60vh] overflow-y-auto pr-1">
+          {mode === 'email' && (
+            <>
+              <label className="block space-y-1">
+                <span className="text-gray-700">Para</span>
+                <input
+                  className="w-full rounded-md border px-3 py-2"
+                  placeholder="Em branco = e-mail cadastrado do cliente"
+                  value={to}
+                  onChange={(e) => setTo(e.target.value)}
+                />
+                <span className="block text-xs text-gray-500">Até 5 e-mails, separados por vírgula (ex.: agência e anunciante).</span>
+                {recipients === null && <span className="block text-xs text-red-600">Confira os e-mails digitados.</span>}
+              </label>
+              <label className="block space-y-1">
+                <span className="text-gray-700">Mensagem (opcional)</span>
+                <textarea className="w-full rounded-md border px-3 py-2" rows={2} maxLength={600} value={message} onChange={(e) => setMessage(e.target.value)} />
+              </label>
+            </>
+          )}
           <label className="block space-y-1">
             <span className="text-gray-700">Título</span>
             <input
@@ -159,10 +219,17 @@ export function CheckingReportDialog({ campaignId, open, onOpenChange }: { campa
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
             Cancelar
           </Button>
-          <Button onClick={() => void download()} disabled={busy || !!periodError}>
-            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}
-            {busy ? 'Gerando...' : 'Baixar PDF'}
-          </Button>
+          {mode === 'email' ? (
+            <Button onClick={() => void sendEmail()} disabled={busy || !!periodError || recipients === null}>
+              {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+              {busy ? 'Enviando...' : 'Enviar'}
+            </Button>
+          ) : (
+            <Button onClick={() => void download()} disabled={busy || !!periodError}>
+              {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}
+              {busy ? 'Gerando...' : 'Baixar PDF'}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, Camera, CheckCircle2, Clock, MapPin } from 'lucide-react';
+import { CalendarDays, Camera, CheckCircle2, Clock, FileDown, Loader2, MapPin } from 'lucide-react';
 import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -96,6 +96,29 @@ export default function AcompanharCampanha() {
   const token = useToken();
   const [data, setData] = useState<Progress | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+
+  const downloadChecking = async () => {
+    if (!token) return;
+    setDownloading(true);
+    setDownloadError(null);
+    try {
+      const res = await publicApiClient.get<Blob>(`/public/campaign-progress/${encodeURIComponent(token)}/checking.pdf`, { responseType: 'blob' });
+      const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'checking.pdf';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err: any) {
+      setDownloadError(err?.response?.status === 429 ? 'Muitos downloads seguidos. Tente de novo em alguns minutos.' : 'Não foi possível baixar o relatório agora.');
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   useEffect(() => {
     document.title = 'Acompanhamento da campanha';
@@ -183,6 +206,18 @@ export default function AcompanharCampanha() {
               <Camera className="w-4 h-4" /> {summary.installed} de {summary.faces} com foto
               {summary.proofPhotos ? ` · ${summary.proofPhotos} foto(s) de comprovação` : ''}
             </span>
+          </div>
+          <div className="pt-1">
+            <button
+              type="button"
+              onClick={() => void downloadChecking()}
+              disabled={downloading}
+              className="inline-flex items-center gap-2 rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-800 hover:bg-gray-50"
+            >
+              {downloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />}
+              Baixar relatório de checking (PDF)
+            </button>
+            {downloadError ? <div className="pt-1 text-xs text-red-600">{downloadError}</div> : null}
           </div>
         </section>
 
