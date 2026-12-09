@@ -2,8 +2,7 @@ import {
   CalendarDays,
   CheckCircle2,
   LoaderCircle,
-  ShieldCheck,
-} from "lucide-react";
+  ShieldCheck, ListPlus } from "lucide-react";
 import {
   formatMarketplaceDate,
   formatMarketplaceDateRange,
@@ -35,6 +34,8 @@ type MarketplaceBookingCardProps = {
   onRangeChange: (range: MarketplaceDateRangeValue) => void;
   onCampaignTypeChange: (value: MarketplaceCampaignType) => void;
   onRequest: () => void;
+  /** Onda 6: junta este ponto aos outros num pedido só. */
+  onAddToSelection?: () => void;
 };
 
 const currencyFormatter = new Intl.NumberFormat("pt-BR", {
@@ -59,6 +60,7 @@ export function MarketplaceBookingCard({
   onRangeChange,
   onCampaignTypeChange,
   onRequest,
+  onAddToSelection,
 }: MarketplaceBookingCardProps) {
   const isDooh = mediaType === "DOOH";
   const fixedDurationDays =
@@ -179,6 +181,18 @@ export function MarketplaceBookingCard({
       >
         <CalendarDays aria-hidden="true" /> {isDooh ? "Solicitar proposta DOOH" : "Solicitar reserva"}
       </button>
+      {onAddToSelection && (
+        <button
+          type="button"
+          className="marketplace-button marketplace-booking-card__add"
+          disabled={
+            !ready || availabilityLoading || availability?.status === "OCCUPIED"
+          }
+          onClick={onAddToSelection}
+        >
+          <ListPlus aria-hidden="true" /> Adicionar à seleção (pedir vários pontos juntos)
+        </button>
+      )}
 
       {message && (
         <p className="marketplace-booking-card__message" role="status">

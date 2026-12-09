@@ -52,6 +52,7 @@ import {
 import { useMarketplaceFavorites } from "../lib/marketplaceFavorites";
 import { getApiError } from "../lib/getApiError";
 import { savePendingMarketplaceInquiry } from "../lib/marketplacePendingInquiry";
+import { addToSelection, SELECTION_LIMIT } from "../lib/marketplaceSelection";
 import { trackMarketplaceEventOnce } from "../lib/marketplaceEventTracking";
 import { readMarketplaceReturnUrl } from "../lib/marketplaceReturnUrl";
 import type {
@@ -480,6 +481,30 @@ export default function MarketplacePointPage({
     }
   };
 
+  const handleAddToSelection = () => {
+    if (!selectedRange.from || !selectedRange.to || !campaignType) {
+      setActionMessage("Selecione o período e o tipo de campanha.");
+      return;
+    }
+    const added = addToSelection({
+      slug: detail.slug,
+      name: detail.name,
+      where: [detail.location.city, detail.location.state].filter(Boolean).join(" - "),
+      partnerName: detail.partner?.name || "",
+      startDate: formatMarketplaceDate(selectedRange.from),
+      endDate: formatMarketplaceDate(selectedRange.to),
+      campaignType: campaignType === "ON_REQUEST" ? "CUSTOM" : campaignType,
+    });
+    if (!added) {
+      setActionMessage(`Sua seleção já tem ${SELECTION_LIMIT} pontos. Envie ou remova algum antes.`);
+      return;
+    }
+    setActionMessage(null);
+    toast.success("Ponto adicionado à seleção.", {
+      action: { label: "Ver seleção", onClick: () => navigate("/marketplace/selecao") },
+    });
+  };
+
   const handleMessage = () => {
     const returnUrl = `${window.location.pathname}${window.location.search}`;
     if (isAuthenticated) {
@@ -738,6 +763,7 @@ export default function MarketplacePointPage({
                   onRangeChange={updateRange}
                   onCampaignTypeChange={handleCampaignType}
                   onRequest={handleRequest}
+                  onAddToSelection={handleAddToSelection}
                 />
                 <button
                   type="button"
