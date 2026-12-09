@@ -4,6 +4,7 @@ import {
   Search,
   Download,
   Upload,
+  Landmark,
   MapPin,
   Edit,
   Copy,
@@ -43,6 +44,7 @@ import { sanitizeMediaPointPayload } from "../lib/inventoryPayload";
 import { toast } from "sonner";
 import { MediaPointFormDialog } from "./inventory/MediaPointFormDialog";
 import { InventoryImportDialog } from "./inventory/InventoryImportDialog";
+import { GovernmentDossierDialog } from "./inventory/GovernmentDossierDialog";
 import { MediaPointOwnersDialog } from "./inventory/MediaPointOwnersDialog";
 import { MediaPointContractsDialog } from "./inventory/MediaPointContractsDialog";
 import { MediaUnitsDialog } from "./inventory/MediaUnitsDialog";
@@ -132,6 +134,7 @@ export function Inventory() {
     point: null,
   });
   const [importDialogOpen, setImportDialogOpen] = useState(false);
+  const [dossierOpen, setDossierOpen] = useState(false);
   // Computed values
   const { cities: citiesFromMeta } = useMediaPointsMeta();
   const cities = citiesFromMeta;
@@ -533,6 +536,15 @@ export function Inventory() {
               <Download className="w-4 h-4" />
               Exportar
             </Button>
+
+            <Button
+              variant="outline"
+              className="gap-2"
+              onClick={() => setDossierOpen(true)}
+            >
+              <Landmark className="w-4 h-4" />
+              Dossiê para governo
+            </Button>
           </div>
         </CardContent>
       </Card>
@@ -833,6 +845,8 @@ export function Inventory() {
           onEnqueueUploads={enqueueUnitUploads}
         />
       )}
+
+      <GovernmentDossierDialog open={dossierOpen} onOpenChange={setDossierOpen} />
 
       <InventoryImportDialog
         open={importDialogOpen}
