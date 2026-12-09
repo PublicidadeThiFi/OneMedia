@@ -256,6 +256,32 @@ async function main() {
     console.warn(`[prerender] pontos do marketplace não gerados: ${error?.message || error}`);
   }
 
+  // Onda 6: vitrine de cada exibidor (/exibidor/:id). O id vem do detalhe do ponto.
+  let partnersCount = 0;
+  try {
+    const seen = new Map();
+    for (const point of (await fetchMarketplacePoints()).slice(0, 300)) {
+      const detail = await fetchJson(`${API_URL}/public/marketplace/points/${encodeURIComponent(point.slug)}`);
+      const partner = detail?.partner;
+      if (partner && /^[0-9a-f-]{36}$/i.test(String(partner.id)) && !seen.has(partner.id)) seen.set(partner.id, partner);
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    for (const partner of seen.values()) {
+      const path = `/exibidor/${String(partner.id).toLowerCase()}`;
+      await writeRoute(template, {
+        path,
+        index: true,
+        title: `Pontos de mídia de ${clip(partner.name, 60)} | OneMedia`,
+        description: `Veja os outdoors, painéis de LED e pontos de mídia exterior de ${clip(partner.name, 60)}, com mapa, preço e disponibilidade. Peça vários pontos de uma vez.`,
+        image: absoluteMediaUrl(partner.logoUrl) || DEFAULT_IMAGE,
+      });
+      sitemap.push({ loc: publicUrl(path), lastmod: today });
+      partnersCount += 1;
+    }
+  } catch (error) {
+    console.warn(`[prerender] vitrines de exibidor não geradas: ${error?.message || error}`);
+  }
+
   let citiesCount = 0;
   try {
     const home = await fetchJson(`${API_URL}/public/marketplace/home`);
@@ -302,7 +328,7 @@ async function main() {
   await writeFile(join(DIST, 'robots.txt'), robots, 'utf8');
 
   console.log(
-    `[prerender] ${STATIC_ROUTES.length} rotas públicas, ${APP_PAGES.length + 1} rotas do painel, ${pointsCount} pontos do marketplace, ${citiesCount} cidades; sitemap com ${sitemap.length} URLs.`,
+    `[prerender] ${STATIC_ROUTES.length} rotas públicas, ${APP_PAGES.length + 1} rotas do painel, ${pointsCount} pontos do marketplace, ${citiesCount} cidades, ${partnersCount} exibidores; sitemap com ${sitemap.length} URLs.`,
   );
 }
 
