@@ -5641,3 +5641,76 @@
   width: 16px;
   height: 16px;
 }
+
+/* Onda 6: seleção de vários pontos (pedido único) */
+.marketplace-booking-card__add {
+  width: 100%;
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #c7d2fe;
+  background: #fff;
+  color: #4338ca;
+  font-size: 0.875rem;
+}
+.marketplace-booking-card__add svg { width: 16px; height: 16px; }
+.marketplace-selection-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #4338ca;
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 10px 25px rgba(67, 56, 202, 0.35);
+  cursor: pointer;
+}
+.marketplace-selection-bar svg { width: 18px; height: 18px; }
+.marketplace-selection {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+}
+.marketplace-selection h1 { font-size: 1.5rem; font-weight: 600; color: #111827; margin: 0 0 8px; }
+.marketplace-selection__intro { color: #4b5563; margin: 0 0 20px; }
+.marketplace-selection__ok,
+.marketplace-selection__error { display: inline-flex; align-items: center; gap: 6px; }
+.marketplace-selection__ok { color: #047857; margin-bottom: 16px; }
+.marketplace-selection__error { color: #b91c1c; font-size: 0.8125rem; }
+.marketplace-selection__ok svg,
+.marketplace-selection__error svg { width: 16px; height: 16px; }
+.marketplace-selection__group { border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; padding: 16px; margin-bottom: 16px; }
+.marketplace-selection__group h2 { font-size: 1rem; font-weight: 600; margin: 0 0 8px; color: #111827; }
+.marketplace-selection__group ul { list-style: none; margin: 0; padding: 0; }
+.marketplace-selection__group li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 10px 0;
+  border-top: 1px solid #f3f4f6;
+}
+.marketplace-selection__group li:first-child { border-top: 0; }
+.marketplace-selection__group li a { color: #111827; text-decoration: none; }
+.marketplace-selection__group li span { grid-column: 1; font-size: 0.875rem; color: #4b5563; }
+.marketplace-selection__group li button {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: center;
+  border: 0;
+  background: none;
+  color: #6b7280;
+  cursor: pointer;
+}
+.marketplace-selection__group li button svg { width: 18px; height: 18px; }
+.marketplace-selection__notes { display: flex; flex-direction: column; gap: 6px; font-size: 0.875rem; color: #374151; margin: 8px 0 16px; }
+.marketplace-selection__notes textarea { border: 1px solid #d1d5db; border-radius: 10px; padding: 10px; font: inherit; }
+.marketplace-selection__actions { display: flex; flex-wrap: wrap; gap: 12px; }

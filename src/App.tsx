@@ -18,6 +18,7 @@ const MarketplaceIndex = lazy(() => import('./pages/marketplace-index'));
 const MarketplaceSearch = lazy(() => import('./pages/marketplace-search'));
 const MarketplaceCity = lazy(() => import('./pages/marketplace-city'));
 const MarketplacePartner = lazy(() => import('./pages/marketplace-partner'));
+const MarketplaceSelection = lazy(() => import('./pages/marketplace-selection'));
 const MarketplacePoint = lazy(() => import('./pages/marketplace-point'));
 const MarketplaceLogin = lazy(() => import('./pages/marketplace-login'));
 const MarketplaceSignup = lazy(() => import('./pages/marketplace-signup'));
@@ -319,6 +320,8 @@ export default function App() {
         return wrap('marketplace', <Suspended><MarketplaceIndex /></Suspended>);
       case '/buscar':
         return wrap('marketplace', <Suspended><MarketplaceSearch /></Suspended>);
+      case '/marketplace/selecao':
+        return wrap('marketplace', <Suspended><MarketplaceSelection /></Suspended>);
       case '/marketplace/entrar':
         return wrap('marketplace', <Suspended><MarketplaceLogin /></Suspended>);
       case '/marketplace/cadastro':
