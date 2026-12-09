@@ -1,3 +1,4 @@
+import { marketplacePointPath } from '../../../lib/menuMarketplaceBridge';
 import { MapPinned, RotateCcw } from 'lucide-react';
 import { Button } from '../../ui/button';
 import { Card, CardContent } from '../../ui/card';
@@ -6,6 +7,8 @@ import { MenuCatalogCard } from './MenuCatalogCard';
 
 type MenuCatalogGridProps = {
   points: PublicMediaKitPoint[];
+  /** Onda 6: slug no marketplace por id do ponto (vazio no fluxo de agência). */
+  marketplaceSlugs?: Record<string, string> | null;
   loading: boolean;
   isAgency: boolean;
   markupPercent: number;
@@ -19,6 +22,7 @@ type MenuCatalogGridProps = {
 
 export function MenuCatalogGrid({
   points,
+  marketplaceSlugs = null,
   loading,
   isAgency,
   markupPercent,
@@ -97,6 +101,7 @@ export function MenuCatalogGrid({
           isSelected={selectedSet.has(point.id)}
           onToggleSelection={onToggleSelection}
           onOpenFacePicker={onOpenFacePicker}
+          marketplaceHref={isAgency ? null : marketplacePointPath(marketplaceSlugs?.[point.id])}
         />
       ))}
     </div>

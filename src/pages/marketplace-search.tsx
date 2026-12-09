@@ -15,6 +15,7 @@ import {
   parseMarketplaceSearchParams,
 } from '../lib/marketplaceFilters';
 import type { MarketplaceSearchResponse } from '../types/marketplace';
+import { exclusiveMenuPointsCount, readMenuAccess } from '../lib/menuMarketplaceBridge';
 import {
   buildMarketplaceSearchReturnUrl,
   consumeMarketplaceSearchReturnState,
@@ -261,6 +262,20 @@ export default function MarketplaceSearchPage({ presetSearch, heading, after }: 
                   </span>
                 </div>
               )}
+              {data?.partner && (() => {
+                const access = readMenuAccess(data.partner.id);
+                if (!access) return null;
+                const exclusive = exclusiveMenuPointsCount(access.totalPoints, data.partner.pointsCount ?? 0);
+                return (
+                  <div className="marketplace-partner-menu">
+                    <span>
+                      Você recebeu o catálogo completo deste exibidor
+                      {exclusive > 0 ? `, com mais ${exclusive} ${exclusive === 1 ? 'ponto' : 'pontos'} fora do marketplace` : ''} e as condições do seu link.
+                    </span>
+                    <a href={access.menuPath}>Abrir catálogo completo</a>
+                  </div>
+                );
+              })()}
               <h1>{heading ?? (data?.partner ? `Pontos de ${data.partner.name}` : null) ?? (loading && !data ? 'Buscando pontos de mídia…' : resultLabel(total))}</h1>
               <p>
                 {(heading || data?.partner) && data ? `${resultLabel(total)}. ` : ''}

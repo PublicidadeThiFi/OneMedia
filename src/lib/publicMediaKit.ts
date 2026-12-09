@@ -114,6 +114,14 @@ export type PublicMediaKitResponse = {
   heroImageUrl?: string | null;
   aboutText?: string | null;
   heroMetrics?: PublicMediaKitHeroMetric[];
+  /** Onda 6: pontos do cardápio que estão no marketplace (null no fluxo de agência). */
+  marketplace?: PublicMediaKitMarketplaceLink | null;
+};
+
+export type PublicMediaKitMarketplaceLink = {
+  partnerId: string | null;
+  publishedPointsCount: number;
+  points: Record<string, string>;
 };
 
 type CacheEntry = {
