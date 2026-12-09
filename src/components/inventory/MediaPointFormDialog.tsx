@@ -26,6 +26,7 @@ import L from 'leaflet';
 import { forwardGeocodeOSM, lookupCep, reverseGeocodeOSM, type ReverseGeocodeAddress } from '../../lib/geocode';
 import { FileDropZone } from '../ui/file-dropzone';
 import { readGpsFromFiles } from '../../lib/exifGps';
+import { AudienceCalculatorDialog } from './AudienceCalculatorDialog';
 
 type LatLng = { lat: number; lng: number };
 type ExistingAssetPreview = { id?: string; src: string };
@@ -242,6 +243,7 @@ export function MediaPointFormDialog({ open, onOpenChange, mediaPoint, initialDa
 
   const { categories: transactionCategories, createCategory: createTransactionCategory } = useTransactionCategories();
   const pointFinancialMediaPointId = (mediaPoint?.id ?? (initialData as any)?.id) || undefined;
+  const [audienceOpen, setAudienceOpen] = useState(false);
   const [pointTransactions, setPointTransactions] = useState<CashTransaction[]>([]);
   const [pointFinancialEnabled, setPointFinancialEnabled] = useState(false);
   const [pointFinancialForm, setPointFinancialForm] = useState(buildEmptyPointFinancialForm());
@@ -1675,6 +1677,17 @@ export function MediaPointFormDialog({ open, onOpenChange, mediaPoint, initialDa
                   {!formData.dailyImpressions && (
                     <p className="text-xs text-amber-600">⚠️ Recomendado preencher</p>
                   )}
+                  {pointFinancialMediaPointId ? (
+                    <button
+                      type="button"
+                      className="text-xs text-indigo-600 hover:underline"
+                      onClick={() => setAudienceOpen(true)}
+                    >
+                      Calcular audiência
+                    </button>
+                  ) : (
+                    <p className="text-xs text-gray-500">Salve o ponto para calcular a audiência.</p>
+                  )}
                 </div>
                 <div className="space-y-2 col-span-2">
                   <Label>Ambiente</Label>
@@ -2129,6 +2142,16 @@ export function MediaPointFormDialog({ open, onOpenChange, mediaPoint, initialDa
           </div>
         </DialogContent>
       </Dialog>
+      {pointFinancialMediaPointId && (
+        <AudienceCalculatorDialog
+          open={audienceOpen}
+          onOpenChange={setAudienceOpen}
+          mediaPointId={pointFinancialMediaPointId}
+          city={String(formData.addressCity || '')}
+          state={String(formData.addressState || '')}
+          onSaved={(value) => updateField('dailyImpressions', value)}
+        />
+      )}
 </DialogContent>
     </Dialog>
   );
