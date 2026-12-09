@@ -159,3 +159,9 @@
 @media (min-width: 640px) {
   .sm\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+/* Onda 6: sinal por Pix */
+.hover\:bg-gray-800:hover { background-color: rgb(31 41 55); }
+@media (min-width: 640px) {
+  .sm\:col-span-2 { grid-column: span 2 / span 2; }
+  .sm\:items-start { align-items: flex-start; }
+}

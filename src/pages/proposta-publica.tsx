@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { publicApiClient } from '../lib/apiClient';
+import { PublicDepositSection } from '../components/proposals/PublicDepositSection';
 import {
   SIGNATURE_TERMS_SHORT,
   formatDocument,
@@ -676,6 +677,14 @@ export default function PropostaPublica() {
             </div>
           </div>
         )}
+
+        {/* Sinal por Pix (só quando o exibidor ligou) */}
+        <PublicDepositSection
+          publicHash={publicHash}
+          proposalStatus={proposal.status}
+          defaultName={signerName || proposal.signature?.signerName || ''}
+          defaultDocument={signerDocument}
+        />
 
         {/* Decisão (aprovar/rejeitar) */}
         {canDecide && proposal.status !== 'APROVADA' && proposal.status !== 'REPROVADA' && (

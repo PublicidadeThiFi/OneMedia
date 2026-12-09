@@ -21,6 +21,7 @@ import apiClient from "../../lib/apiClient";
 import { Proposal } from "../../types";
 import { ProposalStatusBadge } from "./ProposalStatusBadge";
 import { formatSignedAt, type ProposalSignature } from "../../lib/proposalSignature";
+import { brl as depositBrl, depositStatusLabel, type DepositStatus } from "../../lib/proposalDepositView";
 import type { Page } from "../../types/app-page";
 
 type PublicTokenResponse = { token: string; publicHash: string };
@@ -165,6 +166,23 @@ export function ProposalDetailsDrawer({
       .get<{ signature: ProposalSignature | null }>(`/proposals/${proposal.id}/signature`)
       .then((res) => {
         if (alive) setSignature(res.data?.signature ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [proposal?.id, open, p.status]);
+
+  // Onda 6: sinal por Pix pago pelo cliente (falha = não mostra).
+  const [deposits, setDeposits] = useState<Array<{ id: string; status: DepositStatus; amount: number; percent: number; paidAt: string | null; createdAt: string }>>([]);
+  useEffect(() => {
+    setDeposits([]);
+    if (!proposal?.id || !open || p.status !== "APROVADA") return;
+    let alive = true;
+    apiClient
+      .get(`/proposals/${proposal.id}/deposits`)
+      .then((res) => {
+        if (alive && Array.isArray(res.data)) setDeposits(res.data);
       })
       .catch(() => undefined);
     return () => {
@@ -1005,6 +1023,17 @@ export function ProposalDetailsDrawer({
                 </div>
               </div>
 
+              {deposits.length > 0 && (
+                <div className="pt-4 border-t">
+                  <h3 className="text-gray-900 mb-2">Sinal por Pix</h3>
+                  {deposits.slice(0, 3).map((d) => (
+                    <p key={d.id} className="text-sm text-gray-700">
+                      {depositBrl(d.amount)} ({d.percent}%) · {depositStatusLabel(d.status)}
+                      {d.paidAt ? ` em ${new Date(d.paidAt).toLocaleDateString("pt-BR")}` : ""}
+                    </p>
+                  ))}
+                </div>
+              )}
               {signature && (
                 <div className="pt-4 border-t">
                   <h3 className="text-gray-900 mb-2">Assinatura eletrônica</h3>
