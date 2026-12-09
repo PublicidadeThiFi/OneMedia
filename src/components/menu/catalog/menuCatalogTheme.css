@@ -3389,3 +3389,24 @@
   color: #1d4ed8;
   text-decoration: underline;
 }
+
+.menu-cart-marketplace-merge {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #eef6ff;
+  border: 1px solid rgba(37, 99, 235, 0.18);
+}
+
+.menu-cart-marketplace-merge p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #334155;
+}
+
+.menu-cart-marketplace-merge .menu-marketplace-strip-button {
+  justify-content: center;
+}

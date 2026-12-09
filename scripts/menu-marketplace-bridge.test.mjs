@@ -47,3 +47,21 @@ test('caminhos do marketplace e contagem exclusiva', () => {
   assert.equal(m.exclusiveMenuPointsCount(10, 3), 7);
   assert.equal(m.exclusiveMenuPointsCount(2, 5), 0);
 });
+
+test('origem do carrinho do cardápio: guarda link, ignora agência', () => {
+  const o = m.menuCartOriginFromSearch(`?token=abc&flow=promocoes&ownerCompanyId=${P2}&uf=DF`);
+  assert.equal(o.flow, 'promotions');
+  assert.equal(m.menuCartOriginFromSearch('?token=abc&flow=agencia'), null);
+  assert.equal(m.buildMenuAccessPath({ token: 'abc', flow: 'agência' }), null);
+  assert.deepEqual(m.menuCartOriginFromSearch('?token=abc&uf=DF'), { token: 'abc', flow: 'default', ownerCompanyId: null, menuPath: '/menu?token=abc' });
+  assert.deepEqual(m.menuCartOriginFromSearch('?token=abc&flow=promotions'), { token: 'abc', flow: 'promotions', ownerCompanyId: null, menuPath: '/menu?token=abc&flow=promotions' });
+  assert.equal(m.menuCartOriginFromSearch('?token=abc&flow=agency'), null);
+  assert.equal(m.menuCartOriginFromSearch('?uf=DF'), null);
+  const s = mem();
+  m.saveMenuCartOrigin(m.menuCartOriginFromSearch(`?token=abc&ownerCompanyId=${P2}`), s);
+  assert.equal(m.readMenuCartOrigin(s).ownerCompanyId, P2);
+  m.saveMenuCartOrigin(null, s);
+  assert.equal(m.readMenuCartOrigin(s), null);
+  s.setItem(m.MENU_CART_ORIGIN_KEY, '{"token":"x","flow":"agency"}');
+  assert.equal(m.readMenuCartOrigin(s), null);
+});
