@@ -224,6 +224,7 @@ export function Clients() {
         client={detailsDrawerClient}
         activeTab={detailsTab}
         onActiveTabChange={setDetailsTab}
+        onClientChanged={() => refetch()}
       />
     </div>
   );

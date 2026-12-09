@@ -32,6 +32,7 @@ const Dashboard = lazy(() => import('./pages/dashboard'));
 const Contato = lazy(() => import('./pages/contato'));
 const Termos = lazy(() => import('./pages/termos'));
 const Privacidade = lazy(() => import('./pages/privacidade'));
+const StatusPage = lazy(() => import('./pages/status'));
 const Planos = lazy(() => import('./pages/planos'));
 const PropostaPublica = lazy(() => import('./pages/proposta-publica'));
 const MidiaKitPublico = lazy(() => import('./pages/midia-kit-publico'));
@@ -355,6 +356,8 @@ export default function App() {
         return wrap('marketing', <Suspended><Termos /></Suspended>);
       case '/privacidade':
         return wrap('marketing', <Suspended><Privacidade /></Suspended>);
+      case '/status':
+        return wrap('none', <Suspended><StatusPage /></Suspended>);
       default:
         return wrap('none', <RedirectTo path="/" />);
     }

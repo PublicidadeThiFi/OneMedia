@@ -147,3 +147,8 @@
 .bg-amber-100 { background-color: oklch(0.962 0.059 95.617); }
 .text-amber-800 { color: oklch(0.473 0.137 46.201); }
 .bg-gray-900 { background-color: oklch(0.21 0.034 264.665); }
+
+/* Onda 4: LGPD e página de status */
+.text-amber-500 { color: #f59e0b; }
+.hover\:bg-red-700:hover { background-color: #b91c1c; }
+.hover\:text-gray-900:hover { color: #111827; }
