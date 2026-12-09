@@ -66,6 +66,7 @@ const STATIC_ROUTES = [
   { path: '/marketplace/verificar-email', index: false, title: 'Verificar e-mail | OneMedia Marketplace' },
   { path: '/marketplace/esqueci-senha', index: false, title: 'Esqueci a senha | OneMedia Marketplace' },
   { path: '/marketplace/redefinir-senha', index: false, title: 'Redefinir senha | OneMedia Marketplace' },
+  { path: '/status', index: false, title: 'Status do sistema | OneMedia', description: 'Veja se o painel, o banco de dados e as automações da OneMedia estão funcionando agora.' },
   { path: '/home', index: false },
   { path: '/signup', index: false, title: 'Criar conta | OneMedia' },
   { path: '/landing-mobile', index: false },

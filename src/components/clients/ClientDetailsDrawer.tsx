@@ -13,6 +13,9 @@ import { useClientOwners } from "../../hooks/useClientOwners";
 import { useProposals } from "../../hooks/useProposals";
 import { ProposalStatusBadge } from "../proposals/ProposalStatusBadge";
 import { ClientDocumentsSection } from "./ClientDocumentsSection";
+import { ClientPrivacySection } from "./ClientPrivacySection";
+import { useAuth } from "../../contexts/AuthContext";
+import { UserRoleType } from "../../types";
 import {
   MapPin,
   Mail,
@@ -31,6 +34,7 @@ interface ClientDetailsDrawerProps {
   onActiveTabChange?: (
     tab: "resumo" | "documentos" | "propostas" | "atividades",
   ) => void;
+  onClientChanged?: () => void;
 }
 
 export function ClientDetailsDrawer(props: ClientDetailsDrawerProps) {
@@ -44,7 +48,12 @@ function ClientDetailsDrawerInner({
   client,
   activeTab = "resumo",
   onActiveTabChange,
+  onClientChanged,
 }: Omit<ClientDetailsDrawerProps, "client"> & { client: Client }) {
+  const { user: authUser } = useAuth();
+  const isAdmin = Boolean(
+    authUser?.isSuperAdmin || (authUser?.roles || []).includes(UserRoleType.ADMINISTRATIVO),
+  );
   const { ownersById } = useClientOwners();
   const owner = client.ownerUserId ? ownersById.get(client.ownerUserId) : null;
 
@@ -292,6 +301,16 @@ function ClientDetailsDrawerInner({
                     </p>
                   </div>
                 </div>
+                {isAdmin && (
+                  <ClientPrivacySection
+                    clientId={client.id}
+                    clientName={client.companyName || client.contactName || "cliente"}
+                    onAnonymized={() => {
+                      onClientChanged?.();
+                      onOpenChange(false);
+                    }}
+                  />
+                )}
               </TabsContent>
 
               {/* Aba Documentos */}
