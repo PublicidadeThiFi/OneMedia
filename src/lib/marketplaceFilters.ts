@@ -30,6 +30,7 @@ const SEARCH_KEYS = [
   "availability",
   "sort",
   "page",
+  "partner",
 ] as const;
 
 function clean(value: string | null) {
@@ -48,6 +49,13 @@ function positiveInteger(value: string | null) {
   const parsed = positiveNumber(value);
   if (parsed == null) return undefined;
   return Math.max(1, Math.floor(parsed));
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function partnerId(value: string | null) {
+  const normalized = clean(value);
+  return normalized && UUID_RE.test(normalized) ? normalized.toLowerCase() : undefined;
 }
 
 export function parseMarketplaceSearchParams(
@@ -82,6 +90,7 @@ export function parseMarketplaceSearchParams(
     sort: sort && ALLOWED_SORTS.has(sort) ? sort : undefined,
     page: positiveInteger(query.get("page")),
     pageSize: 6,
+    partner: partnerId(query.get("partner")),
   };
 }
 

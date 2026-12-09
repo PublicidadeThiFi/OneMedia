@@ -5591,3 +5591,53 @@
   width: 14px;
   height: 14px;
 }
+
+/* Onda 6: vitrine do exibidor */
+.marketplace-partner-hero {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.marketplace-partner-hero img {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+}
+.marketplace-partner-hero span {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8125rem;
+  color: #4b5563;
+}
+.marketplace-partner-hero button {
+  border: 0;
+  background: none;
+  color: #4338ca;
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: 0.8125rem;
+  padding: 0;
+}
+.marketplace-partner-card__showcase {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid #c7d2fe;
+  border-radius: 10px;
+  color: #4338ca;
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+.marketplace-partner-card__showcase svg {
+  width: 16px;
+  height: 16px;
+}

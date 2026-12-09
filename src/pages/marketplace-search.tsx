@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { resolveUploadsUrl } from '../lib/format';
 import { AlertCircle, List, Map as MapIcon, RefreshCw, SearchX } from 'lucide-react';
 import { MarketplaceMap } from '../components/marketplace/MarketplaceMap';
 import { MarketplacePagination } from '../components/marketplace/MarketplacePagination';
@@ -247,9 +248,22 @@ export default function MarketplaceSearchPage({ presetSearch, heading, after }: 
           </p>
           <div className="marketplace-results-heading" ref={headingRef}>
             <div>
-              <h1>{heading ?? (loading && !data ? 'Buscando pontos de mídia…' : resultLabel(total))}</h1>
+              {data?.partner && (
+                <div className="marketplace-partner-hero">
+                  {data.partner.logoUrl && (
+                    <img src={resolveUploadsUrl(data.partner.logoUrl) || data.partner.logoUrl} alt={`Logo de ${data.partner.name}`} />
+                  )}
+                  <span>
+                    {data.partner.verified ? 'Exibidor verificado' : 'Exibidor cadastrado'}
+                    {!presetSearch && (
+                      <button type="button" onClick={() => updateSearch({ partner: null })}>Ver todos os exibidores</button>
+                    )}
+                  </span>
+                </div>
+              )}
+              <h1>{heading ?? (data?.partner ? `Pontos de ${data.partner.name}` : null) ?? (loading && !data ? 'Buscando pontos de mídia…' : resultLabel(total))}</h1>
               <p>
-                {heading && data ? `${resultLabel(total)}. ` : ''}
+                {(heading || data?.partner) && data ? `${resultLabel(total)}. ` : ''}
                 Compare formatos, localização, período e o menor valor bisemanal de cada ponto.
               </p>
             </div>
