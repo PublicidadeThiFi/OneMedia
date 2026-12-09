@@ -5,6 +5,7 @@ import { MarketplaceSearchBar } from '../components/marketplace/MarketplaceSearc
 import { MarketplaceSection } from '../components/marketplace/MarketplaceSection';
 import { MarketplaceHomeSkeleton } from '../components/marketplace/MarketplaceHomeSkeleton';
 import { useNavigation } from '../contexts/NavigationContext';
+import { MarketplaceCityLinks } from '../components/marketplace/MarketplaceCityLinks';
 import { fetchMarketplaceHome } from '../lib/marketplaceApi';
 import type { MarketplaceHomeResponse } from '../types/marketplace';
 
@@ -73,6 +74,8 @@ export default function MarketplaceIndexPage() {
           )}
 
           {sections.map((section) => <MarketplaceSection key={section.key} section={section} />)}
+
+          <MarketplaceCityLinks list={data?.filters?.citiesByState} />
 
           {data && error && (
             <div className="marketplace-home-inline-error" role="status">
