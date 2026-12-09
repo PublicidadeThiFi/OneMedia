@@ -5,7 +5,13 @@ import apiClient from '../../lib/apiClient';
 import { Button } from '../ui/button';
 
 type ShareView = {
-  active: { url: string | null; createdAt: string; accessCount: number; lastAccessAt: string | null } | null;
+  active: {
+    url: string | null;
+    createdAt: string;
+    accessCount: number;
+    lastAccessAt: string | null;
+    showFinancial?: boolean;
+  } | null;
 };
 
 const dateTime = (v: string | null) =>
@@ -59,6 +65,16 @@ export function CampaignShareCard({ campaignId }: { campaignId: string }) {
 
   const active = view?.active ?? null;
 
+  const toggleFinancial = async (value: boolean) => {
+    try {
+      const res = await apiClient.put<ShareView>(`/campaigns/${campaignId}/portal/settings`, { showFinancial: value });
+      setView(res.data);
+      toast.success(value ? 'O link agora mostra as cobranças da campanha.' : 'O link deixou de mostrar as cobranças.');
+    } catch {
+      toast.error('Não foi possível mudar agora.');
+    }
+  };
+
   return (
     <div className="rounded-lg border border-gray-200 p-4 space-y-3">
       <div className="flex items-center gap-2 font-medium text-gray-900">
@@ -66,7 +82,8 @@ export function CampaignShareCard({ campaignId }: { campaignId: string }) {
         Link de acompanhamento
       </div>
       <p className="text-sm text-gray-600">
-        Uma página sem login para a agência ou o anunciante ver os pontos, o mapa e as fotos de instalação desta campanha. Não mostra valores.
+        Uma página sem login para a agência ou o anunciante ver os pontos, o mapa, as fotos, a proposta assinada, enviar a arte e
+        pedir renovação. Valores só aparecem se você ligar abaixo.
       </p>
       {!active ? (
         <Button size="sm" onClick={() => void run('create')} disabled={busy !== null || view === null}>
@@ -98,6 +115,15 @@ export function CampaignShareCard({ campaignId }: { campaignId: string }) {
               Cancelar link
             </Button>
           </div>
+          <label className="flex items-start gap-2 text-sm text-gray-700">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={active.showFinancial === true}
+              onChange={(e) => void toggleFinancial(e.target.checked)}
+            />
+            <span>Mostrar as cobranças da campanha no link (valores, vencimentos e o que já foi pago)</span>
+          </label>
           <div className="text-xs text-gray-500">
             Aberto {active.accessCount} {active.accessCount === 1 ? 'vez' : 'vezes'}
             {active.lastAccessAt ? ` · último acesso ${dateTime(active.lastAccessAt)}` : ''}

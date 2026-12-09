@@ -4,6 +4,7 @@ import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { publicApiClient } from '../lib/apiClient';
+import { PublicPortalSections } from '../components/campaign-portal/PublicPortalSections';
 import { resolveUploadsUrl } from '../lib/format';
 import { describeDistance, describeProofSource } from '../lib/campaignProofs';
 
@@ -98,6 +99,7 @@ export default function AcompanharCampanha() {
   const [error, setError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [showsValues, setShowsValues] = useState(false);
 
   const downloadChecking = async () => {
     if (!token) return;
@@ -302,8 +304,12 @@ export default function AcompanharCampanha() {
           })}
         </section>
 
+        {token ? <PublicPortalSections token={token} onFinancial={setShowsValues} /> : null}
+
         <footer className="text-xs text-gray-500 text-center space-y-1 pb-6">
-          <div>Atualizado em {when(data.generatedAt)}. Esta página não mostra valores.</div>
+          <div>
+            Atualizado em {when(data.generatedAt)}.{showsValues ? '' : ' Esta página não mostra valores.'}
+          </div>
           {[exhibitor.email, exhibitor.phone, exhibitor.site].filter(Boolean).length ? (
             <div>Contato: {[exhibitor.email, exhibitor.phone, exhibitor.site].filter(Boolean).join(' · ')}</div>
           ) : null}

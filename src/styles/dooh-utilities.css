@@ -144,3 +144,6 @@
 @media (min-width: 40rem) {
   .sm\:w-auto { width: auto; }
 }
+.bg-amber-100 { background-color: oklch(0.962 0.059 95.617); }
+.text-amber-800 { color: oklch(0.473 0.137 46.201); }
+.bg-gray-900 { background-color: oklch(0.21 0.034 264.665); }
