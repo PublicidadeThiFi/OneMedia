@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AlertCircle, List, Map as MapIcon, RefreshCw, SearchX } from 'lucide-react';
 import { MarketplaceMap } from '../components/marketplace/MarketplaceMap';
 import { MarketplacePagination } from '../components/marketplace/MarketplacePagination';
@@ -40,9 +40,16 @@ function MarketplaceSearchSkeleton() {
   );
 }
 
-export default function MarketplaceSearchPage() {
+type MarketplaceSearchPageProps = {
+  /** Página de cidade: busca já filtrada e título próprio (Onda 6). */
+  presetSearch?: string;
+  heading?: string;
+  after?: ReactNode;
+};
+
+export default function MarketplaceSearchPage({ presetSearch, heading, after }: MarketplaceSearchPageProps = {}) {
   const navigate = useNavigation();
-  const currentSearch = window.location.search;
+  const currentSearch = presetSearch ?? window.location.search;
   const params = useMemo(() => parseMarketplaceSearchParams(currentSearch), [currentSearch]);
   const requestKey = useMemo(() => JSON.stringify(params), [params]);
   const [data, setData] = useState<MarketplaceSearchResponse | null>(null);
@@ -102,11 +109,11 @@ export default function MarketplaceSearchPage() {
   const updateSearch = useCallback((patch: Record<string, string | number | null | undefined>, resetPage = true) => {
     setActiveSlug(null);
     navigate(buildMarketplacePatchedSearchPath(
-      window.location.search,
+      presetSearch ?? window.location.search,
       { ...patch, active: null },
       resetPage,
     ));
-  }, [navigate]);
+  }, [navigate, presetSearch]);
 
   useEffect(() => {
     if (loading || !data || restoredRef.current) return;
@@ -210,7 +217,7 @@ export default function MarketplaceSearchPage() {
   const hasResults = total > 0;
 
   return (
-    <MarketplaceShell pageTitle="Buscar pontos de mídia">
+    <MarketplaceShell pageTitle={heading ?? "Buscar pontos de mídia"}>
       <section className="marketplace-search-page__top">
         <div className="marketplace-container">
           <MarketplaceResultsToolbar
@@ -240,8 +247,11 @@ export default function MarketplaceSearchPage() {
           </p>
           <div className="marketplace-results-heading" ref={headingRef}>
             <div>
-              <h1>{loading && !data ? 'Buscando pontos de mídia…' : resultLabel(total)}</h1>
-              <p>Compare formatos, localização, período e o menor valor bisemanal de cada ponto.</p>
+              <h1>{heading ?? (loading && !data ? 'Buscando pontos de mídia…' : resultLabel(total))}</h1>
+              <p>
+                {heading && data ? `${resultLabel(total)}. ` : ''}
+                Compare formatos, localização, período e o menor valor bisemanal de cada ponto.
+              </p>
             </div>
             <div className="marketplace-results-heading__mobile-toggle" role="group" aria-label="Visualização dos resultados">
               <button type="button" aria-pressed={mobileView === 'list'} className={mobileView === 'list' ? 'is-active' : ''} onClick={() => changeMobileView('list')}>
@@ -326,6 +336,7 @@ export default function MarketplaceSearchPage() {
           ) : null}
         </div>
       </section>
+      {after}
     </MarketplaceShell>
   );
 }

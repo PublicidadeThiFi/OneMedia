@@ -186,6 +186,16 @@ function describePoint(point) {
   return parts.join(' ');
 }
 
+// Igual a src/lib/marketplaceCities.ts (citySlug).
+function citySlug(city) {
+  return String(city || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 async function fetchJson(url) {
   const res = await fetch(url, { headers: { accept: 'application/json', 'user-agent': 'onemedia-prerender/1' } });
   if (!res.ok) throw new Error(`HTTP ${res.status} em ${url}`);
@@ -246,6 +256,32 @@ async function main() {
     console.warn(`[prerender] pontos do marketplace não gerados: ${error?.message || error}`);
   }
 
+  let citiesCount = 0;
+  try {
+    const home = await fetchJson(`${API_URL}/public/marketplace/home`);
+    const list = Array.isArray(home?.filters?.citiesByState) ? home.filters.citiesByState : [];
+    for (const entry of list) {
+      const state = String(entry?.state || '').toUpperCase();
+      if (!/^[A-Z]{2}$/.test(state)) continue;
+      for (const city of Array.isArray(entry.cities) ? entry.cities : []) {
+        const slug = citySlug(city);
+        if (!slug || slug.length > 80) continue;
+        const path = `/cidades/${state.toLowerCase()}/${slug}`;
+        await writeRoute(template, {
+          path,
+          index: true,
+          title: `Outdoor e mídia exterior em ${clip(city, 60)} - ${state} | OneMedia`,
+          description: `Veja outdoors, painéis de LED e outros pontos de mídia exterior em ${clip(city, 60)} - ${state}, com fotos, mapa, preço e disponibilidade. Peça sua proposta direto ao exibidor.`,
+          image: DEFAULT_IMAGE,
+        });
+        sitemap.push({ loc: publicUrl(path), lastmod: today });
+        citiesCount += 1;
+      }
+    }
+  } catch (error) {
+    console.warn(`[prerender] páginas de cidade não geradas: ${error?.message || error}`);
+  }
+
   const sitemapXml = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
@@ -266,7 +302,7 @@ async function main() {
   await writeFile(join(DIST, 'robots.txt'), robots, 'utf8');
 
   console.log(
-    `[prerender] ${STATIC_ROUTES.length} rotas públicas, ${APP_PAGES.length + 1} rotas do painel, ${pointsCount} pontos do marketplace; sitemap com ${sitemap.length} URLs.`,
+    `[prerender] ${STATIC_ROUTES.length} rotas públicas, ${APP_PAGES.length + 1} rotas do painel, ${pointsCount} pontos do marketplace, ${citiesCount} cidades; sitemap com ${sitemap.length} URLs.`,
   );
 }
 

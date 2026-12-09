@@ -16,6 +16,7 @@ import { reportError } from './lib/sentry';
 const InstitutionalHome = lazy(() => import('./pages/index'));
 const MarketplaceIndex = lazy(() => import('./pages/marketplace-index'));
 const MarketplaceSearch = lazy(() => import('./pages/marketplace-search'));
+const MarketplaceCity = lazy(() => import('./pages/marketplace-city'));
 const MarketplacePoint = lazy(() => import('./pages/marketplace-point'));
 const MarketplaceLogin = lazy(() => import('./pages/marketplace-login'));
 const MarketplaceSignup = lazy(() => import('./pages/marketplace-signup'));
@@ -271,6 +272,9 @@ export default function App() {
     if (cleanPath === '/menu/dono/revisao') return wrap('none', <Suspended><MenuDonoRevisao /></Suspended>);
     if (cleanPath === '/menu/dono/aprovada') return wrap('none', <Suspended><MenuDonoAprovada /></Suspended>);
 
+    if (/^\/cidades\/[a-z]{2}\/[a-z0-9-]+$/i.test(cleanPath)) {
+      return wrap('marketplace', <Suspended><MarketplaceCity key={cleanPath} /></Suspended>);
+    }
     const marketplacePointMatch = cleanPath.match(/^\/pontos\/([^/]+)$/);
     if (marketplacePointMatch) {
       return wrap('marketplace', (
