@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
@@ -32,6 +32,8 @@ import {
   getCatalogOffer,
 } from '../../lib/publicPricingCatalog';
 import { openCheckoutTab, startBillingCheckout } from '../../lib/billingCheckout';
+import { fetchPlanChangeOverview, type PlanChangeOverview } from '../../lib/planChange';
+import { PlanChangeCard } from './PlanChangeCard';
 import type {
   PricingCatalogBillingPeriod,
   PublicPricingCatalogPlan,
@@ -157,15 +159,38 @@ export function SubscriptionSettings({
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
   const [awaitingPayment, setAwaitingPayment] = useState(false);
 
+  const [planChange, setPlanChange] = useState<PlanChangeOverview | null>(null);
+  const loadPlanChange = useCallback(async () => {
+    try {
+      setPlanChange(await fetchPlanChangeOverview());
+    } catch {
+      setPlanChange(null);
+    }
+  }, []);
+  useEffect(() => {
+    void loadPlanChange();
+  }, [loadPlanChange]);
+  const handlePlanChanged = useCallback(async () => {
+    setAwaitingPayment(true);
+    await Promise.all([loadPlanChange(), refreshCompanyData(), refreshEntitlements(), refreshBillingSummary()]).catch(
+      () => undefined,
+    );
+  }, [loadPlanChange, refreshCompanyData, refreshEntitlements, refreshBillingSummary]);
+
   // Pagamento aberto em outra aba: ao voltar para o painel, recarrega o plano.
   useEffect(() => {
     if (!awaitingPayment || typeof window === 'undefined') return undefined;
     const onFocus = () => {
-      void Promise.all([refreshCompanyData(), refreshEntitlements(), refreshBillingSummary()]).catch(() => undefined);
+      void Promise.all([
+        refreshCompanyData(),
+        refreshEntitlements(),
+        refreshBillingSummary(),
+        loadPlanChange(),
+      ]).catch(() => undefined);
     };
     window.addEventListener('focus', onFocus);
     return () => window.removeEventListener('focus', onFocus);
-  }, [awaitingPayment, refreshCompanyData, refreshEntitlements, refreshBillingSummary]);
+  }, [awaitingPayment, refreshCompanyData, refreshEntitlements, refreshBillingSummary, loadPlanChange]);
   const [isSavingBilling, setIsSavingBilling] = useState(false);
   const [isRefreshingBillingStatus, setIsRefreshingBillingStatus] = useState(false);
   const [billingForm, setBillingForm] = useState<PlatformBillingProfile>({
@@ -378,6 +403,9 @@ export function SubscriptionSettings({
             </div>
           </div>
 
+          {planChange?.canChange && planChange.current ? (
+            <PlanChangeCard overview={planChange} onChanged={handlePlanChanged} />
+          ) : (
           <Card className="border-blue-100 bg-blue-50/40">
             <CardContent className="p-4 space-y-4">
               <div>
@@ -511,6 +539,7 @@ export function SubscriptionSettings({
               )}
             </CardContent>
           </Card>
+          )}
 
           <Card className="border-gray-200">
             <CardContent className="p-4 space-y-3">
