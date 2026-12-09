@@ -27,6 +27,7 @@ import {
 } from '../lib/menuFlow';
 import { buildPromoPrice, formatPromotionBadge, getEffectivePromotion } from '../lib/menuPromotions';
 import { formatBRL } from '../lib/format';
+import { readSelection } from '../lib/marketplaceSelection';
 import '../components/menu/catalog/menuCatalogTheme.css';
 
 function formatCurrencyBRL(value?: number | null): string {
@@ -50,6 +51,14 @@ export default function MenuCarrinho() {
   const { data } = usePublicMediaKit({ token, ownerCompanyId, flow });
 
   const isAgency = isAgencyFlow(flow);
+  // Onda 6: pontos já escolhidos no marketplace (pedido único).
+  const [marketplaceSelectionCount] = useState(() => {
+    try {
+      return readSelection().length;
+    } catch {
+      return 0;
+    }
+  });
   const markupPct = isAgency ? getAgencyMarkupPercent(data?.company) : 0;
   const isPromotions = flow === 'promotions';
 
@@ -490,8 +499,19 @@ export default function MenuCarrinho() {
                     </ul>
                   </div>
 
+                  {!isAgency && marketplaceSelectionCount > 0 ? (
+                    <div className="menu-cart-marketplace-merge">
+                      <p>
+                        Você também tem {marketplaceSelectionCount} {marketplaceSelectionCount === 1 ? 'ponto' : 'pontos'} na seleção do
+                        Marketplace OneMedia. Envie tudo junto num pedido só.
+                      </p>
+                      <a className="menu-marketplace-strip-button" href="/marketplace/selecao">
+                        Enviar junto com o marketplace
+                      </a>
+                    </div>
+                  ) : null}
                   <Button className="menu-cart-primary-button menu-cart-primary-button-full" onClick={() => navigate(checkoutUrl)}>
-                    Ir para o checkout
+                    {!isAgency && marketplaceSelectionCount > 0 ? 'Enviar só o cardápio' : 'Ir para o checkout'}
                   </Button>
                   <Button variant="outline" className="menu-cart-secondary-button menu-cart-secondary-button-full" onClick={() => navigate(backUrl)}>
                     Adicionar mais itens

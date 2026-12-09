@@ -1,5 +1,6 @@
 import { MediaPoint, MediaType, MediaUnit, PromotionPayload, ProductionCosts, UnitType } from '../types';
 import { getEffectivePromotion } from './menuPromotions';
+import { trackMenuCartOrigin } from './menuMarketplaceBridge';
 
 export const CART_STORAGE_KEY = 'menu_cart';
 export const MENU_CART_UPDATED_EVENT = 'menu-cart-updated';
@@ -194,6 +195,13 @@ export function writeCart(cart: MenuCart) {
   };
 
   localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(safe));
+
+  // Onda 6: lembra de qual link do cardápio vieram os itens (pedido único no marketplace).
+  try {
+    trackMenuCartOrigin(safe.items.length, typeof window !== 'undefined' ? window.location : null);
+  } catch {
+    // noop
+  }
 
   try {
     if (typeof window !== 'undefined') {

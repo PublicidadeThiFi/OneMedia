@@ -8,6 +8,8 @@
  * nunca são guardados nem ligados ao marketplace, para não expor o preço sem a margem.
  */
 
+import { normalizeMenuFlow } from './menuFlow.ts';
+
 export const MENU_ACCESS_STORAGE_KEY = 'onemedia:marketplace:menu-access:v1';
 export const MENU_ACCESS_LIMIT = 20;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -34,7 +36,7 @@ function defaultStorage(): StorageLike | null {
 export function buildMenuAccessPath(params: { token?: string | null; flow?: string | null; ownerCompanyId?: string | null }): string | null {
   const token = String(params.token ?? '').trim();
   if (!token) return null;
-  const flow = String(params.flow ?? '').trim().toLowerCase();
+  const flow = normalizeMenuFlow(params.flow);
   if (flow === 'agency') return null;
   const sp = new URLSearchParams();
   sp.set('token', token);
@@ -120,4 +122,76 @@ export function marketplacePartnerPath(partnerId: string | null | undefined): st
 /** Quantos pontos do cardápio não estão no marketplace (só aparecem pelo link). */
 export function exclusiveMenuPointsCount(totalPoints: number, publishedPointsCount: number): number {
   return Math.max(0, Math.floor(totalPoints) - Math.floor(publishedPointsCount));
+}
+
+/* ---------- Pedido único: de qual cardápio vieram os itens do carrinho ---------- */
+
+export const MENU_CART_ORIGIN_KEY = 'onemedia:menu-cart-origin:v1';
+
+export type MenuCartOrigin = {
+  token: string;
+  flow: 'default' | 'promotions';
+  ownerCompanyId: string | null;
+  menuPath: string;
+};
+
+/** Lê token/flow/dono de uma query do cardápio. Agência devolve null (fica fora do pedido único). */
+export function menuCartOriginFromSearch(search: string): MenuCartOrigin | null {
+  let sp: URLSearchParams;
+  try {
+    sp = new URLSearchParams(search || '');
+  } catch {
+    return null;
+  }
+  const token = String(sp.get('token') ?? '').trim();
+  const rawFlow = normalizeMenuFlow(sp.get('flow'));
+  const ownerRaw = String(sp.get('ownerCompanyId') ?? '').trim();
+  const menuPath = buildMenuAccessPath({ token, flow: rawFlow, ownerCompanyId: ownerRaw });
+  if (!menuPath || token.length > 3000) return null;
+  return {
+    token,
+    flow: rawFlow === 'promotions' ? 'promotions' : 'default',
+    ownerCompanyId: ownerRaw && UUID_RE.test(ownerRaw) ? ownerRaw : null,
+    menuPath,
+  };
+}
+
+export function saveMenuCartOrigin(origin: MenuCartOrigin | null, storage: StorageLike | null = defaultStorage()) {
+  if (!storage) return;
+  try {
+    storage.setItem(MENU_CART_ORIGIN_KEY, origin ? JSON.stringify(origin) : '');
+  } catch {
+    // noop
+  }
+}
+
+export function readMenuCartOrigin(storage: StorageLike | null = defaultStorage()): MenuCartOrigin | null {
+  if (!storage) return null;
+  try {
+    const raw = storage.getItem(MENU_CART_ORIGIN_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    const sp = new URLSearchParams();
+    sp.set('token', String(parsed?.token ?? ''));
+    if (parsed?.flow) sp.set('flow', String(parsed.flow));
+    if (parsed?.ownerCompanyId) sp.set('ownerCompanyId', String(parsed.ownerCompanyId));
+    return menuCartOriginFromSearch(`?${sp.toString()}`);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Chamado sempre que o carrinho do cardápio muda: guarda de qual link vieram os itens
+ * (só quando a mudança acontece dentro do cardápio) e esquece quando o carrinho esvazia.
+ */
+export function trackMenuCartOrigin(itemsCount: number, location: { pathname: string; search: string } | null) {
+  if (itemsCount <= 0) {
+    saveMenuCartOrigin(null);
+    return;
+  }
+  if (!location || !location.pathname.startsWith('/menu')) return;
+  const origin = menuCartOriginFromSearch(location.search);
+  // Fluxo de agência ou link sem token: o carrinho não entra no pedido único do marketplace.
+  saveMenuCartOrigin(origin);
 }

@@ -5745,3 +5745,13 @@
 .marketplace-partner-menu a:hover {
   background: #3730a3;
 }
+
+/* Onda 6: pedido único (cardápio + marketplace) */
+.marketplace-selection__ok span { color: inherit; }
+.marketplace-selection__menu-link { font-size: 0.8125rem; font-weight: 500; color: #4338ca; margin-left: 6px; }
+.marketplace-selection__contact { margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 14px; }
+.marketplace-selection__contact p { grid-column: 1 / -1; margin: 0; font-size: 0.875rem; color: #4b5563; }
+.marketplace-selection__contact label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8125rem; color: #374151; }
+.marketplace-selection__contact input { border: 1px solid #d1d5db; border-radius: 10px; padding: 9px 10px; font: inherit; }
+.marketplace-selection__captcha { grid-column: 1 / -1; }
+.marketplace-selection__hint { color: #92400e; font-size: 0.875rem; margin: 0 0 10px; }
