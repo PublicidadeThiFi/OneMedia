@@ -10,7 +10,7 @@ import { Input } from '../ui/input';
 import {
   ApiKeyRow,
   SIGNATURE_EXAMPLE,
-  WEBHOOK_EVENT_LABELS,
+  HOOK_EVENT_LABELS,
   WebhookDelivery,
   WebhookEndpoint,
   curlExample,
@@ -260,7 +260,7 @@ export function IntegrationsCard() {
           ))}
           {endpoints.length < 5 && (
             <div className="rounded border border-dashed px-3 py-3 space-y-2">
-              <Input placeholder="https://seu-sistema.com.br/webhooks/onemedia" value={hookUrl} onChange={(e) => setHookUrl(e.target.value)} />
+              <Input placeholder="https://seu-sistema.com.br/onemedia/eventos" value={hookUrl} onChange={(e) => setHookUrl(e.target.value)} />
               {urlHint && <p className="text-xs text-red-600">{urlHint}</p>}
               <div className="grid gap-1 sm:grid-cols-2">
                 {events.map((ev) => (
@@ -270,7 +270,7 @@ export function IntegrationsCard() {
                       checked={hookEvents.includes(ev)}
                       onChange={(e) => setHookEvents((cur) => (e.target.checked ? [...cur, ev] : cur.filter((x) => x !== ev)))}
                     />
-                    {WEBHOOK_EVENT_LABELS[ev] ?? ev}
+                    {HOOK_EVENT_LABELS[ev] ?? ev}
                   </label>
                 ))}
               </div>
