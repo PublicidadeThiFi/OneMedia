@@ -39,7 +39,13 @@ type PublicProposal = {
     totalPrice?: number | null;
     decisionStatus?: 'PENDING' | 'ACCEPTED' | 'REJECTED' | null;
     product?: { id: string; name?: string | null } | null;
-    mediaUnit?: { id: string; label?: string | null; mediaPointId?: string | null } | null;
+    mediaUnit?: {
+      id: string;
+      label?: string | null;
+      mediaPointId?: string | null;
+      dailyImpressions?: number | null;
+      audienceSource?: string | null;
+    } | null;
   }>;
   createdAt: string;
   updatedAt: string;
@@ -506,6 +512,11 @@ export default function PropostaPublica() {
                           <p className="text-[11px] text-gray-500 mt-1">
                             {fmtDate(it.startDate)} {it.endDate ? `— ${fmtDate(it.endDate)}` : ''}
                           </p>
+                          {typeof it.mediaUnit?.dailyImpressions === 'number' && it.mediaUnit.dailyImpressions > 0 ? (
+                            <p className="text-[11px] text-gray-600 mt-0.5" title={it.mediaUnit.audienceSource || undefined}>
+                              Audiência estimada: {it.mediaUnit.dailyImpressions.toLocaleString('pt-BR')} impactos por dia
+                            </p>
+                          ) : null}
                         </div>
                         <div className="text-right shrink-0">
                           <p className="text-sm text-gray-900">x{fmtQuantity(it.quantity ?? 1)}</p>
