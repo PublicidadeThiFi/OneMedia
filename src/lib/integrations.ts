@@ -33,7 +33,7 @@ export type WebhookDelivery = {
   createdAt: string;
 };
 
-export const WEBHOOK_EVENT_LABELS: Record<string, string> = {
+export const HOOK_EVENT_LABELS: Record<string, string> = {
   'proposal.approved': 'Proposta aprovada',
   'proposal.rejected': 'Proposta recusada',
   'campaign.live': 'Campanha no ar (check-in confirmado)',
@@ -42,7 +42,7 @@ export const WEBHOOK_EVENT_LABELS: Record<string, string> = {
 };
 
 export function eventLabel(event: string): string {
-  return WEBHOOK_EVENT_LABELS[event] ?? event;
+  return HOOK_EVENT_LABELS[event] ?? event;
 }
 
 export function deliveryStatusLabel(d: Pick<WebhookDelivery, 'status' | 'responseStatus' | 'error'>): string {
