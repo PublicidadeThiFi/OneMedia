@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Mail, Plus } from 'lucide-react';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
 import { Client, ClientStatus } from '../types';
@@ -8,6 +8,7 @@ import apiClient from '../lib/apiClient';
 import { ClientFormDialog } from './clients/ClientFormDialog';
 import { ClientDetailsDrawer } from './clients/ClientDetailsDrawer';
 import { ClientsTable } from './clients/ClientsTable';
+import { MarketingEmailsDialog } from './clients/MarketingEmailsDialog';
 import { ClientFiltersBar } from './clients/ClientFiltersBar';
 import { toast } from 'sonner';
 
@@ -18,6 +19,7 @@ export function Clients() {
   const [ownerFilter, setOwnerFilter] = useState<string>('all');
   const [page, setPage] = useState(1);
   const pageSize = 40;
+  const [marketingOpen, setMarketingOpen] = useState(false);
 
   // Sempre que filtros mudarem, volta para a página 1
   useEffect(() => {
@@ -123,10 +125,16 @@ export function Clients() {
           <p className="text-gray-600">Gerencie clientes e anunciantes (Client)</p>
         </div>
         
-        <Button className="gap-2" onClick={handleNewClient} data-tour="clients-create">
-          <Plus className="w-4 h-4" />
-          Novo Cliente
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" className="gap-2" onClick={() => setMarketingOpen(true)}>
+            <Mail className="w-4 h-4" />
+            E-mail marketing
+          </Button>
+          <Button className="gap-2" onClick={handleNewClient} data-tour="clients-create">
+            <Plus className="w-4 h-4" />
+            Novo Cliente
+          </Button>
+        </div>
       </div>
 
       {/* Stats Cards */}
@@ -226,6 +234,8 @@ export function Clients() {
         onActiveTabChange={setDetailsTab}
         onClientChanged={() => refetch()}
       />
+
+      <MarketingEmailsDialog open={marketingOpen} onOpenChange={setMarketingOpen} />
     </div>
   );
 }

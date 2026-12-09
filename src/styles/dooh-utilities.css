@@ -152,3 +152,10 @@
 .text-amber-500 { color: #f59e0b; }
 .hover\:bg-red-700:hover { background-color: #b91c1c; }
 .hover\:text-gray-900:hover { color: #111827; }
+
+/* Onda 5: e-mail marketing */
+.m-3 { margin: 0.75rem; }
+.max-h-\[90vh\] { max-height: 90vh; }
+@media (min-width: 640px) {
+  .sm\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

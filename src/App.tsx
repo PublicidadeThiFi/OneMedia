@@ -33,6 +33,7 @@ const Contato = lazy(() => import('./pages/contato'));
 const Termos = lazy(() => import('./pages/termos'));
 const Privacidade = lazy(() => import('./pages/privacidade'));
 const StatusPage = lazy(() => import('./pages/status'));
+const Descadastrar = lazy(() => import('./pages/descadastrar'));
 const Planos = lazy(() => import('./pages/planos'));
 const PropostaPublica = lazy(() => import('./pages/proposta-publica'));
 const MidiaKitPublico = lazy(() => import('./pages/midia-kit-publico'));
@@ -243,6 +244,9 @@ export default function App() {
     }
     if (/^\/acompanhar\/[^/]+$/.test(cleanPath)) {
       return wrap('none', <Suspended><AcompanharCampanha /></Suspended>);
+    }
+    if (/^\/descadastrar\/[^/]+$/.test(cleanPath)) {
+      return wrap('none', <Suspended><Descadastrar /></Suspended>);
     }
     if (/^\/verificar\/[^/]+$/.test(cleanPath)) {
       return wrap('none', <Suspended><VerificarAssinatura /></Suspended>);
