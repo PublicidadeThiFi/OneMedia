@@ -42,3 +42,15 @@ export function cityTitle(state: string, city: string): string {
 export function cityDescription(state: string, city: string): string {
   return `Veja outdoors, painéis de LED e outros pontos de mídia exterior em ${city} - ${state}, com fotos, mapa, preço e disponibilidade. Peça sua proposta direto ao exibidor.`;
 }
+
+// Vitrine do exibidor (Onda 6: marketplace como porta única).
+const PARTNER_RE = /^\/exibidor\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i;
+
+export function partnerPath(id: string): string {
+  return `/exibidor/${String(id || '').toLowerCase()}`;
+}
+
+export function parsePartnerPath(pathname: string): string | null {
+  const match = PARTNER_RE.exec(String(pathname || ''));
+  return match ? match[1].toLowerCase() : null;
+}

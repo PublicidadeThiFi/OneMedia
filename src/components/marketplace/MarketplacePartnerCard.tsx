@@ -6,6 +6,8 @@ import {
   MessageSquare,
 } from "lucide-react";
 import { resolveUploadsUrl } from "../../lib/format";
+import { partnerPath } from "../../lib/marketplaceCities";
+import { useNavigation } from "../../contexts/NavigationContext";
 import type { MarketplacePointPartner } from "../../types/marketplace";
 
 type MarketplacePartnerCardProps = {
@@ -17,6 +19,7 @@ export function MarketplacePartnerCard({
   partner,
   onMessage,
 }: MarketplacePartnerCardProps) {
+  const navigate = useNavigation();
   const logoUrl = resolveUploadsUrl(partner.logoUrl) || partner.logoUrl;
   return (
     <div className="marketplace-partner-card">
@@ -62,6 +65,20 @@ export function MarketplacePartnerCard({
           </dd>
         </div>
       </dl>
+
+      {partner.pointsCount > 1 && (
+        <a
+          className="marketplace-partner-card__showcase"
+          href={partnerPath(partner.id)}
+          onClick={(event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+            event.preventDefault();
+            navigate(partnerPath(partner.id));
+          }}
+        >
+          <MapPinned aria-hidden="true" /> Ver todos os pontos deste exibidor
+        </a>
+      )}
 
       <button
         type="button"

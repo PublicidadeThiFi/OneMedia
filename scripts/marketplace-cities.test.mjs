@@ -18,3 +18,10 @@ test('resolve a cidade pelo slug e monta a busca', () => {
   assert.equal(m.citySearch('DF', 'Águas Claras'), '?state=DF&city=%C3%81guas+Claras');
   assert.match(m.cityTitle('DF', 'Brasília'), /Brasília - DF/);
 });
+
+test('caminho da vitrine do exibidor', () => {
+  const id = '68553807-cc90-422d-96d1-79ed80772998';
+  assert.equal(m.partnerPath(id.toUpperCase()), `/exibidor/${id}`);
+  assert.equal(m.parsePartnerPath(`/exibidor/${id}`), id);
+  assert.equal(m.parsePartnerPath('/exibidor/abc'), null);
+});

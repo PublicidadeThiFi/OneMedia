@@ -138,6 +138,8 @@ export type MarketplaceSearchParams = {
   sort?: MarketplaceSearchSort;
   page?: number;
   pageSize?: 6;
+  /** Onda 6: vitrine do exibidor. */
+  partner?: string;
 };
 
 export type MarketplacePagination = {
@@ -171,7 +173,11 @@ export type MarketplaceAppliedFilters = {
   timezone: "America/Sao_Paulo";
 };
 
+export type MarketplaceSearchPartner = Omit<MarketplacePointPartner, 'averageResponseTime'> & { averageResponseTime?: string };
+
 export type MarketplaceSearchResponse = {
+  /** Onda 6: preenchido quando a busca é a vitrine de um exibidor. */
+  partner?: MarketplaceSearchPartner | null;
   items: MarketplacePointCardData[];
   mapPoints: MarketplaceMapPoint[];
   pagination: MarketplacePagination;
