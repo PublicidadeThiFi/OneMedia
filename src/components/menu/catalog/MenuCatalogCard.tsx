@@ -34,6 +34,8 @@ type MenuCatalogCardProps = {
   isSelected?: boolean;
   onToggleSelection?: (pointId: string) => void;
   onOpenFacePicker?: (pointId: string) => void;
+  /** Onda 6: página do ponto no marketplace, quando ele está publicado lá. */
+  marketplaceHref?: string | null;
 };
 
 function applyMarkup(price: number | null, markupPercent: number, isAgency: boolean): number | null {
@@ -406,6 +408,7 @@ export function MenuCatalogCard({
   isSelected = false,
   onToggleSelection,
   onOpenFacePicker,
+  marketplaceHref = null,
 }: MenuCatalogCardProps) {
   const availability = normalizeAvailability(point);
   const address = getPublicMediaKitPointAddress(point);
@@ -456,6 +459,11 @@ export function MenuCatalogCard({
         <div className="menu-card-content">
           <div className="menu-card-titlebar">
             <h3 className="menu-card-title">{point.name}</h3>
+            {marketplaceHref && (
+              <a className="menu-card-marketplace-link" href={marketplaceHref}>
+                Também no marketplace
+              </a>
+            )}
           </div>
 
           <div className="menu-card-copy">

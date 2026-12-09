@@ -5714,3 +5714,34 @@
 .marketplace-selection__notes { display: flex; flex-direction: column; gap: 6px; font-size: 0.875rem; color: #374151; margin: 8px 0 16px; }
 .marketplace-selection__notes textarea { border: 1px solid #d1d5db; border-radius: 10px; padding: 10px; font: inherit; }
 .marketplace-selection__actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* Onda 6: atalho para o cardápio completo do exibidor */
+.marketplace-partner-menu {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin: 4px 0 12px;
+  padding: 12px 14px;
+  border: 1px solid #c7d2fe;
+  border-radius: 12px;
+  background: #eef2ff;
+  font-size: 0.875rem;
+  color: #312e81;
+}
+.marketplace-partner-menu a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: #4338ca;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.marketplace-partner-menu a:hover {
+  background: #3730a3;
+}

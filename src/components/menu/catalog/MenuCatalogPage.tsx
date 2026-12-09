@@ -31,6 +31,8 @@ import { MenuCatalogFilters } from './MenuCatalogFilters';
 import { MenuCatalogFacePickerDialog } from './MenuCatalogFacePickerDialog';
 import { MenuCatalogGrid } from './MenuCatalogGrid';
 import { MenuCatalogHero } from './MenuCatalogHero';
+import { MenuMarketplaceStrip } from './MenuMarketplaceStrip';
+import { buildMenuAccessPath, rememberMenuAccess } from '../../../lib/menuMarketplaceBridge';
 import './menuCatalogTheme.css';
 
 function formatCompactNumber(value: number): string {
@@ -117,6 +119,18 @@ export default function MenuCatalogPage() {
   const agencyMarkupPercent = getAgencyMarkupPercent(data?.company);
 
   const allPoints = useMemo(() => (Array.isArray(data?.points) ? data.points : []), [data?.points]);
+  const marketplaceLink = isAgency ? null : data?.marketplace ?? null;
+
+  // Onda 6: guarda (só neste navegador) o cardápio ligado à vitrine do exibidor no marketplace.
+  useEffect(() => {
+    if (!marketplaceLink?.partnerId) return;
+    rememberMenuAccess({
+      partnerId: marketplaceLink.partnerId,
+      partnerName: data?.company?.name ?? null,
+      menuPath: buildMenuAccessPath({ token: query.token, flow: query.flow, ownerCompanyId: query.ownerCompanyId }),
+      totalPoints: allPoints.length,
+    });
+  }, [marketplaceLink?.partnerId, data?.company?.name, allPoints.length, query.token, query.flow, query.ownerCompanyId]);
 
   useEffect(() => {
     if (allPoints.length === 0) {
@@ -330,6 +344,15 @@ export default function MenuCatalogPage() {
 
         <MenuCatalogAbout aboutText={hero.aboutText} companyName={hero.companyName || 'Mídia Kit'} />
 
+        {marketplaceLink?.partnerId && marketplaceLink.publishedPointsCount > 0 ? (
+          <MenuMarketplaceStrip
+            companyName={hero.companyName || 'Este exibidor'}
+            partnerId={marketplaceLink.partnerId}
+            publishedPointsCount={marketplaceLink.publishedPointsCount}
+            totalPoints={allPoints.length}
+          />
+        ) : null}
+
         {missingToken ? (
           <Card className="rounded-[28px] border-amber-200 bg-amber-50 shadow-[0_12px_30px_rgba(245,158,11,0.08)]">
             <CardContent className="flex items-start gap-4 p-6">
@@ -407,6 +430,7 @@ export default function MenuCatalogPage() {
         <section id="catalog-grid" className="scroll-mt-6">
           <MenuCatalogGrid
             points={filteredPoints}
+            marketplaceSlugs={marketplaceLink?.points ?? null}
             loading={loading}
             isAgency={isAgency}
             markupPercent={agencyMarkupPercent}
