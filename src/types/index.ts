@@ -797,10 +797,29 @@ export interface BillingInvoice {
   paymentMethod?: PaymentMethod;
   gatewayInvoiceId?: string;
   generateNf: boolean;
+  /** Onda 4: cobrança Asaas e NFS-e (null quando a fatura não passou pelo Asaas) */
+  fiscal?: BillingInvoiceFiscal | null;
   paidAt?: Date;
   createdAt: Date;
   updatedAt: Date;
   client?: Client;
+}
+
+/** Onda 4: cobrança (Pix/boleto) e NFS-e emitidas pela conta Asaas da empresa. */
+export interface BillingInvoiceFiscal {
+  piNumber?: string | null;
+  paymentId?: string | null;
+  paymentStatus?: string | null;
+  paymentUrl?: string | null;
+  nfseStatus?: string | null;
+  nfseStatusDescription?: string | null;
+  nfseNumber?: string | null;
+  nfseValidationCode?: string | null;
+  nfsePdfUrl?: string | null;
+  nfseXmlUrl?: string | null;
+  nfseEffectiveDate?: string | null;
+  nfseValue?: number | null;
+  nfseAuthorizedAt?: string | null;
 }
 
 export interface BillingInvoiceForecastItem {
