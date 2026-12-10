@@ -69,6 +69,7 @@ export function FiscalSettingsCard() {
         serviceDescription: form.serviceDescription ?? null,
         observations: form.observations ?? null,
         retainIss: !!form.retainIss,
+        autoEmitOnPayment: !!form.autoEmitOnPayment,
       };
       for (const f of RATE_FIELDS) body[f.key] = Number(form[f.key] ?? 0);
       if (apiKey.trim()) body.apiKey = apiKey.trim();
@@ -320,6 +321,27 @@ export function FiscalSettingsCard() {
           <label className="flex items-center gap-2 text-sm text-gray-700">
             <input type="checkbox" checked={!!form.retainIss} disabled={!canEdit} onChange={(e) => set('retainIss', e.target.checked)} />
             ISS retido pelo tomador (padrão; dá para mudar em cada nota)
+          </label>
+        </div>
+
+        {/* Emissão automática */}
+        <div className="rounded-md border border-gray-200 p-4 space-y-2">
+          <div className="text-sm font-medium text-gray-900">4. Emissão automática (opcional)</div>
+          <label className="flex items-start gap-2 text-sm text-gray-700">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={!!form.autoEmitOnPayment}
+              disabled={!canEdit}
+              onChange={(e) => set('autoEmitOnPayment', e.target.checked)}
+            />
+            <span>
+              Emitir a nota sozinha quando o cliente pagar a cobrança gerada pelo Asaas.
+              <span className="block text-xs text-gray-500 mt-1">
+                A nota sai de verdade na prefeitura, com o texto padrão acima e o PI da fatura. Se faltar algum dado, você recebe um
+                aviso e emite pela tela de cobranças. Desligado, a nota só sai quando alguém clica em Emitir.
+              </span>
+            </span>
           </label>
         </div>
 
