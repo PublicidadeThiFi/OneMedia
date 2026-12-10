@@ -32,7 +32,7 @@ import {
   getCatalogOffer,
 } from '../../lib/publicPricingCatalog';
 import { openCheckoutTab, startBillingCheckout } from '../../lib/billingCheckout';
-import { fetchPlanChangeOverview, type PlanChangeOverview } from '../../lib/planChange';
+import { brl, fetchPlanChangeOverview, type PlanChangeOverview } from '../../lib/planChange';
 import { PlanChangeCard } from './PlanChangeCard';
 import type {
   PricingCatalogBillingPeriod,
@@ -160,6 +160,7 @@ export function SubscriptionSettings({
   const [awaitingPayment, setAwaitingPayment] = useState(false);
 
   const [planChange, setPlanChange] = useState<PlanChangeOverview | null>(null);
+  const testOffers = (planChange?.offers ?? []).filter((offer) => offer.test);
   const loadPlanChange = useCallback(async () => {
     try {
       setPlanChange(await fetchPlanChangeOverview());
@@ -335,10 +336,15 @@ export function SubscriptionSettings({
       return;
     }
 
+    await openCheckoutForOffer(selectedOffer.code);
+  };
+
+  /** Abre o pagamento seguro de uma oferta (pública ou de teste liberada para a empresa). */
+  const openCheckoutForOffer = async (offerCode: string) => {
     try {
       const tab = openCheckoutTab();
-      setCheckoutLoading(selectedOffer.code);
-      const opened = await startBillingCheckout(selectedOffer.code, tab);
+      setCheckoutLoading(offerCode);
+      const opened = await startBillingCheckout(offerCode, tab);
       if (opened === 'new_tab') {
         setCheckoutLoading(null);
         setAwaitingPayment(true);
@@ -536,6 +542,29 @@ export function SubscriptionSettings({
                     </div>
                   </div>
                 </>
+              )}
+
+              {testOffers.length > 0 && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2">
+                  <div className="text-sm font-semibold text-amber-900">Planos de teste (só para validação)</div>
+                  <div className="text-xs text-amber-800">
+                    Valores reduzidos, liberados só para esta empresa, para validar o pagamento real e a troca de plano.
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {testOffers.map((offer) => (
+                      <Button
+                        key={offer.code}
+                        variant="outline"
+                        size="sm"
+                        disabled={checkoutLoading != null}
+                        onClick={() => void openCheckoutForOffer(offer.code)}
+                      >
+                        {checkoutLoading === offer.code ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+                        {offer.planName} {offer.billingPeriod === 'ANNUAL' ? 'anual' : 'mensal'} • {brl(offer.amount)}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
               )}
             </CardContent>
           </Card>
