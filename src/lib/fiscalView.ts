@@ -16,6 +16,7 @@ export type FiscalSettings = {
   observations: string | null;
   issRate: number;
   retainIss: boolean;
+  autoEmitOnPayment: boolean;
   pisRate: number;
   cofinsRate: number;
   csllRate: number;
