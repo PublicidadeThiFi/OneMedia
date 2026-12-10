@@ -1,4 +1,5 @@
 import { DepositSettingsCard } from './DepositSettingsCard';
+import { FiscalSettingsCard } from './FiscalSettingsCard';
 import { useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
@@ -147,6 +148,7 @@ export function CompanyEntitySettings({
           <MessageTemplatesCard />
           <ClientEmailsCard />
           <DepositSettingsCard />
+          <FiscalSettingsCard />
           <IntegrationsCard />
         </>
       ) : (

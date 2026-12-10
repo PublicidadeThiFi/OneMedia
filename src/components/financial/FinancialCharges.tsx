@@ -7,12 +7,34 @@ import { DollarSign, AlertCircle, CheckCircle, Clock, FileText } from 'lucide-re
 import { BillingStatus, PaymentMethod, BillingInvoice } from '../../types';
 import { useBillingInvoices } from '../../hooks/useBillingInvoices';
 import { BillingInvoiceEditDialog } from './BillingInvoiceEditDialog';
+import { InvoiceFiscalDialog } from './InvoiceFiscalDialog';
+import { nfseColor, nfseLabel } from '../../lib/fiscalView';
 import { toast } from 'sonner';
 import { toNumber } from '../../lib/number';
 
 export function FinancialCharges() {
   const { invoices: billingInvoices, loading, error, refetch, updateInvoice, markAsPaid } = useBillingInvoices({});
   const [editingInvoice, setEditingInvoice] = useState<BillingInvoice | null>(null);
+  const [fiscalInvoice, setFiscalInvoice] = useState<BillingInvoice | null>(null);
+
+  // Onda 4: selo da NFS-e e botão "Cobrança e NF" (Asaas da empresa).
+  const nfBadge = (charge: BillingInvoice) =>
+    charge.fiscal?.nfseStatus ? (
+      <Badge className={nfseColor(charge.fiscal.nfseStatus)}>
+        NF {nfseLabel(charge.fiscal.nfseStatus)}
+        {charge.fiscal.nfseNumber ? ` nº ${charge.fiscal.nfseNumber}` : ''}
+      </Badge>
+    ) : charge.generateNf ? (
+      <Badge className="bg-blue-100 text-blue-800">Sim</Badge>
+    ) : (
+      <Badge variant="outline">Não</Badge>
+    );
+  const fiscalButton = (charge: BillingInvoice) => (
+    <Button variant="outline" size="sm" className="gap-2" onClick={() => setFiscalInvoice(charge)}>
+      <FileText className="w-4 h-4" />
+      Cobrança e NF
+    </Button>
+  );
 
   // Calcular cards de resumo com base no estado atual
   const summary = useMemo(() => {
@@ -236,19 +258,14 @@ export function FinancialCharges() {
                         <td className="px-6 py-4 text-gray-600">
                           {getPaymentMethodLabel(charge.paymentMethod)}
                         </td>
-                        <td className="px-6 py-4">
-                          {charge.generateNf ? (
-                            <Badge className="bg-blue-100 text-blue-800">Sim</Badge>
-                          ) : (
-                            <Badge variant="outline">Não</Badge>
-                          )}
-                        </td>
+                        <td className="px-6 py-4">{nfBadge(charge)}</td>
                         <td className="px-6 py-4">
                           <Badge className={getChargeStatusColor(charge.status)}>
                             {getChargeStatusLabel(charge.status)}
                           </Badge>
                         </td>
-                        <td className="px-6 py-4 space-x-2">
+                        <td className="px-6 py-4 space-x-2 whitespace-nowrap">
+                          {fiscalButton(charge)}
                           <Button 
                             variant="outline" 
                             size="sm" 
@@ -286,6 +303,8 @@ export function FinancialCharges() {
                     <th className="px-6 py-3 text-left text-gray-600 text-sm">Data Pgto</th>
                     <th className="px-6 py-3 text-left text-gray-600 text-sm">Método</th>
                     <th className="px-6 py-3 text-left text-gray-600 text-sm">Status</th>
+                    <th className="px-6 py-3 text-left text-gray-600 text-sm">NF</th>
+                    <th className="px-6 py-3 text-left text-gray-600 text-sm">Ações</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
@@ -317,6 +336,8 @@ export function FinancialCharges() {
                             {getChargeStatusLabel(charge.status)}
                           </Badge>
                         </td>
+                        <td className="px-6 py-4">{nfBadge(charge)}</td>
+                        <td className="px-6 py-4">{fiscalButton(charge)}</td>
                       </tr>
                     ))}
                 </tbody>
@@ -371,7 +392,8 @@ export function FinancialCharges() {
                               {getChargeStatusLabel(charge.status)}
                             </Badge>
                           </td>
-                          <td className="px-6 py-4 space-x-2">
+                          <td className="px-6 py-4 space-x-2 whitespace-nowrap">
+                            {fiscalButton(charge)}
                             <Button 
                               variant="outline" 
                               size="sm" 
@@ -450,12 +472,20 @@ export function FinancialCharges() {
       </Tabs>
 
       <div className="p-4 bg-blue-50 rounded-lg">
-        <p className="text-sm text-blue-900 mb-2">💡 BillingInvoice (Cobranças para Clientes)</p>
+        <p className="text-sm text-blue-900 mb-1">Cobrança e nota fiscal pelo Asaas</p>
         <p className="text-sm text-blue-700">
-          Cobranças criadas a partir de Propostas aprovadas. Campos: clientId, proposalId/campaignId, amount, dueDate, status, paymentMethod, generateNf.
-          Status: <strong>ABERTA</strong> → <strong>PAGA</strong> | <strong>VENCIDA</strong> | <strong>CANCELADA</strong>
+          Em “Cobrança e NF” você gera o Pix/boleto da fatura e emite a NFS-e com o número do PI. Quando o cliente paga, a fatura
+          muda para paga sozinha. Conecte a conta Asaas da empresa em Configurações &gt; Empresa.
         </p>
       </div>
+
+      <InvoiceFiscalDialog
+        invoice={fiscalInvoice}
+        onOpenChange={(open: boolean) => {
+          if (!open) setFiscalInvoice(null);
+        }}
+        onChanged={refetch}
+      />
 
       {/* Dialog de Edição */}
       <BillingInvoiceEditDialog
