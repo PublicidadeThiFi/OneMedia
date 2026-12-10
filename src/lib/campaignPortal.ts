@@ -22,7 +22,16 @@ export type PortalExtras = {
     signature: { signerName: string; signedAt: string; verificationCode: string; verifyUrl: string } | null;
   };
   financial: null | {
-    invoices: Array<{ dueDate: string; amount: number; status: string; paidAt: string | null }>;
+    invoices: Array<{
+      dueDate: string;
+      amount: number;
+      status: string;
+      paidAt: string | null;
+      /** Onda 4: PI, link de pagamento (Pix/boleto) e NFS-e autorizada. */
+      piNumber?: string | null;
+      paymentUrl?: string | null;
+      nfse?: { number: string | null; pdfUrl: string | null; xmlUrl: string | null } | null;
+    }>;
     total: number;
     paid: number;
     open: number;

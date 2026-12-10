@@ -196,6 +196,26 @@ export function PublicPortalSections({ token, onFinancial }: { token: string; on
                     {invoiceStatusLabel(inv.status, inv.dueDate)}
                     {inv.paidAt ? ` em ${day(inv.paidAt)}` : ''}
                   </span>
+                  {(inv.piNumber || inv.paymentUrl || inv.nfse) && (
+                    <span className="basis-full flex flex-wrap items-center gap-3 text-xs">
+                      {inv.piNumber && <span className="text-gray-500">PI nº {inv.piNumber}</span>}
+                      {inv.paymentUrl && (
+                        <a href={inv.paymentUrl} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline">
+                          Pagar (Pix ou boleto)
+                        </a>
+                      )}
+                      {inv.nfse?.pdfUrl && (
+                        <a href={inv.nfse.pdfUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-indigo-600 hover:underline">
+                          <FileDown className="w-3 h-3" /> Nota fiscal{inv.nfse.number ? ` nº ${inv.nfse.number}` : ''} (PDF)
+                        </a>
+                      )}
+                      {inv.nfse?.xmlUrl && (
+                        <a href={inv.nfse.xmlUrl} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline">
+                          XML
+                        </a>
+                      )}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
