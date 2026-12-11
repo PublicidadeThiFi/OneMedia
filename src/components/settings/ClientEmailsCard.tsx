@@ -96,6 +96,13 @@ export function ClientEmailsCard() {
             onChange={(v) => void save('campaignLive', { campaignLive: v })}
           />
           <Row
+            id="materialReminder"
+            label="Pedido de arte"
+            hint="Até 5 dias antes do início, se a campanha está aguardando material e o cliente ainda não mandou a arte. Leva o link para enviar o arquivo."
+            checked={settings.materialReminder}
+            onChange={(v) => void save('materialReminder', { materialReminder: v })}
+          />
+          <Row
             id="checkingOnEnd"
             label="Checking final"
             hint="No dia seguinte ao fim da campanha, se houver fotos. Leva o PDF do checking e o link de acompanhamento."

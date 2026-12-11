@@ -6,6 +6,7 @@ export type ClientEmailSettings = {
   proposalApproved: boolean;
   campaignLive: boolean;
   checkingOnEnd: boolean;
+  materialReminder: boolean;
   billing: Record<BillingStep, boolean>;
 };
 
@@ -22,6 +23,7 @@ export function readClientEmailSettings(raw: any): ClientEmailSettings {
     proposalApproved: raw?.proposalApproved === true,
     campaignLive: raw?.campaignLive === true,
     checkingOnEnd: raw?.checkingOnEnd === true,
+    materialReminder: raw?.materialReminder === true,
     billing: {
       before3: b.before3 === true,
       dueToday: b.dueToday === true,
@@ -32,7 +34,7 @@ export function readClientEmailSettings(raw: any): ClientEmailSettings {
 }
 
 export function countEnabled(s: ClientEmailSettings): number {
-  return [s.proposalApproved, s.campaignLive, s.checkingOnEnd, ...Object.values(s.billing)].filter(Boolean).length;
+  return [s.proposalApproved, s.campaignLive, s.checkingOnEnd, s.materialReminder, ...Object.values(s.billing)].filter(Boolean).length;
 }
 
 /** Aceita e-mails separados por vírgula, ponto e vírgula ou espaço. null = algum inválido ou mais de 5. */
@@ -64,6 +66,10 @@ const KIND_LABELS: Record<string, string> = {
   CAMPAIGN_LIVE: 'Campanha no ar',
   INVOICE_DUE_SOON: 'Fatura perto de vencer',
   INVOICE_OVERDUE: 'Fatura vencida',
+  POINT_DOC_EXPIRING: 'Contrato/alvará vencendo',
+  SCREEN_OFFLINE: 'Tela offline',
+  CAMPAIGN_CHECKING: 'Checking final',
+  CAMPAIGN_MATERIAL: 'Pedido de arte',
   INVOICE_before3: 'Lembrete: 3 dias antes',
   INVOICE_dueToday: 'Lembrete: dia do vencimento',
   INVOICE_after1: 'Lembrete: 1 dia depois',
