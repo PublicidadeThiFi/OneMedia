@@ -1,0 +1,15 @@
+.ss-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ss-tile{border:1px solid #e5e7eb;border-radius:12px;padding:14px 16px;background:#f9fafb;min-width:0}
+.ss-tile-label{font-size:12px;color:#6b7280;text-transform:uppercase;letter-spacing:.03em}
+.ss-tile-value{font-size:18px;font-weight:600;color:#111827;margin-top:4px;overflow-wrap:anywhere}
+.ss-tile-sub{font-size:12px;color:#6b7280;margin-top:2px}
+.ss-seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.ss-seg button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 14px;border:1.5px solid #e5e7eb;border-radius:12px;background:#fff;cursor:pointer;transition:border-color .15s,background .15s}
+.ss-seg button b{font-size:14px;color:#111827}
+.ss-seg button span{font-size:12px;color:#6b7280}
+.ss-seg button:hover{border-color:#a5b4fc}
+.ss-seg button.on{border-color:#4f46e5;background:#eef2ff;box-shadow:0 0 0 1px #4f46e5 inset}
+.ss-period{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:#4b5563}
+.ss-period button{padding:6px 12px;border-radius:999px;border:1px solid #d1d5db;background:#fff;font-size:13px;cursor:pointer}
+.ss-period button.on{background:#111827;border-color:#111827;color:#fff}
+@media (max-width:760px){.ss-tiles{grid-template-columns:1fr}}

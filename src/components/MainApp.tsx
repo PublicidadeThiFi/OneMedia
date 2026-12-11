@@ -97,9 +97,6 @@ const Activities = lazy(() =>
 const Settings = lazy(() =>
   import("./Settings").then((m) => ({ default: m.Settings })),
 );
-const SuperAdmin = lazy(() =>
-  import("./SuperAdmin").then((m) => ({ default: m.SuperAdmin })),
-);
 
 function PageFallback() {
   return (
@@ -515,7 +512,8 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
         return <Settings />;
 
       case "superadmin":
-        return <SuperAdmin />;
+        // A página Super Admin foi incorporada a Configurações › Empresa.
+        return <Settings />;
 
       default:
         return <HomePage />;

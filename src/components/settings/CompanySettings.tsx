@@ -172,7 +172,7 @@ export function CompanySettings({ company, onUpdateCompany, onRefreshCompany }: 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Dados da Empresa (Company)</CardTitle>
+        <CardTitle>Dados da Empresa</CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
         {/* Logo */}
@@ -198,7 +198,7 @@ export function CompanySettings({ company, onUpdateCompany, onRefreshCompany }: 
                 onClick={() => document.getElementById('logo-upload')?.click()}
                 disabled={isSaving || isUploadingLogo}
               >
-                Alterar Logo (logoUrl)
+                Alterar logo
               </Button>
               {selectedLogoFile && (
                 <p className="text-xs text-gray-500 mt-1">
@@ -218,7 +218,7 @@ export function CompanySettings({ company, onUpdateCompany, onRefreshCompany }: 
         {/* Dados básicos */}
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="companyName">Nome da Empresa (name) *</Label>
+            <Label htmlFor="companyName">Nome da Empresa *</Label>
             <Input
               id="companyName"
               value={name}
@@ -239,7 +239,7 @@ export function CompanySettings({ company, onUpdateCompany, onRefreshCompany }: 
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="companyPhone">Telefone (phone)</Label>
+            <Label htmlFor="companyPhone">Telefone</Label>
             <Input
               id="companyPhone"
               value={phone}
@@ -260,7 +260,7 @@ export function CompanySettings({ company, onUpdateCompany, onRefreshCompany }: 
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="site">Website (site)</Label>
+          <Label htmlFor="site">Website</Label>
           <Input
             id="site"
             value={site}
@@ -279,7 +279,7 @@ export function CompanySettings({ company, onUpdateCompany, onRefreshCompany }: 
           <h3 className="text-gray-900">Endereço</h3>
           <div className="grid grid-cols-3 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="zipcode">CEP (addressZipcode)</Label>
+              <Label htmlFor="zipcode">CEP</Label>
               <Input
                 id="zipcode"
                 value={addressZipcode}
@@ -288,7 +288,7 @@ export function CompanySettings({ company, onUpdateCompany, onRefreshCompany }: 
               />
             </div>
             <div className="space-y-2 col-span-2">
-              <Label htmlFor="street">Logradouro (addressStreet)</Label>
+              <Label htmlFor="street">Logradouro</Label>
               <Input
                 id="street"
                 value={addressStreet}
@@ -300,7 +300,7 @@ export function CompanySettings({ company, onUpdateCompany, onRefreshCompany }: 
 
           <div className="grid grid-cols-3 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="number">Número (addressNumber)</Label>
+              <Label htmlFor="number">Número</Label>
               <Input
                 id="number"
                 value={addressNumber}
@@ -309,7 +309,7 @@ export function CompanySettings({ company, onUpdateCompany, onRefreshCompany }: 
               />
             </div>
             <div className="space-y-2 col-span-2">
-              <Label htmlFor="district">Bairro (addressDistrict)</Label>
+              <Label htmlFor="district">Bairro</Label>
               <Input
                 id="district"
                 value={addressDistrict}
@@ -321,7 +321,7 @@ export function CompanySettings({ company, onUpdateCompany, onRefreshCompany }: 
 
           <div className="grid grid-cols-3 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="city">Cidade (addressCity)</Label>
+              <Label htmlFor="city">Cidade</Label>
               <Input
                 id="city"
                 value={addressCity}
@@ -330,7 +330,7 @@ export function CompanySettings({ company, onUpdateCompany, onRefreshCompany }: 
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="state">Estado (addressState)</Label>
+              <Label htmlFor="state">Estado</Label>
               <Input
                 id="state"
                 value={addressState}
@@ -339,7 +339,7 @@ export function CompanySettings({ company, onUpdateCompany, onRefreshCompany }: 
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="country">País (addressCountry)</Label>
+              <Label htmlFor="country">País</Label>
               <Input
                 id="country"
                 value={addressCountry}

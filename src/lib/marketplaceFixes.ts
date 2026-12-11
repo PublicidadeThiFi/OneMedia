@@ -25,7 +25,7 @@ export function fixStepFor(label: string): FixStep {
     return { label, target: 'point', hint: 'No cadastro do ponto, envie pelo menos uma foto.' };
   if (l.includes('descrição') || l.includes('descricao'))
     return { label, target: 'profile', hint: 'Preencha a descrição curta aqui na Gestão Marketplace (use "Usar sugestão").' };
-  return { label, target: 'company', hint: 'O Marketplace da empresa precisa estar ligado pelo Super Admin.' };
+  return { label, target: 'company', hint: 'O Marketplace da empresa precisa estar incluído no seu plano (Pro ou Scale) ou ligado pela OneMedia.' };
 }
 
 export function readFixSession(): FixSession | null {

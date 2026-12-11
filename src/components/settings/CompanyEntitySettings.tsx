@@ -45,6 +45,20 @@ interface CompanyEntitySettingsProps {
  * entre a Empresa principal (Company) e as Empresas Proprietárias (OwnerCompany)
  * cadastradas no Super Admin.
  */
+import './company-settings.css';
+import { SuperAdmin } from '../SuperAdmin';
+
+type CompanySectionKey = 'dados' | 'proprietarias' | 'cardapio' | 'mensagens' | 'cobranca' | 'regiao' | 'avancado';
+const COMPANY_SECTIONS: Array<{ key: CompanySectionKey; label: string; hint: string }> = [
+  { key: 'dados', label: 'Dados da empresa', hint: 'Nome, contato, endereço e logo' },
+  { key: 'proprietarias', label: 'Empresas proprietárias', hint: 'Donas dos pontos do inventário' },
+  { key: 'cardapio', label: 'Cardápio e agências', hint: 'Acréscimo para agências e horário de corte' },
+  { key: 'mensagens', label: 'E-mails e mensagens', hint: 'Avisos automáticos e modelos' },
+  { key: 'cobranca', label: 'Cobrança e nota fiscal', hint: 'NFS-e, Asaas e sinal por Pix' },
+  { key: 'regiao', label: 'Região e mapa', hint: 'Fuso, moeda e local do mapa' },
+  { key: 'avancado', label: 'Avançado', hint: 'API e integrações' },
+];
+
 export function CompanyEntitySettings({
   company,
   onUpdateCompany,
@@ -86,6 +100,7 @@ export function CompanyEntitySettings({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const [section, setSection] = useState<CompanySectionKey>('dados');
   const selectValue = useMemo(() => {
     if (target.type === 'company') return 'company';
     return `owner:${target.id}`;
@@ -93,14 +108,12 @@ export function CompanyEntitySettings({
 
   return (
     <div className="space-y-6">
+      {selectableOwnerCompanies.length > 0 && (
       <Card>
-        <CardHeader>
-          <CardTitle>Empresa selecionada</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-3 pt-6">
           <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-3 items-end">
             <div className="space-y-2">
-              <Label>Editar dados de</Label>
+              <Label>Você está editando</Label>
               <Select
                 value={selectValue}
                 onValueChange={(v: string) => {
@@ -137,23 +150,55 @@ export function CompanyEntitySettings({
           </div>
 
           <div className="text-sm text-gray-600">
-            As empresas proprietárias são cadastradas no módulo <b>Super Admin</b>. Aqui você escolhe uma delas para editar.
+            Escolha qual empresa você quer editar. As empresas proprietárias são cadastradas em <b>Empresas proprietárias</b>, logo abaixo.
           </div>
 
           {ownersError && <div className="text-sm text-red-600">{ownersError}</div>}
         </CardContent>
       </Card>
+      )}
 
       {target.type === 'company' ? (
         <>
-          <CompanySettings company={company} onUpdateCompany={onUpdateCompany} onRefreshCompany={onRefreshCompany} />
-          <MessageTemplatesCard />
-          <ClientEmailsCard />
-          <FiscalSettingsCard />
-          <DepositSettingsCard />
-          <AdvancedIntegrations />
-          <RegionalSettingsCard />
-          <MapDefaultCard />
+          <div className="cs-subnav" role="tablist" aria-label="Seções da empresa">
+            {COMPANY_SECTIONS.map((sec) => (
+              <button
+                key={sec.key}
+                type="button"
+                role="tab"
+                aria-selected={section === sec.key}
+                className={section === sec.key ? 'on' : ''}
+                onClick={() => setSection(sec.key)}
+              >
+                <b>{sec.label}</b>
+                <span>{sec.hint}</span>
+              </button>
+            ))}
+          </div>
+          {section === 'dados' && (
+            <CompanySettings company={company} onUpdateCompany={onUpdateCompany} onRefreshCompany={onRefreshCompany} />
+          )}
+          {section === 'proprietarias' && <SuperAdmin only="owners" />}
+          {section === 'cardapio' && <SuperAdmin only="agency" />}
+          {section === 'mensagens' && (
+            <>
+              <ClientEmailsCard />
+              <MessageTemplatesCard />
+            </>
+          )}
+          {section === 'cobranca' && (
+            <>
+              <FiscalSettingsCard />
+              <DepositSettingsCard />
+            </>
+          )}
+          {section === 'regiao' && (
+            <>
+              <RegionalSettingsCard />
+              <MapDefaultCard />
+            </>
+          )}
+          {section === 'avancado' && <AdvancedIntegrations />}
         </>
       ) : (
         <OwnerCompanyEditor
@@ -379,18 +424,18 @@ function OwnerCompanyEditor({
         {/* Dados básicos */}
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label>Nome da Empresa (name) *</Label>
+            <Label>Nome da Empresa *</Label>
             <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome da empresa" />
           </div>
           <div className="space-y-2">
-            <Label>Documento (document)</Label>
+            <Label>Documento</Label>
             <Input value={document} onChange={(e) => setDocument(e.target.value)} placeholder="CNPJ/CPF" />
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label>Telefone (phone)</Label>
+            <Label>Telefone</Label>
             <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(11) 99999-9999" />
           </div>
           <div className="space-y-2">
@@ -400,7 +445,7 @@ function OwnerCompanyEditor({
         </div>
 
         <div className="space-y-2">
-          <Label>Website (site)</Label>
+          <Label>Website</Label>
           <Input value={site} onChange={(e) => setSite(e.target.value)} placeholder="https://empresa.com" />
         </div>
 
@@ -409,37 +454,37 @@ function OwnerCompanyEditor({
           <h3 className="text-sm font-medium mb-4">Endereço</h3>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>CEP (addressZipcode)</Label>
+              <Label>CEP</Label>
               <Input value={addressZipcode} onChange={(e) => setAddressZipcode(e.target.value)} placeholder="00000-000" />
             </div>
             <div className="space-y-2">
-              <Label>Logradouro (addressStreet)</Label>
+              <Label>Logradouro</Label>
               <Input value={addressStreet} onChange={(e) => setAddressStreet(e.target.value)} placeholder="Rua / Avenida" />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4 mt-4">
             <div className="space-y-2">
-              <Label>Número (addressNumber)</Label>
+              <Label>Número</Label>
               <Input value={addressNumber} onChange={(e) => setAddressNumber(e.target.value)} placeholder="123" />
             </div>
             <div className="space-y-2">
-              <Label>Bairro (addressDistrict)</Label>
+              <Label>Bairro</Label>
               <Input value={addressDistrict} onChange={(e) => setAddressDistrict(e.target.value)} placeholder="Centro" />
             </div>
           </div>
 
           <div className="grid grid-cols-3 gap-4 mt-4">
             <div className="space-y-2">
-              <Label>Cidade (addressCity)</Label>
+              <Label>Cidade</Label>
               <Input value={addressCity} onChange={(e) => setAddressCity(e.target.value)} placeholder="Cidade" />
             </div>
             <div className="space-y-2">
-              <Label>Estado (addressState)</Label>
+              <Label>Estado</Label>
               <Input value={addressState} onChange={(e) => setAddressState(e.target.value)} placeholder="UF" />
             </div>
             <div className="space-y-2">
-              <Label>País (addressCountry)</Label>
+              <Label>País</Label>
               <Input value={addressCountry} onChange={(e) => setAddressCountry(e.target.value)} placeholder="Brasil" />
             </div>
           </div>
@@ -447,7 +492,7 @@ function OwnerCompanyEditor({
 
         {/* Observações padrão */}
         <div className="border-t pt-6">
-          <h3 className="text-sm font-medium mb-4">Observações Padrão para Propostas (defaultProposalNotes)</h3>
+          <h3 className="text-sm font-medium mb-4">Observações Padrão para Propostas</h3>
           <Textarea
             value={defaultProposalNotes}
             onChange={(e) => setDefaultProposalNotes(e.target.value)}
