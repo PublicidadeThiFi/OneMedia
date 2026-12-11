@@ -7,7 +7,10 @@ export const ADDON_LABELS: Record<AddonCode, string> = {
   MEDIA_G: 'Mídia extra G (+50 GB)',
   MEDIA_GG: 'Mídia extra GG (+100 GB)',
 };
-export type Addons = Record<AddonCode, number>;
+/** Proprietário extra por ponto: soma ao que o plano inclui. Preço do pacote (tabela antiga). */
+export const MAX_EXTRA_OWNERS = 3;
+export const OWNER_EXTRA_MONTHLY_TOTAL = [0, 99, 113.85, 128.7];
+export type Addons = Record<AddonCode, number> & { OWNER_EXTRA: number };
 
 export type PlanChangeMode = 'NO_CHANGE' | 'CHARGE_NOW' | 'APPLY_NOW' | 'APPLY_NOW_CARRY' | 'SCHEDULED';
 export type PlanChangeStatus = 'PENDING_PAYMENT' | 'SCHEDULED' | 'APPLIED' | 'CANCELED' | 'EXPIRED';
@@ -77,7 +80,7 @@ export interface PlanChangePreview {
 }
 
 export function emptyAddons(): Addons {
-  return { MEDIA_P: 0, MEDIA_M: 0, MEDIA_G: 0, MEDIA_GG: 0 };
+  return { MEDIA_P: 0, MEDIA_M: 0, MEDIA_G: 0, MEDIA_GG: 0, OWNER_EXTRA: 0 };
 }
 
 export function normalizeAddons(value: unknown): Addons {
@@ -87,11 +90,13 @@ export function normalizeAddons(value: unknown): Addons {
     const n = Math.floor(Number(src[code] ?? 0));
     out[code] = Number.isFinite(n) ? Math.min(20, Math.max(0, n)) : 0;
   }
+  const extra = Math.floor(Number(src.OWNER_EXTRA ?? 0));
+  out.OWNER_EXTRA = Number.isFinite(extra) ? Math.min(MAX_EXTRA_OWNERS, Math.max(0, extra)) : 0;
   return out;
 }
 
 export function sameAddons(a: Addons, b: Addons): boolean {
-  return ADDON_CODES.every((code) => (a[code] || 0) === (b[code] || 0));
+  return ADDON_CODES.every((code) => (a[code] || 0) === (b[code] || 0)) && (a.OWNER_EXTRA || 0) === (b.OWNER_EXTRA || 0);
 }
 
 export function brl(value: number): string {
@@ -100,7 +105,9 @@ export function brl(value: number): string {
 
 export function cycleTotal(offer: PlanChangeOffer, addons: Addons): number {
   const months = offer.billingPeriod === 'ANNUAL' ? Math.max(1, offer.monthsCharged || offer.billingCycleMonths) : 1;
-  const extra = ADDON_CODES.reduce((sum, code) => sum + (offer.addonPrices[code] || 0) * (addons[code] || 0), 0);
+  const extra =
+    ADDON_CODES.reduce((sum, code) => sum + (offer.addonPrices[code] || 0) * (addons[code] || 0), 0) +
+    (OWNER_EXTRA_MONTHLY_TOTAL[Math.min(MAX_EXTRA_OWNERS, Math.max(0, addons.OWNER_EXTRA || 0))] || 0);
   return Math.round((offer.amount + extra * months) * 100) / 100;
 }
 
