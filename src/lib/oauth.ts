@@ -48,6 +48,7 @@ export function parseOAuthCallbackParams(loc: Location = window.location) {
   const error = qs.get('error') ?? hs.get('error');
   const errorDescription = qs.get('error_description') ?? hs.get('error_description');
   const next = qs.get('next') ?? hs.get('next');
+  const mfaChallenge = qs.get('mfa_challenge') ?? hs.get('mfa_challenge');
 
   return {
     accessToken: accessToken || null,
@@ -55,5 +56,6 @@ export function parseOAuthCallbackParams(loc: Location = window.location) {
     error: error || null,
     errorDescription: errorDescription || null,
     next: safeInternalNext(next),
+    mfaChallenge: mfaChallenge || null,
   };
 }

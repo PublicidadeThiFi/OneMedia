@@ -12,6 +12,8 @@ type TwoFactorStepProps = {
 
 export function TwoFactorStep({ email, onSubmit, onBack, isLoading, error }: TwoFactorStepProps) {
   const [code, setCode] = useState(['', '', '', '', '', '']);
+  const [useRecovery, setUseRecovery] = useState(false);
+  const [recoveryCode, setRecoveryCode] = useState('');
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   useEffect(() => {
@@ -56,6 +58,13 @@ export function TwoFactorStep({ email, onSubmit, onBack, isLoading, error }: Two
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (useRecovery) {
+      const value = recoveryCode.trim().toUpperCase();
+      if (value.replace(/[^A-Z0-9]/g, '').length < 8) return;
+      await onSubmit({ email, code: value });
+      return;
+    }
+
     const codeString = code.join('');
 
     if (codeString.length !== 6) {
@@ -65,7 +74,9 @@ export function TwoFactorStep({ email, onSubmit, onBack, isLoading, error }: Two
     await onSubmit({ email, code: codeString });
   };
 
-  const isComplete = code.every(digit => digit !== '');
+  const isComplete = useRecovery
+    ? recoveryCode.replace(/[^A-Za-z0-9]/g, '').length >= 8
+    : code.every(digit => digit !== '');
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -78,11 +89,15 @@ export function TwoFactorStep({ email, onSubmit, onBack, isLoading, error }: Two
 
         <h2 className="text-gray-900 mb-2">Confirme sua identidade</h2>
         <p className="text-gray-600 text-sm md:text-base px-2">
-          Digite o código de 6 dígitos enviado para seu método de autenticação configurado
+          {useRecovery
+            ? 'Digite um dos códigos de recuperação que você guardou ao ligar a verificação. Cada código só funciona uma vez.'
+            : 'Abra o aplicativo autenticador do seu celular (Google Authenticator, Microsoft Authenticator ou outro) e digite o código de 6 dígitos do OneMedia.'}
         </p>
-        <p className="text-sm text-gray-500 mt-2 break-all px-2">
-          {email}
-        </p>
+        {email && (
+          <p className="text-sm text-gray-500 mt-2 break-all px-2">
+            {email}
+          </p>
+        )}
       </div>
 
       {/* Global Error */}
@@ -92,7 +107,25 @@ export function TwoFactorStep({ email, onSubmit, onBack, isLoading, error }: Two
         </div>
       )}
 
-      {/* Code Input - 6 digits */}
+      {useRecovery ? (
+        <div>
+          <label htmlFor="recovery-code" className="block text-sm text-gray-700 mb-3 text-center">
+            Código de recuperação
+          </label>
+          <input
+            id="recovery-code"
+            type="text"
+            autoComplete="one-time-code"
+            autoCapitalize="characters"
+            placeholder="XXXX-XXXX"
+            value={recoveryCode}
+            onChange={(e) => setRecoveryCode(e.target.value.slice(0, 12))}
+            className="w-full h-12 text-center text-lg tracking-widest uppercase border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#4F46E5] focus:border-[#4F46E5]"
+            disabled={isLoading}
+            autoFocus
+          />
+        </div>
+      ) : (
       <div>
         <label className="block text-sm text-gray-700 mb-3 text-center">
           Código de verificação
@@ -116,6 +149,22 @@ export function TwoFactorStep({ email, onSubmit, onBack, isLoading, error }: Two
           ))}
 
         </div>
+      </div>
+      )}
+
+      <div className="text-center">
+        <button
+          type="button"
+          onClick={() => {
+            setUseRecovery((v) => !v);
+            setRecoveryCode('');
+            setCode(['', '', '', '', '', '']);
+          }}
+          className="text-sm text-[#4F46E5] hover:underline"
+          disabled={isLoading}
+        >
+          {useRecovery ? 'Usar o código do aplicativo' : 'Perdi o celular: usar código de recuperação'}
+        </button>
       </div>
 
       {/* Buttons */}

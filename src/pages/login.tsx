@@ -21,7 +21,23 @@ type ResendVerificationResponse = {
 
 export default function Login() {
   const navigate = useNavigation();
-  const { login, verifyTwoFactor, requiresTwoFactor, pendingEmail } = useAuth();
+  const { login, verifyTwoFactor, cancelTwoFactor, startTwoFactorChallenge, requiresTwoFactor, pendingEmail } = useAuth();
+
+  // Login pelo Google com 2FA: o retorno guarda o desafio e traz para cá.
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem('onemedia:mfa-challenge');
+      if (!raw) return;
+      sessionStorage.removeItem('onemedia:mfa-challenge');
+      const parsed = JSON.parse(raw) as { challenge?: string; next?: string | null; at?: number };
+      if (parsed?.challenge && Date.now() - Number(parsed.at || 0) < 5 * 60 * 1000) {
+        startTwoFactorChallenge(parsed.challenge, parsed.next ?? null);
+      }
+    } catch {
+      /* ignora */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [isLoading, setIsLoading] = useState(false);
   // "Sou dono do negócio" x "Sou da equipe": mesma autenticação, só muda a orientação.
   const [audience, setAudience] = useState<'owner' | 'team'>(() => {
@@ -219,6 +235,7 @@ export default function Login() {
 
   const handleBackFrom2FA = () => {
     setError(null);
+    cancelTwoFactor();
   };
 
   // Optional: allow /login?next=/somewhere to drive post-login routing for SSO.
@@ -262,9 +279,9 @@ export default function Login() {
       {/* Main Content */}
       <main className="max-w-md mx-auto px-4 py-8 sm:py-20">
         <div className="bg-white rounded-3xl shadow-xl border border-gray-100 p-5 sm:p-10">
-          {requiresTwoFactor && pendingEmail ? (
+          {requiresTwoFactor ? (
             <TwoFactorStep
-              email={pendingEmail}
+              email={pendingEmail || ''}
               onSubmit={handleVerifyTwoFactor}
               onBack={handleBackFrom2FA}
               isLoading={isLoading}

@@ -20,6 +20,7 @@ import { useCompany } from "../contexts/CompanyContext";
 import { useNavigation } from "../contexts/NavigationContext";
 import { GlobalSearch } from "./header/GlobalSearch";
 import { TrialCardBanner } from "./billing/TrialCardBanner";
+import { TwoFactorDeadlineBanner, TwoFactorRequiredScreen, needsTwoFactorSetup } from "./security/TwoFactorGate";
 import { MarketplaceFixGuide } from "./marketplace/MarketplaceFixGuide";
 import { useTrialCard } from "../lib/trialCard";
 import { NoticesBell } from "./header/NoticesBell";
@@ -345,6 +346,11 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
     );
   }
 
+  // Administrativo sem 2FA depois do prazo: o servidor recusa o resto do painel.
+  if (needsTwoFactorSetup(user)) {
+    return <TwoFactorRequiredScreen />;
+  }
+
   if (isProductAccessLoading) {
     return (
       <div className="h-screen w-full flex items-center justify-center bg-gray-50">
@@ -639,6 +645,7 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
           </header>
 
           <TrialCardBanner />
+          <TwoFactorDeadlineBanner />
 
           {requestedModule === "OOH" &&
             !cardGate &&

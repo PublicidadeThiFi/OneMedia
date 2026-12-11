@@ -3,9 +3,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
-import { Switch } from '../ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { User, UserRoleType, UserStatus, TwoFactorType } from '../../types';
+import { User, UserRoleType, UserStatus } from '../../types';
 
 interface UserEditDialogProps {
   open: boolean;
@@ -19,8 +18,6 @@ export function UserEditDialog({ open, onOpenChange, user, currentRoles, onSave 
   const [name, setName] = useState(user.name);
   const [phone, setPhone] = useState(user.phone || '');
   const [status, setStatus] = useState<UserStatus>(user.status);
-  const [twoFactorEnabled, setTwoFactorEnabled] = useState<boolean>(user.twoFactorEnabled);
-  const [twoFactorType, setTwoFactorType] = useState<TwoFactorType>(user.twoFactorType || TwoFactorType.TOTP);
   const [selectedRoles, setSelectedRoles] = useState<UserRoleType[]>(currentRoles);
 
   const allRoleOptions = [
@@ -56,8 +53,6 @@ export function UserEditDialog({ open, onOpenChange, user, currentRoles, onSave 
     const updates: Partial<User> = {
       name: name.trim(),
       phone: phone.trim() || undefined,
-      twoFactorEnabled,
-      twoFactorType: twoFactorEnabled ? twoFactorType : undefined,
     };
     onSave({ updates, status, roles: selectedRoles });
   };
@@ -137,36 +132,16 @@ export function UserEditDialog({ open, onOpenChange, user, currentRoles, onSave 
             </div>
           </div>
 
-          {/* 2FA */}
-          <div className="space-y-4 border-t pt-4">
-            <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-              <div>
-                <p className="text-gray-900 mb-1">2FA Habilitado (twoFactorEnabled)</p>
-                <p className="text-sm text-gray-600">Autenticação de 2 Fatores</p>
-              </div>
-              <Switch checked={twoFactorEnabled} onCheckedChange={(checked: boolean) => setTwoFactorEnabled(checked)} />
+          {/* 2FA: cada pessoa liga no próprio Perfil (não dá para ligar pelos outros). */}
+          <div className="border-t pt-4">
+            <div className="p-4 bg-gray-50 rounded-lg">
+              <p className="text-gray-900 mb-1">
+                Verificação em duas etapas: {user.twoFactorEnabled ? 'ligada' : 'desligada'}
+              </p>
+              <p className="text-sm text-gray-600">
+                Cada pessoa liga no próprio Perfil, com o aplicativo autenticador do celular.
+              </p>
             </div>
-
-            {twoFactorEnabled && (
-              <div className="space-y-2">
-                <Label htmlFor="editTwoFactorType">Tipo de 2FA (twoFactorType)</Label>
-                <Select
-                  value={twoFactorType}
-                  onValueChange={(v: string) => setTwoFactorType(v as TwoFactorType)}
-                >
-                  <SelectTrigger id="editTwoFactorType">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={TwoFactorType.TOTP}>
-                      App Autenticador (TOTP)
-                    </SelectItem>
-                    <SelectItem value={TwoFactorType.EMAIL}>Email</SelectItem>
-                    <SelectItem value={TwoFactorType.SMS}>SMS</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
           </div>
 
           {/* Botões */}

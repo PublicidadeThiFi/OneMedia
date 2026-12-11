@@ -21,7 +21,7 @@ export default function OAuthCallback() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const { accessToken, refreshToken, error, errorDescription, next } = parseOAuthCallbackParams();
+      const { accessToken, refreshToken, error, errorDescription, next, mfaChallenge } = parseOAuthCallbackParams();
       stripOAuthCallbackParams('/oauth-callback');
 
       if (error) {
@@ -39,6 +39,21 @@ export default function OAuthCallback() {
 
         const extra = errorDescription ? `\n${String(errorDescription)}` : '';
         setErrorMsg(`${friendly}${extra}`);
+        return;
+      }
+
+      if (mfaChallenge) {
+        // Conta com verificação em duas etapas: falta o código do aplicativo.
+        // Vai pela sessionStorage (dura só esta aba; o desafio expira em 5 min).
+        try {
+          sessionStorage.setItem(
+            'onemedia:mfa-challenge',
+            JSON.stringify({ challenge: mfaChallenge, next, at: Date.now() }),
+          );
+        } catch {
+          /* sem storage: o usuário entra de novo */
+        }
+        navigate('/login');
         return;
       }
 

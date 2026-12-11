@@ -1,4 +1,5 @@
 const OAUTH_PARAM_KEYS = [
+  'mfa_challenge',
   'access_token',
   'refresh_token',
   'token',
