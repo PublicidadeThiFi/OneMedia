@@ -21,6 +21,8 @@ interface ProposalsTableProps {
   onEditProposal: (proposal: Proposal) => void;
   onSendProposal: (proposal: Proposal) => void;
   onDuplicateProposal?: (proposal: Proposal) => void;
+  /** Tutorial aberto com lista vazia: mostra uma proposta fictícia para os passos apontarem. */
+  demo?: boolean;
 }
 
 export function ProposalsTable({
@@ -29,7 +31,47 @@ export function ProposalsTable({
   onEditProposal,
   onSendProposal,
   onDuplicateProposal,
+  demo = false,
 }: ProposalsTableProps) {
+  if (proposals.length === 0 && demo) {
+    return (
+      <div className="overflow-x-auto">
+        <table className="w-full">
+          <thead className="bg-gray-50 border-b border-gray-200">
+            <tr>
+              <th className="px-6 py-3 text-left text-xs text-gray-500">Proposta</th>
+              <th className="px-6 py-3 text-left text-xs text-gray-500">Cliente</th>
+              <th className="px-6 py-3 text-left text-xs text-gray-500">Valor</th>
+              <th className="px-6 py-3 text-left text-xs text-gray-500">Status</th>
+              <th className="px-6 py-3 text-left text-xs text-gray-500">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr className="border-b border-gray-100">
+              <td className="px-6 py-4 text-gray-900">
+                Campanha de verão (exemplo)
+                <span className="ml-2 rounded-full border px-2 py-0.5 text-xs" style={{ borderColor: '#a5b4fc', color: '#4338ca' }}>Exemplo do tutorial</span>
+              </td>
+              <td className="px-6 py-4 text-gray-600">Cliente Exemplo Ltda.</td>
+              <td className="px-6 py-4 text-gray-900">R$ 12.500,00</td>
+              <td className="px-6 py-4 text-gray-600">Rascunho</td>
+              <td className="px-6 py-4">
+                <div className="flex items-center gap-2">
+                  <Button type="button" variant="ghost" size="sm" disabled data-tour="proposals-details" aria-label="Ver detalhes">
+                    <Eye className="w-4 h-4" />
+                  </Button>
+                  <Button type="button" variant="ghost" size="sm" disabled data-tour="proposals-sharing" aria-label="Enviar proposta">
+                    <Send className="w-4 h-4" />
+                  </Button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+
   if (proposals.length === 0) {
     return (
       <div className="text-center py-12">

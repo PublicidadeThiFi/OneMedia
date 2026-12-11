@@ -1,3 +1,5 @@
+import "./marketplace/marketplace-inquiries.css";
+import { useTutorialDemo } from "../tutorials/useTutorialDemo";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
@@ -77,6 +79,7 @@ function errorMessage(error: unknown) {
 
 export function MarketplaceInquiries() {
   const navigate = useNavigation();
+  const tutorialDemo = useTutorialDemo("marketplace-inquiries");
   const [items, setItems] = useState<MarketplaceInquiryOperatorItem[]>([]);
   const [selected, setSelected] =
     useState<MarketplaceInquiryOperatorItem | null>(null);
@@ -190,8 +193,8 @@ export function MarketplaceInquiries() {
 
   return (
     <div className="h-full overflow-y-auto bg-gray-50 p-4 md:p-6">
-      <div className="mx-auto max-w-[1500px] space-y-5">
-        <header className="flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm lg:flex-row lg:items-center lg:justify-between">
+      <div className="mi-page">
+        <header className="mi-card mi-header" data-tour="inquiries-overview">
           <div>
             <p className="text-sm font-medium text-indigo-600">
               Marketplace OneMedia
@@ -208,16 +211,16 @@ export function MarketplaceInquiries() {
             type="button"
             onClick={refresh}
             disabled={loading}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+            className="mi-refresh"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{" "}
             Atualizar
           </button>
         </header>
 
-        <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <div className="relative flex-1 md:max-w-lg">
+        <section className="mi-card mi-filters-card" data-tour="inquiries-filters">
+          <div className="mi-filters">
+            <div className="relative mi-search">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
               <input
                 value={query}
@@ -247,15 +250,15 @@ export function MarketplaceInquiries() {
           </div>
         </section>
 
-        <div className="grid min-h-[620px] gap-5 xl:grid-cols-[minmax(0,1.08fr)_minmax(380px,0.92fr)]">
-          <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+        <div className="mi-grid">
+          <section className="mi-card mi-list" data-tour="inquiries-list">
             {loading ? (
-              <div className="flex min-h-[480px] items-center justify-center text-sm text-gray-500">
+              <div className="mi-empty text-sm text-gray-500">
                 <LoaderCircle className="mr-2 h-5 w-5 animate-spin" />{" "}
                 Carregando solicitações…
               </div>
             ) : items.length === 0 ? (
-              <div className="flex min-h-[480px] flex-col items-center justify-center px-6 text-center">
+              <div className="mi-empty mi-empty-col">
                 <MessageSquareText className="h-10 w-10 text-gray-300" />
                 <h2 className="mt-3 text-lg font-semibold text-gray-900">
                   Nenhuma solicitação encontrada
@@ -277,7 +280,7 @@ export function MarketplaceInquiries() {
                       key={item.id}
                       type="button"
                       onClick={() => setSelected(item)}
-                      className={`flex w-full gap-4 p-4 text-left transition ${active ? "bg-indigo-50/70" : "hover:bg-gray-50"}`}
+                      className={`mi-item ${active ? "mi-item-active" : ""}`}
                     >
                       <div className="h-20 w-24 flex-none overflow-hidden rounded-xl bg-gray-100">
                         {image ? (
@@ -350,10 +353,23 @@ export function MarketplaceInquiries() {
             </footer>
           </section>
 
-          <aside className="rounded-2xl border border-gray-200 bg-white shadow-sm">
+          <aside className="mi-card mi-details" data-tour="inquiries-details">
             {!selected ? (
-              <div className="flex min-h-[480px] items-center justify-center px-6 text-center text-sm text-gray-500">
-                Selecione uma solicitação para ver os detalhes.
+              <div className="mi-empty mi-empty-col text-sm text-gray-500">
+                <p>Selecione uma solicitação para ver os detalhes.</p>
+                {tutorialDemo ? (
+                  <div className="mi-demo" data-tour="inquiries-actions">
+                    <span className="mi-demo-badge">Exemplo do tutorial</span>
+                    <p className="font-semibold text-gray-900">Outdoor Av. Principal</p>
+                    <p className="text-xs text-gray-500">Maria Exemplo · 01/02 a 14/02 · Lançamento</p>
+                    <div className="mi-demo-actions">
+                      <button type="button" disabled>Abrir conversa</button>
+                      <button type="button" disabled>Marcar contato</button>
+                      <button type="button" disabled className="mi-demo-primary">Converter em proposta</button>
+                      <button type="button" disabled>Recusar</button>
+                    </div>
+                  </div>
+                ) : null}
               </div>
             ) : (
               <div className="space-y-5 p-5">
@@ -399,7 +415,7 @@ export function MarketplaceInquiries() {
                   </section>
                 )}
 
-                <div className="grid gap-3 rounded-xl bg-gray-50 p-4 text-sm sm:grid-cols-2">
+                <div className="mi-facts rounded-xl bg-gray-50 p-4 text-sm">
                   <div className="flex gap-2">
                     <CalendarDays className="mt-0.5 h-4 w-4 text-gray-400" />
                     <span>
@@ -475,9 +491,9 @@ export function MarketplaceInquiries() {
                   </section>
                 )}
 
-                <section className="border-t border-gray-100 pt-4">
+                <section className="border-t border-gray-100 pt-4" data-tour="inquiries-actions">
                   <h3 className="mb-3 font-semibold text-gray-900">Ações</h3>
-                  <div className="grid gap-2 sm:grid-cols-2">
+                  <div className="mi-actions">
                     {selected.conversation?.id && (
                       <button
                         type="button"

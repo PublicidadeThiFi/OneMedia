@@ -66,6 +66,8 @@ function normalizeSession(session: TutorialSession): TutorialSession | null {
 
 
 
+const GLOBAL_TUTORIAL_SCOPES = new Set<string>(['assistant']);
+
 function getTutorialScopeModuleKey(sessionOrDefinition: { moduleKey: TutorialModuleKey; scopeModuleKey?: TutorialScopeModuleKey }): TutorialScopeModuleKey {
   return (sessionOrDefinition.scopeModuleKey ?? sessionOrDefinition.moduleKey) as TutorialScopeModuleKey;
 }
@@ -375,6 +377,8 @@ function suppressAutoOpen(moduleKey: TutorialScopeModuleKey, durationMs = 1200) 
   useEffect(() => {
     if (!activeTutorial || !currentModule) return;
     if (getTutorialScopeModuleKey(activeTutorial) === currentModule) return;
+    // Tutoriais que não pertencem a uma página (ex.: chat do assistente) valem em qualquer tela.
+    if (GLOBAL_TUTORIAL_SCOPES.has(String(getTutorialScopeModuleKey(activeTutorial)))) return;
 
     setActiveTutorial((current) => {
       current?.onClose?.();

@@ -15,6 +15,9 @@ export type TutorialModuleKey =
   | 'activities'
   | 'settings'
   | 'superadmin'
+  | 'marketplace-inquiries'
+  | 'marketplace-management'
+  | 'assistant'
   | 'proposals-create-flow'
   | 'mediamap-move-flow'
   | 'mediamap-create-flow'
@@ -42,7 +45,10 @@ export type TutorialScopeModuleKey =
   | 'promotions'
   | 'activities'
   | 'settings'
-  | 'superadmin';
+  | 'superadmin'
+  | 'marketplace-inquiries'
+  | 'marketplace-management'
+  | 'assistant';
 
 export type TutorialPlacement = 'top' | 'right' | 'bottom' | 'left' | 'center';
 

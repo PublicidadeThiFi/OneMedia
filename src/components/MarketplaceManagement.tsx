@@ -323,7 +323,7 @@ function ProfileEditor({
   };
 
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+    <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm" data-tour="mm-editor">
       <div className="flex flex-col gap-3 border-b border-gray-100 pb-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <p className="text-sm font-medium text-indigo-600">Edição pública</p>
@@ -409,7 +409,7 @@ function ProfileEditor({
         </div>
       ) : null}
 
-      <div className="mt-5 grid gap-4 md:grid-cols-2">
+      <div className="mt-5 grid gap-4 md:grid-cols-2" data-tour="mm-status">
         <label className="space-y-1 text-sm font-medium text-gray-700">
           Status da publicação
           <select
@@ -767,7 +767,7 @@ export function MarketplaceManagement() {
   return (
     <div className="h-full overflow-y-auto bg-gray-50 p-4 md:p-6">
       <div className="mx-auto max-w-[1500px] space-y-5">
-        <header className="flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm lg:flex-row lg:items-center lg:justify-between">
+        <header className="flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm lg:flex-row lg:items-center lg:justify-between" data-tour="mm-overview">
           <div>
             <p className="text-sm font-medium text-indigo-600">
               Marketplace OneMedia
@@ -795,7 +795,7 @@ export function MarketplaceManagement() {
           <MarketplacePlanBanner refreshKey={refreshVersion + bannerKey} onEnabledChange={setCompanyEnabled} />
         ) : null}
 
-        <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+        <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm" data-tour="mm-tabs">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex rounded-xl bg-gray-100 p-1">
               <button
@@ -881,7 +881,7 @@ export function MarketplaceManagement() {
         ) : tab === "profiles" ? (
           profiles.length ? (
             <div className="grid gap-5 xl:grid-cols-[360px_minmax(0,1fr)]">
-              <section className="space-y-3">
+              <section className="space-y-3" data-tour="mm-points">
                 {profiles.map((item) => {
                   const selected = item.mediaPointId === selectedProfileId;
                   return (

@@ -1,4 +1,5 @@
 import { Component, type ReactNode, useEffect, useMemo, useState } from 'react';
+import { useTutorialDemo } from '../tutorials/useTutorialDemo';
 import { CheckCircle, Edit, FileText, Plus, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardContent } from './ui/card';
@@ -54,6 +55,7 @@ class ProposalDetailsErrorBoundary extends Component<
 }
 
 export function Proposals({ onNavigate }: ProposalsProps) {
+  const proposalsTutorialDemo = useTutorialDemo('proposals');
   // Filtros básicos
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -539,6 +541,7 @@ const handleViewDetails = async (proposal: Proposal) => {
           onEditProposal={handleEditProposal}
           onSendProposal={handleSendProposal}
           onDuplicateProposal={handleDuplicateProposal}
+          demo={proposalsTutorialDemo}
         />
 
         <div className="flex items-center justify-between px-6 py-4 border-t">

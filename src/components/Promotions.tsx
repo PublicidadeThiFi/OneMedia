@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTutorialDemo } from '../tutorials/useTutorialDemo';
 import { useTutorial } from '../contexts/TutorialContext';
 import { Plus, Trash2, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
@@ -59,6 +60,7 @@ function isoToDateInput(iso?: string | null) {
 
 export function Promotions() {
   const { openModuleTutorial } = useTutorial();
+  const promotionsTutorialDemo = useTutorialDemo('promotions');
   const [loading, setLoading] = useState(true);
   const [meta, setMeta] = useState<PromotionsMeta | null>(null);
   const [items, setItems] = useState<PromotionRecord[]>([]);
@@ -237,7 +239,27 @@ export function Promotions() {
         <div className="text-sm text-gray-500">Carregando...</div>
       ) : (
         <div className="space-y-4" data-tour="promotions-list">
-          {grouped.length === 0 ? (
+          {grouped.length === 0 && promotionsTutorialDemo ? (
+            <Card className="overflow-hidden">
+              <CardHeader className="py-4">
+                <CardTitle className="text-base">
+                  Outdoor Av. Principal (exemplo){' '}
+                  <span className="ml-2 rounded-full border px-2 py-0.5 text-xs font-normal" style={{ borderColor: '#a5b4fc', color: '#4338ca' }}>Exemplo do tutorial</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pb-5">
+                <div className="flex flex-col gap-2 border rounded-lg p-3" data-tour="promotions-validity">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="secondary" data-tour="promotions-scope">Face: A (fluxo)</Badge>
+                    <Badge>10% de desconto</Badge>
+                    <Badge variant="outline">Mídia Kit</Badge>
+                  </div>
+                  <div className="text-xs text-blue-700" data-tour="promotions-impact">Promoções podem impactar o Mídia Kit e a criação de propostas.</div>
+                  <div className="text-xs text-gray-600">De 01/01 até 31/01 (exemplo, nada é salvo)</div>
+                </div>
+              </CardContent>
+            </Card>
+          ) : grouped.length === 0 ? (
             <Card>
               <CardContent className="p-6 text-sm text-gray-600">Nenhuma promoção cadastrada.</CardContent>
             </Card>

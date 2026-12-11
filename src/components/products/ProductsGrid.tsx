@@ -8,12 +8,15 @@ interface ProductsGridProps {
   products: Product[];
   onEditProduct: (product: Product) => void;
   onDeleteProduct: (product: Product) => void;
+  /** Exemplo fictício do tutorial: botões desligados. */
+  demo?: boolean;
 }
 
 export function ProductsGrid({
   products,
   onEditProduct,
   onDeleteProduct,
+  demo = false,
 }: ProductsGridProps) {
   const getTypeColor = (type: ProductType) => {
     return type === ProductType.PRODUTO 
@@ -56,6 +59,11 @@ export function ProductsGrid({
                       Adicional
                     </Badge>
                   )}
+                  {demo && (
+                    <Badge variant="outline" className="text-xs" style={{ borderColor: '#a5b4fc', color: '#4338ca' }}>
+                      Exemplo do tutorial
+                    </Badge>
+                  )}
                 </div>
                 <h3 className="text-gray-900 mb-1">{product.name}</h3>
                 {product.description && (
@@ -84,6 +92,7 @@ export function ProductsGrid({
                 size="sm" 
                 className="flex-1"
                 data-tour="products-edit"
+                disabled={demo}
                 onClick={() => onEditProduct(product)}
               >
                 <Edit className="w-4 h-4 mr-2" />
@@ -92,6 +101,7 @@ export function ProductsGrid({
               <Button 
                 variant="outline" 
                 size="sm"
+                disabled={demo}
                 onClick={() => onDeleteProduct(product)}
                 aria-label="Excluir produto"
               >

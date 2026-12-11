@@ -12,6 +12,7 @@ import {
   MapPin,
   MessageSquarePlus,
   Mic,
+  HelpCircle,
   MicOff,
   Paperclip,
   SendHorizonal,
@@ -68,6 +69,7 @@ import { AssistantDataPointRenderer } from "./renderers/AssistantDataPointRender
 import { RecurringOperationalBlockPanel } from "./RecurringOperationalBlockPanel";
 import { CampaignPlannerFoundationPanel } from "./CampaignPlannerFoundationPanel";
 import { FileDropZone } from '../ui/file-dropzone';
+import { useTutorial } from '../../contexts/TutorialContext';
 
 function formatTime(value: string) {
   try {
@@ -95,6 +97,7 @@ const entityLabels: Partial<Record<AssistantEntityType, string>> = {
 };
 
 export function AssistantLauncher() {
+  const { openModuleTutorial, maybeOpenModuleTutorial } = useTutorial();
   const {
     isOpen,
     isSending,
@@ -169,6 +172,16 @@ export function AssistantLauncher() {
   const [importReviewAfterMessageId, setImportReviewAfterMessageId] = useState<
     string | null
   >(null);
+
+  // Primeira vez que abre o chat: mostra o passo a passo do assistente.
+  useEffect(() => {
+    if (!isOpen) return;
+    const timer = window.setTimeout(() => {
+      void maybeOpenModuleTutorial('assistant');
+    }, 600);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
 
   useEffect(() => {
     const sessionId = importSession?.sessionId;
@@ -447,7 +460,7 @@ export function AssistantLauncher() {
           }}
         >
           <div className="flex h-full min-h-0 flex-col bg-white">
-            <div className="border-b border-slate-200 bg-white px-5 py-3 pr-12">
+            <div className="border-b border-slate-200 bg-white px-5 py-3" style={{ paddingRight: 92 }} data-tour="assistant-header">
               <div className="flex items-center gap-3">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EEF2FF] text-[#4F46E5]">
                   <Sparkles className="h-4 w-4" />
@@ -471,6 +484,17 @@ export function AssistantLauncher() {
                 </div>
                 <button
                   type="button"
+                  aria-label="Como usar o assistente"
+                  title="Como usar o assistente"
+                  data-tour="assistant-help"
+                  onClick={() => openModuleTutorial('assistant', { trackProgress: false })}
+                  style={{ right: 52 }}
+                  className="absolute top-4 inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                >
+                  <HelpCircle className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
                   aria-label="Fechar assistente OneMedia"
                   onClick={() => setIsOpen(false)}
                   className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-300"
@@ -482,6 +506,7 @@ export function AssistantLauncher() {
 
             <div
               ref={messagesViewportRef}
+              data-tour="assistant-messages"
               onScroll={handleMessagesScroll}
               className="relative min-h-0 flex-1 overflow-y-auto bg-[#F8FAFC] px-4 py-4"
             >
@@ -1830,7 +1855,7 @@ export function AssistantLauncher() {
                 ) : null}
 
                 <FileDropZone label="Solte o arquivo para anexar">
-                  <div className="rounded-[22px] border border-slate-200 bg-slate-50 p-2 shadow-sm">
+                  <div className="rounded-[22px] border border-slate-200 bg-slate-50 p-2 shadow-sm" data-tour="assistant-composer">
                     {/* Preview do arquivo anexado */}
                     {attachedFile && (
                       <div className="mb-2 flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2">
@@ -1870,11 +1895,11 @@ export function AssistantLauncher() {
                     />
 
                     <div className="flex items-center justify-between gap-3 border-t border-slate-200 px-2 pt-2">
-                      <div className="flex items-center gap-2 text-[11px] text-slate-500">
+                      <div className="flex items-center gap-2 text-[11px] text-slate-500" data-tour="assistant-confirm">
                         <ShieldCheck className="h-3.5 w-3.5" />
                         Escritas pedem sua confirmação.
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2" data-tour="assistant-tools">
                         {/* Input de arquivo oculto */}
                         <input
                           ref={fileInputRef}
