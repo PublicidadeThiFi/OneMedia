@@ -95,6 +95,13 @@ export function ClientEmailsCard() {
             checked={settings.campaignLive}
             onChange={(v) => void save('campaignLive', { campaignLive: v })}
           />
+          <Row
+            id="checkingOnEnd"
+            label="Checking final"
+            hint="No dia seguinte ao fim da campanha, se houver fotos. Leva o PDF do checking e o link de acompanhamento."
+            checked={settings.checkingOnEnd}
+            onChange={(v) => void save('checkingOnEnd', { checkingOnEnd: v })}
+          />
         </div>
 
         <div>

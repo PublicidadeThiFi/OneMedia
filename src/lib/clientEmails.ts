@@ -5,6 +5,7 @@ export type BillingStep = 'before3' | 'dueToday' | 'after1' | 'after7';
 export type ClientEmailSettings = {
   proposalApproved: boolean;
   campaignLive: boolean;
+  checkingOnEnd: boolean;
   billing: Record<BillingStep, boolean>;
 };
 
@@ -20,6 +21,7 @@ export function readClientEmailSettings(raw: any): ClientEmailSettings {
   return {
     proposalApproved: raw?.proposalApproved === true,
     campaignLive: raw?.campaignLive === true,
+    checkingOnEnd: raw?.checkingOnEnd === true,
     billing: {
       before3: b.before3 === true,
       dueToday: b.dueToday === true,
@@ -30,7 +32,7 @@ export function readClientEmailSettings(raw: any): ClientEmailSettings {
 }
 
 export function countEnabled(s: ClientEmailSettings): number {
-  return [s.proposalApproved, s.campaignLive, ...Object.values(s.billing)].filter(Boolean).length;
+  return [s.proposalApproved, s.campaignLive, s.checkingOnEnd, ...Object.values(s.billing)].filter(Boolean).length;
 }
 
 /** Aceita e-mails separados por vírgula, ponto e vírgula ou espaço. null = algum inválido ou mais de 5. */
