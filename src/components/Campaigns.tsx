@@ -14,6 +14,7 @@ import { formatBRL, safeDate } from '../lib/format';
 import { useTutorial } from '../contexts/TutorialContext';
 import apiClient from '../lib/apiClient';
 import { isAwaitingInstallation } from '../lib/campaignInstallation';
+import { CheckingReportDialog } from './campaigns/CheckingReportDialog';
 
 export function Campaigns() {
   const { activeTutorial, maybeOpenModuleTutorial, openModuleTutorial } = useTutorial();
@@ -146,6 +147,26 @@ export function Campaigns() {
       })
       .catch(() => undefined);
   }, [pendingDetailsId, loading, campaigns]);
+
+  // Assistente: "me manda o checking da campanha X" → /app/campaigns?checking=<id>.
+  // Também relê ?campaignId= quando a navegação acontece com a tela já aberta.
+  const [checkingCampaignId, setCheckingCampaignId] = useState<string | null>(null);
+  useEffect(() => {
+    const readDeepLink = () => {
+      const params = new URLSearchParams(window.location.search);
+      const checking = params.get('checking');
+      const details = params.get('campaignId');
+      if (details) setPendingDetailsId(details);
+      if (!checking) return;
+      params.delete('checking');
+      const next = params.toString();
+      window.history.replaceState({}, '', `${window.location.pathname}${next ? `?${next}` : ''}`);
+      setCheckingCampaignId(checking);
+    };
+    readDeepLink();
+    window.addEventListener('onemedia:navigate', readDeepLink);
+    return () => window.removeEventListener('onemedia:navigate', readDeepLink);
+  }, []);
 
   // Handlers
   const handleViewDetails = (campaign: Campaign, tab: string = 'summary') => {
@@ -314,6 +335,14 @@ export function Campaigns() {
           refetch();
         }}
       />
+
+      {checkingCampaignId && (
+        <CheckingReportDialog
+          campaignId={checkingCampaignId}
+          open={!!checkingCampaignId}
+          onOpenChange={(open: boolean) => !open && setCheckingCampaignId(null)}
+        />
+      )}
 
       <CampaignReportDialog
         open={!!reportDialogCampaign}
