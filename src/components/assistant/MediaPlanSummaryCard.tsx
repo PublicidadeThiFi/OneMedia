@@ -1,8 +1,9 @@
 import type { AssistantMediaPlan } from '../../types/assistant';
 import { MediaFaceCard } from './MediaFaceCard';
 import { MediaPlanLimitationsCard } from './MediaPlanLimitationsCard';
+import { formatMoney } from '../../lib/format';
 
-const money = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const money = (value: number) => formatMoney(value);
 const date = (value: string) => new Date(`${value.slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR');
 
 export function MediaPlanSummaryCard({ plan }: { plan: AssistantMediaPlan }) {

@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { FileDropZone } from '../ui/file-dropzone';
 import { applyNet, piNetFactor } from '../../lib/piNet';
+import { formatMoney } from '../../lib/format';
 
 /**
  * Onda 2: PI recebido da agência vira proposta aprovada.
@@ -78,7 +79,7 @@ type Row = {
 
 const NEW_CLIENT = '__new__';
 const brl = (n: number | null | undefined) =>
-  n == null ? '-' : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(n);
+  n == null ? '-' : formatMoney(n);
 const dateBr = (d: string | null) => (d ? d.split('-').reverse().join('/') : '-');
 const MATCHED_BY: Record<string, string> = {
   ADVERTISER_CNPJ: 'CNPJ do anunciante',

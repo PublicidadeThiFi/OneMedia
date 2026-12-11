@@ -60,6 +60,16 @@ export function formatBRL(value?: unknown, fallback: string = 'R$ 0,00') {
   }).format(rounded);
 }
 
+/** Dinheiro na moeda da empresa (sem fallback de texto). Use nos painéis internos. */
+export function formatMoney(value: unknown, opts: { maximumFractionDigits?: number } = {}): string {
+  const n = Number((value as any)?.toNumber ? (value as any).toNumber() : value);
+  return new Intl.NumberFormat(regional.locale, {
+    style: 'currency',
+    currency: regional.currency,
+    ...(opts.maximumFractionDigits !== undefined ? { minimumFractionDigits: 0, maximumFractionDigits: opts.maximumFractionDigits } : {}),
+  }).format(Number.isFinite(n) ? n : 0);
+}
+
 export function formatBRLFromCents(cents?: unknown, fallback: string = 'R$ 0,00') {
   const n =
     typeof cents === 'number'

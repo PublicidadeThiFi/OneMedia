@@ -1,8 +1,9 @@
 import type { DashboardFilters, DrilldownCellValue, DrilldownRow, TimeseriesPoint } from './types';
+import { formatMoney } from '../lib/format';
 
 export function formatCurrency(cents: number) {
   const value = (cents ?? 0) / 100;
-  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  return formatMoney(value);
 }
 
 export function seedNumber(seed: string) {

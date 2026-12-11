@@ -10,6 +10,7 @@ import { Checkbox } from '../ui/checkbox';
 import { ProposalItem, Product, ProductType } from '../../types';
 import { useCompany } from '../../contexts/CompanyContext';
 import { useProducts } from '../../hooks/useProducts';
+import { formatMoney } from '../../lib/format';
 
 interface ProductSelectionDialogProps {
   open: boolean;
@@ -40,7 +41,7 @@ function parseLocalDate(yyyyMmDd: string) {
 
 function formatCurrency(value: number) {
   const safe = Number.isFinite(value) ? value : 0;
-  return safe.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  return formatMoney(safe);
 }
 
 export function ProductSelectionDialog({

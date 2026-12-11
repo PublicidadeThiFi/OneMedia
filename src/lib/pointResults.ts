@@ -1,3 +1,4 @@
+import { formatMoney } from './format';
 /** Onda 4: resultado por ponto (receita x custos) e alertas de contrato/alvará. */
 
 export type PointResultRow = {
@@ -64,7 +65,7 @@ export function periodRange(endMonth: string, period: PointPeriod): { from: stri
 }
 
 export function brl(value: number): string {
-  return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  return formatMoney(value || 0);
 }
 
 export function pct(value: number | null): string {

@@ -9,6 +9,7 @@ import { MediaSelectionDrawer } from './MediaSelectionDrawer';
 import { ProductSelectionDialog } from './ProductSelectionDialog';
 import { ProposalItemEditDialog } from './ProposalItemEditDialog';
 import { useTutorial } from '../../contexts/TutorialContext';
+import { formatMoney } from '../../lib/format';
 
 function parsePercentageInput(value: string): number | null {
   const cleaned = value.trim().replace(/\s/g, '').replace(/[^0-9.,]/g, '');
@@ -192,10 +193,7 @@ export function ProposalStep2Items({
   };
 
   const formatCurrency = (value: number) => {
-    return value.toLocaleString('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
-    });
+    return formatMoney(value);
   };
 
   const formatDate = (date?: Date) => {

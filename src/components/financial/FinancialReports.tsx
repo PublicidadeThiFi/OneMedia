@@ -26,6 +26,7 @@ import {
 } from '../ui/table';
 import { BillingStatus, CashFlowType } from '../../types';
 import { useFinancialReports } from '../../hooks/useFinancialReports';
+import { formatMoney } from '../../lib/format';
 
 type PeriodMode = 'monthly' | 'semiannual' | 'custom';
 
@@ -63,7 +64,7 @@ function diffInDaysInclusive(dateFrom: string, dateTo: string) {
 }
 
 function formatMoney(value: number) {
-  return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  return formatMoney(value || 0);
 }
 
 function formatDateBr(value?: string | Date | null) {

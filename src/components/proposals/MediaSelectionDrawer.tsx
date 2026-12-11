@@ -10,6 +10,7 @@ import apiClient from '../../lib/apiClient';
 import { MediaPoint, MediaPointOwner, MediaType, MediaUnit, ProductionCosts, ProposalItem, ProposalItemDiscountApplyTo } from '../../types';
 import { useCompany } from '../../contexts/CompanyContext';
 import { resolveProductionCosts } from '../../lib/productionCosts';
+import { formatMoney } from '../../lib/format';
 
 interface MediaSelectionDrawerProps {
   open: boolean;
@@ -118,7 +119,7 @@ function resolveEffectiveProductionCosts(unit: Partial<{ productionCosts: Produc
 }
 
 function formatPrice(value: number) {
-  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  return formatMoney(value);
 }
 
 function formatAddress(point: MediaPoint) {

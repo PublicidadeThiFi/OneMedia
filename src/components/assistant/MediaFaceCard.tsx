@@ -1,6 +1,7 @@
 import type { AssistantMediaCandidate } from '../../types/assistant';
+import { formatMoney } from '../../lib/format';
 
-const money = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const money = (value: number) => formatMoney(value);
 const availabilityLabel = { available: 'Disponibilidade confirmada', unavailable: 'Indisponível', partially_available: 'Disponibilidade parcial', unknown: 'Disponibilidade não confirmada', invalid: 'Cadastro inválido' } as const;
 
 export function MediaFaceCard({ face }: { face: AssistantMediaCandidate }) {

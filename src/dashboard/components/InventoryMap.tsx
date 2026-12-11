@@ -4,6 +4,7 @@ import { CircleMarker, MapContainer, Popup, TileLayer, useMap } from 'react-leaf
 import L from 'leaflet';
 import { Button } from '../../components/ui/button';
 import type { InventoryMapPin } from '../contracts/inventory';
+import { formatMoney } from '../../lib/format';
 
 type NormalizedPin = InventoryMapPin & {
   lat: number;
@@ -238,7 +239,7 @@ export function InventoryMap(props: {
                     </div>
                     <div className="text-xs text-gray-600">
                       <p>{pin.subcategory || pin.type || 'Inventário'}{pin.environment ? ` • ${pin.environment}` : ''}</p>
-                      <p>Receita: {typeof pin.revenueCents === 'number' ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(pin.revenueCents / 100) : '—'}</p>
+                      <p>Receita: {typeof pin.revenueCents === 'number' ? formatMoney(pin.revenueCents / 100) : '—'}</p>
                     </div>
                     <Button className="h-8 w-full" variant="outline" onClick={() => props.onPinClick?.(pin)}>
                       Abrir detalhe
