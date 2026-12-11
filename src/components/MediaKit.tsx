@@ -28,6 +28,8 @@ import { toast } from 'sonner';
 import apiClient, { publicApiClient } from '../lib/apiClient';
 import { MediaPoint, MediaType, PromotionDiscountType, PromotionPayload } from '../types';
 import { MediaKitShareManager } from '../features/media-kit-sharing/MediaKitShareManager';
+import { useOptionalCompany } from '../contexts/CompanyContext';
+import { BRASILIA, savedMapDefault } from '../lib/mapDefaults';
 
 // Map (Leaflet)
 import 'leaflet/dist/leaflet.css';
@@ -169,6 +171,7 @@ function InvalidateMapSize() {
 }
 
 export function MediaKit({ mode = 'internal', token }: MediaKitProps) {
+  const companyForMap = useOptionalCompany()?.company ?? null;
   // Estados para filtros
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | MediaType>('all');
@@ -601,10 +604,11 @@ export function MediaKit({ mode = 'internal', token }: MediaKitProps) {
 
   const mapCenter = useMemo(() => {
     const first = mapPointsWithCoords[0];
-    const lat = first?.latitude != null ? Number(first.latitude) : -23.5505;
-    const lng = first?.longitude != null ? Number(first.longitude) : -46.6333;
+    const fallback = savedMapDefault(companyForMap) ?? BRASILIA;
+    const lat = first?.latitude != null ? Number(first.latitude) : fallback.lat;
+    const lng = first?.longitude != null ? Number(first.longitude) : fallback.lng;
     return { lat, lng };
-  }, [mapPointsWithCoords]);
+  }, [mapPointsWithCoords, companyForMap]);
 
   const [selectedMapPointId, setSelectedMapPointId] = useState<string | null>(null);
 
@@ -642,11 +646,15 @@ export function MediaKit({ mode = 'internal', token }: MediaKitProps) {
       {/* HERO */}
       <div
         className="relative bg-cover"
-        style={{ backgroundImage: `url(${OUTDOOR_BG_SRC})`, backgroundPosition: 'center -420px' }}
+        style={{ backgroundImage: `url(${OUTDOOR_BG_SRC})`, backgroundPosition: mode === 'internal' ? 'center 40%' : 'center -420px' }}
       >
         <div className="absolute inset-0 bg-black/50" />
 
-        <div className="relative max-w-7xl mx-auto px-8 md:px-10 py-20 md:py-28 min-h-[504px] md:min-h-[662px]">
+        <div
+          className={`relative max-w-7xl mx-auto px-8 md:px-10 ${
+            mode === 'internal' ? 'py-8 md:py-10' : 'py-20 md:py-28 min-h-[504px] md:min-h-[662px]'
+          }`}
+        >
           <div className="flex items-start justify-between gap-6">
             <img src={ONE_MEDIA_LOGO_SRC} alt="OneMedia" className="h-8 md:h-10" />
 
@@ -660,11 +668,17 @@ export function MediaKit({ mode = 'internal', token }: MediaKitProps) {
             </div>
           </div>
 
-          <div className="mt-14 md:mt-20 max-w-2xl" data-tour="mediakit-overview">
+          <div className={`${mode === 'internal' ? 'mt-6' : 'mt-14 md:mt-20'} max-w-2xl`} data-tour="mediakit-overview">
             <h1 className="text-white text-3xl md:text-4xl font-semibold">Mídia Kit Digital</h1>
             {displayCompany?.name && (
               <p className="text-white/80 mt-2">
                 {displayCompany.name}{headerSubtitle ? ` — ${headerSubtitle}` : ''}
+              </p>
+            )}
+            {mode === 'internal' && (
+              <p className="text-white/90 mt-3 text-sm md:text-base">
+                Apresente seus pontos para clientes: gere abaixo um link com o mapa dos pontos ou use "Compartilhar" para o link
+                geral do Mídia Kit e o cardápio para agências.
               </p>
             )}
 

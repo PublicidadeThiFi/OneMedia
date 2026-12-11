@@ -12,6 +12,7 @@ import { X, ChevronDown, Package, ExternalLink, MapPin, Search, LocateFixed } fr
 import { toast } from 'sonner';
 import { MediaPoint, MediaType, ProductionCosts, CashFlowType, PaymentMethod, PaymentType, CashTransaction } from '../../types';
 import { useCompany } from '../../contexts/CompanyContext';
+import { savedMapDefault } from '../../lib/mapDefaults';
 import { useTutorial } from '../../contexts/TutorialContext';
 import { validateUploadBatchAgainstEntitlements } from '../../lib/mediaValidation';
 import { useMediaPointsMeta } from '../../hooks/useMediaPointsMeta';
@@ -535,6 +536,12 @@ export function MediaPointFormDialog({ open, onOpenChange, mediaPoint, initialDa
       return;
     }
 
+    const saved = savedMapDefault(company);
+    if (saved) {
+      setDefaultMapCenter({ lat: saved.lat, lng: saved.lng });
+      return;
+    }
+
     const addressCity = String(company?.addressCity || '').trim();
     const addressState = String(company?.addressState || '').trim();
     if (!addressCity && !addressState) {
@@ -579,7 +586,7 @@ export function MediaPointFormDialog({ open, onOpenChange, mediaPoint, initialDa
     return () => {
       active = false;
     };
-  }, [open, company?.addressCity, company?.addressState, formData.latitude, formData.longitude]);
+  }, [open, company?.addressCity, company?.addressState, company?.mapDefaultLat, company?.mapDefaultLng, formData.latitude, formData.longitude]);
 
 
   const handleImageChange = async (e: ChangeEvent<HTMLInputElement>) => {

@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { MapContainer, TileLayer, Marker, Polygon, Polyline, Rectangle, useMapEvents } from 'react-leaflet';
 import type { Map as LeafletMap } from 'leaflet';
 import L from 'leaflet';
 import Supercluster from 'supercluster';
 
-import { Search, X, List, MapPin, Star, Copy, ExternalLink, Plus, Pencil, Square, Check, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
+import { Search, X, List, MapPin, Star, Copy, ExternalLink, Plus, Pencil, Square, Check, Trash2, ChevronDown, ChevronUp, LocateFixed, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTutorial } from '../contexts/TutorialContext';
 
@@ -35,6 +35,7 @@ import { useNavigation } from '../contexts/NavigationContext';
 
 import apiClient from '../lib/apiClient';
 import { reverseGeocodeOSM } from '../lib/geocode';
+import { getCurrentPosition, resolveCompanyMapCenter } from '../lib/mapDefaults';
 import { sanitizeMediaPointPayload } from '../lib/inventoryPayload';
 import { MediaPointFormDialog } from './inventory/MediaPointFormDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
@@ -394,6 +395,19 @@ export function MediaMap() {
   const [bboxStr, setBboxStr] = useState<string | undefined>(undefined);
   const [defaultCenter, setDefaultCenter] = useState<LatLng>(BRASILIA_CENTER);
   const [defaultCenterResolved, setDefaultCenterResolved] = useState(false);
+  const [defaultZoom, setDefaultZoom] = useState<number>(DEFAULT_MAP_ZOOM);
+  const [locating, setLocating] = useState(false);
+  const goToMyLocation = useCallback(async () => {
+    setLocating(true);
+    try {
+      const pos = await getCurrentPosition();
+      mapRef.current?.setView([pos.lat, pos.lng], 15, { animate: true } as any);
+    } catch (err: any) {
+      toast.error(err?.message || 'Não foi possível obter sua localização.');
+    } finally {
+      setLocating(false);
+    }
+  }, []);
   const [bboxArr, setBboxArr] = useState<BboxArr | null>(null);
   const [zoom, setZoom] = useState<number>(12);
   const [mapReady, setMapReady] = useState(false);
@@ -604,38 +618,10 @@ export function MediaMap() {
     const resolveDefaultCenter = async () => {
       try {
         const response = await apiClient.get('/company');
-        const company = response?.data as any;
-        const addressCity = String(company?.addressCity || '').trim();
-        const addressState = String(company?.addressState || '').trim();
-
-        if (!addressCity && !addressState) {
-          return;
-        }
-
-        const query = [addressCity, addressState, 'Brasil'].filter(Boolean).join(', ');
-        if (!query) {
-          return;
-        }
-
-        const searchUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=br&q=${encodeURIComponent(query)}`;
-        const geocodeResponse = await fetch(searchUrl, {
-          headers: { Accept: 'application/json' },
-        });
-
-        if (!geocodeResponse.ok) {
-          return;
-        }
-
-        const results = await geocodeResponse.json();
-        const first = Array.isArray(results) ? results[0] : null;
-        const lat = Number(first?.lat);
-        const lng = Number(first?.lon);
-
-        if (!active || !Number.isFinite(lat) || !Number.isFinite(lng)) {
-          return;
-        }
-
-        setDefaultCenter({ lat, lng });
+        const center = await resolveCompanyMapCenter(response?.data as any);
+        if (!active) return;
+        setDefaultCenter({ lat: center.lat, lng: center.lng });
+        setDefaultZoom(center.zoom);
       } catch {
         // fallback continua sendo Brasília
       } finally {
@@ -662,11 +648,11 @@ export function MediaMap() {
     defaultCenterAppliedRef.current = true;
 
     try {
-      mapRef.current.setView([defaultCenter.lat, defaultCenter.lng], DEFAULT_MAP_ZOOM, { animate: false } as any);
+      mapRef.current.setView([defaultCenter.lat, defaultCenter.lng], defaultZoom, { animate: false } as any);
     } catch {
       // ignore
     }
-  }, [defaultCenter, defaultCenterResolved, deepLinkedPointId, mapReady]);
+  }, [defaultCenter, defaultZoom, defaultCenterResolved, deepLinkedPointId, mapReady]);
 
   const startDrawing = (mode: 'polygon' | 'rectangle') => {
     setDrawMode(mode);
@@ -1146,6 +1132,18 @@ export function MediaMap() {
       // resolve height:100% de forma imprevisível (flex + overflow-y-auto).
       style={{ minHeight: 'calc(100vh - 64px)', isolation: 'isolate' }}
     >
+      <button
+        type="button"
+        onClick={() => void goToMyLocation()}
+        disabled={locating}
+        title="Ir para minha localização"
+        aria-label="Ir para minha localização"
+        className="absolute right-4 bottom-28 flex items-center gap-2 rounded-full border bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow hover:bg-gray-50 disabled:opacity-60"
+        style={{ zIndex: 30 }}
+      >
+        {locating ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />}
+        <span className="hidden sm:inline">Minha localização</span>
+      </button>
       {/* Barra superior */}
       <div
         className="absolute top-4 left-4 right-4 flex flex-col gap-3"

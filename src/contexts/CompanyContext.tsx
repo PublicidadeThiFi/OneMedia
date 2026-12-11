@@ -418,6 +418,11 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
   return <CompanyContext.Provider value={value}>{children}</CompanyContext.Provider>;
 }
 
+/** Igual a useCompany, mas devolve undefined fora do painel (páginas públicas). */
+export function useOptionalCompany() {
+  return useContext(CompanyContext);
+}
+
 export function useCompany() {
   const context = useContext(CompanyContext);
   if (context === undefined) {

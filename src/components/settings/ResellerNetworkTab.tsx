@@ -1,3 +1,4 @@
+import { SetupGuide } from './SetupGuide';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Handshake, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -114,14 +115,26 @@ export function ResellerNetworkTab() {
           <div className="flex items-start gap-2">
             <Handshake className="w-5 h-5 text-gray-500 mt-0.5" />
             <div>
-              <p className="text-sm font-medium text-gray-900">Rede de revenda</p>
-              <p className="text-xs text-gray-500">
-                Outro exibidor vende os seus pontos (ou você vende os dele) com um percentual de repasse sobre o preço de tabela. Quando o
-                dono aceita um pedido, vira um rascunho de proposta para ele e uma conta a pagar para quem revendeu. O pagamento do
-                repasse é feito entre vocês, fora da plataforma.
+              <p className="text-sm font-medium text-gray-900">Rede de revenda: vender pontos junto com outro exibidor</p>
+              <p className="text-sm text-gray-600">
+                Serve para fechar negócio em cidades onde você não tem pontos, ou para outro exibidor vender os seus.
+                Exemplo: um cliente quer anunciar em Goiânia e em Brasília, mas você só tem pontos em Brasília. Com uma
+                parceria, você vê os pontos livres do parceiro de Goiânia, monta o pedido e ele aprova.
               </p>
             </div>
           </div>
+          <SetupGuide
+            title="Como funciona (passo a passo)"
+            steps={[
+              { text: 'Quem é dono dos pontos clica em "Convidar revendedor" e envia o código gerado ao parceiro (por WhatsApp ou e-mail).' },
+              { text: 'O parceiro digita o código em "Recebeu um código?" e clica em Entrar. A parceria fica ativa.' },
+              { text: 'O dono escolhe quais pontos libera para esse parceiro e o percentual de repasse. Exemplo: com 80%, um ponto de R$ 1.000 por mês custa R$ 800 para o parceiro, que pode vender pelo preço que quiser.' },
+              { text: 'O parceiro escolhe o período, vê só os pontos livres e envia o pedido.' },
+              { text: 'Quando o dono aceita, o pedido vira um rascunho de proposta na conta dele, e na conta do parceiro aparece uma conta a pagar no Financeiro com o valor do repasse.' },
+              { text: 'O pagamento entre vocês é combinado e feito fora da plataforma (Pix, boleto etc.). Depois, o parceiro marca a conta como paga.' },
+            ]}
+            footer="Ninguém vê os seus clientes, preços internos ou pontos que você não liberou. Você pode encerrar a parceria quando quiser."
+          />
           {isAdmin && (
             <div className="flex flex-wrap gap-3 items-end">
               <Button

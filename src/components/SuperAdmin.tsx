@@ -12,11 +12,48 @@ import { formatDocument, validateOwnerForm, type OwnerFormErrors } from '../lib/
 import { apiClient } from '../lib/apiClient';
 import { useAuth } from '../contexts/AuthContext';
 import { toast } from 'sonner';
+import { useCompany } from '../contexts/CompanyContext';
 
 type CompanySettingsResponse = {
   agencyMarkupPercent?: number | string | null;
   reservationStartCutoffTime?: string | null;
 };
+
+function MarketplaceSwitchCard() {
+  const { company, updateCompanyData } = useCompany() as any;
+  const [saving, setSaving] = useState(false);
+  const enabled = company?.marketplaceEnabled === true;
+  const toggle = async () => {
+    setSaving(true);
+    try {
+      await updateCompanyData({ marketplaceEnabled: !enabled });
+      toast.success(!enabled ? 'Marketplace ligado para esta empresa.' : 'Marketplace desligado. Os pontos saem da vitrine pública.');
+    } catch {
+      toast.error('Não foi possível alterar agora.');
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Marketplace (vitrine pública de pontos)</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3 text-sm text-gray-700">
+        <p>
+          Quando ligado, os pontos desta empresa com perfil <strong>publicado</strong> em Gestão Marketplace aparecem na vitrine
+          pública, onde anunciantes procuram e pedem orçamento. Pontos sem perfil publicado continuam escondidos.
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Badge variant={enabled ? 'default' : 'secondary'}>{enabled ? 'Ligado' : 'Desligado'}</Badge>
+          <Button variant={enabled ? 'outline' : 'default'} disabled={saving} onClick={() => void toggle()}>
+            {enabled ? 'Desligar Marketplace' : 'Ligar Marketplace'}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 
 export function SuperAdmin() {
   const { user } = useAuth();
@@ -114,6 +151,7 @@ export function SuperAdmin() {
 
   return (
     <div className="space-y-6">
+      <MarketplaceSwitchCard />
       <Card data-tour="superadmin-overview">
         <CardHeader>
           <CardTitle>Cardápio para agências (acréscimo nos preços) e horário de corte</CardTitle>

@@ -15,6 +15,8 @@ export interface PublicPricingCatalogOffer {
   currency: string;
   trialDays: number;
   payment: PublicPricingPaymentMetadata | null;
+  /** Preço mensal de cada adicional de armazenamento. */
+  addonPrices?: Partial<Record<'MEDIA_P' | 'MEDIA_M' | 'MEDIA_G' | 'MEDIA_GG', number>>;
 }
 
 export interface PublicPricingCatalogEntitlements {
