@@ -1,5 +1,22 @@
 import apiClient from './apiClient';
 
+/** Onda 6 (preparação): idioma, moeda e fuso da empresa. Padrão Brasil até a empresa carregar. */
+export type RegionalFormat = { locale: string; currency: string; timeZone: string };
+const DEFAULT_REGIONAL: RegionalFormat = { locale: 'pt-BR', currency: 'BRL', timeZone: 'America/Sao_Paulo' };
+let regional: RegionalFormat = { ...DEFAULT_REGIONAL };
+
+export function setRegionalFormat(value?: Partial<RegionalFormat> | null) {
+  regional = {
+    locale: value?.locale || DEFAULT_REGIONAL.locale,
+    currency: value?.currency || DEFAULT_REGIONAL.currency,
+    timeZone: value?.timeZone || DEFAULT_REGIONAL.timeZone,
+  };
+}
+
+export function getRegionalFormat(): RegionalFormat {
+  return regional;
+}
+
 export function safeDate(value?: unknown): Date | null {
   if (value === null || value === undefined || value === '') return null;
   const d = value instanceof Date ? value : new Date(value as any);
@@ -10,13 +27,13 @@ export function safeDate(value?: unknown): Date | null {
 export function formatDateBR(value?: unknown, fallback: string = '-') {
   const d = safeDate(value);
   if (!d) return fallback;
-  return d.toLocaleDateString('pt-BR');
+  return d.toLocaleDateString(regional.locale);
 }
 
 export function formatDateTimeBR(value?: unknown, fallback: string = '-') {
   const d = safeDate(value);
   if (!d) return fallback;
-  return d.toLocaleString('pt-BR');
+  return d.toLocaleString(regional.locale, { timeZone: regional.timeZone });
 }
 
 export function formatBRL(value?: unknown, fallback: string = 'R$ 0,00') {
@@ -35,9 +52,9 @@ export function formatBRL(value?: unknown, fallback: string = 'R$ 0,00') {
   // Evita diferenças visuais por imprecisão de ponto flutuante (ex.: 4887.4999999).
   const rounded = Math.round(n * 100) / 100;
 
-  return new Intl.NumberFormat('pt-BR', {
+  return new Intl.NumberFormat(regional.locale, {
     style: 'currency',
-    currency: 'BRL',
+    currency: regional.currency,
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(rounded);

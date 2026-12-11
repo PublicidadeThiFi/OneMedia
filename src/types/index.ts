@@ -281,6 +281,9 @@ export interface Company {
   trialExempt?: boolean;
   createdAt: Date;
   updatedAt: Date;
+  locale?: string;
+  currency?: string;
+  timeZone?: string;
 }
 
 export interface User {
