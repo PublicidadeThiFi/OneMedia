@@ -7,7 +7,7 @@ export type OperationalScreen = {
   locationLabel: string | null;
   playerId: string | null;
   contentPlaylistId: string | null;
-  commercialUnit: { id: string; label: string } | null;
+  commercialUnit: { id: string; label: string; mediaPointId?: string } | null;
   /** F12: set when the screen was archived (hidden from the list and counts). */
   archivedAt?: string | null;
   status: 'WAITING_FOR_PLAYER' | 'PLAYER_INACTIVE' | 'NO_RECENT_CONTACT' | 'UPDATE_PENDING' | 'INSTALL_FAILED' | 'WAITING_FOR_PROGRAMMING' | 'VERSION_REPORTED' | 'PLAYING';
@@ -50,7 +50,7 @@ export function parseOperationalScreen(input: unknown): OperationalScreen | null
     id: input.id, name: input.name, orientation: input.orientation, fitMode: input.fitMode,
     locationLabel: input.locationLabel, playerId: input.playerId, contentPlaylistId: (input.contentPlaylistId as string | null | undefined) ?? null, status: input.status as OperationalScreen['status'],
     player: player ? { id: String(player.id), name: String(player.name), lifecycleStatus: String(player.lifecycleStatus), lastSeenAt: player.lastSeenAt as string | null, ...(version(player.currentManifestVersion) && version(player.desiredManifestVersion) ? { currentManifestVersion: player.currentManifestVersion, desiredManifestVersion: player.desiredManifestVersion } : {}), ...(typeof player.credentialActive === 'boolean' ? { credentialActive: player.credentialActive } : {}), ...(player.appVersion !== undefined ? { appVersion: runtimeCode(player.appVersion) } : {}), ...(player.runtime !== undefined ? { runtime: parseRuntime(player.runtime) } : {}) } : null,
-    commercialUnit: unit ? { id: String(unit.id), label: String(unit.label) } : null,
+    commercialUnit: unit ? { id: String(unit.id), label: String(unit.label), ...(typeof unit.mediaPointId === 'string' && uuid.test(unit.mediaPointId) ? { mediaPointId: unit.mediaPointId } : {}) } : null,
     ...(input.archivedAt !== undefined ? { archivedAt: input.archivedAt as string | null } : {}),
   };
 }

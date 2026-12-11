@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { doohFriendlyDate, doohFullDate } from '../lib/doohFriendlyDate';
 import apiClient from '../lib/apiClient';
+import { useNavigation } from '../contexts/NavigationContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useProductAccess } from '../contexts/ProductAccessContext';
 import { screenNextStep } from '../lib/doohJourneyGuidance';
@@ -67,6 +68,9 @@ function OperationalScreensForContext({ initialMediaId, contentOnly, attentionOn
   const [editDraft, setEditDraft] = useState<{ name: string; locationLabel: string; orientation: 'LANDSCAPE' | 'PORTRAIT'; fitMode: 'CONTAIN' | 'COVER' }>({ name: '', locationLabel: '', orientation: 'LANDSCAPE', fitMode: 'CONTAIN' });
   const [unbindId, setUnbindId] = useState('');
   const [archiveId, setArchiveId] = useState('');
+  const [marketId, setMarketId] = useState('');
+  const navigate = useNavigation();
+  const isAdmin = roles.some(role => role === 'ADMINISTRATIVO');
   const [menuId, setMenuId] = useState('');
   // F13: the "Mais opções" menu closes on Escape or on any click outside it.
   useEffect(() => {
@@ -182,6 +186,23 @@ function OperationalScreensForContext({ initialMediaId, contentOnly, attentionOn
     } catch (err: unknown) { setError(friendlyOperationalScreenError(err)); }
     finally { setBusy(false); }
   }
+  // Telas DOOH no Marketplace: cria (uma vez) o ponto do Marketplace desta tela e abre a Gestão Marketplace nele.
+  async function announceOnMarketplace(screen: OperationalScreen) {
+    if (!writable || busy || !isAdmin) return;
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const { data } = await apiClient.post<{ mediaPointId?: unknown }>(`/dooh/operational-screens/${encodeURIComponent(screen.id)}/marketplace-point`);
+      const pointId = typeof data?.mediaPointId === 'string' ? data.mediaPointId : '';
+      if (!pointId) throw Error('Unexpected API response');
+      setMarketId('');
+      navigate(`/app/marketplace-management?pointId=${encodeURIComponent(pointId)}&q=${encodeURIComponent(screen.name)}`);
+    } catch (err: unknown) {
+      const status = (err as { response?: { status?: number; data?: { message?: unknown } } })?.response;
+      const text = typeof status?.data?.message === 'string' && status?.status === 400 ? status.data.message : '';
+      setError(text || friendlyOperationalScreenError(err));
+    }
+    finally { setBusy(false); }
+  }
   async function bindPlayer(screen: OperationalScreen) {
     const playerId = deviceChoice[screen.id];
     if (!writable || busy || editorOpen || !playerId || !players.some(p => p.id === playerId && p.lifecycleStatus === 'ACTIVE' && (!p.currentAssignment || screen.commercialUnit?.id === p.currentAssignment.mediaUnit.id))) return;
@@ -283,10 +304,17 @@ function OperationalScreensForContext({ initialMediaId, contentOnly, attentionOn
               {writable && <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => { setMenuId(''); startEdit(screen); }}>Editar tela</button>}
               {writable && screen.player && <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => { setMenuId(''); setEditId(''); setArchiveId(''); setUnbindId(screen.id); }}>Desconectar aparelho</button>}
               {writable && !screen.player && !screen.commercialUnit && <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => { setMenuId(''); setEditId(''); setUnbindId(''); setArchiveId(screen.id); }}>Arquivar tela</button>}
+              {writable && isAdmin && !screen.commercialUnit && <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => { setMenuId(''); setEditId(''); setUnbindId(''); setArchiveId(''); setMarketId(screen.id); }}>Anunciar no Marketplace</button>}
+              {screen.commercialUnit?.mediaPointId && <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => { setMenuId(''); navigate(`/app/marketplace-management?pointId=${encodeURIComponent(screen.commercialUnit?.mediaPointId ?? '')}&q=${encodeURIComponent(screen.name)}`); }}>Ver no Marketplace</button>}
             </div>}
           </div>}
         </div>}
         {pairScreenId === screen.id && <DoohContextualPairing key={screen.id} screen={screen} writable={writable} onClose={() => { setPairScreenId(''); setReload(v=>v+1); }} onLinked={linked => { setPairScreenId(''); setScreenList(prev => prev && ({...prev, items: prev.items.map(item => item.id === linked.id ? linked : item)})); setMessage(`Aparelho conectado à tela “${linked.name}”. Agora escolha o conteúdo.`); setContentScreenId(linked.id); }} />}
+        {writable && isAdmin && !editorOpen && marketId === screen.id && !screen.commercialUnit && <div role="alertdialog" aria-label="Confirmar anúncio no Marketplace" className="space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm">
+          <p>Anunciar <strong>{screen.name}</strong> no Marketplace? Vamos criar um ponto DOOH com esta tela no seu inventário (conta no limite de pontos do plano) e abrir a Gestão Marketplace para você completar endereço, preço, foto e descrição antes de publicar.</p>
+          <p className="text-xs text-gray-600">Depois disso, a publicação de conteúdo desta tela passa a usar as etapas completas de programação, para os anúncios vendidos no Marketplace entrarem na grade.</p>
+          <div className="flex flex-wrap gap-2"><Button type="button" disabled={busy} onClick={() => void announceOnMarketplace(screen)}>{busy ? 'Criando…' : 'Criar ponto e continuar'}</Button><Button type="button" variant="ghost" disabled={busy} onClick={() => setMarketId('')}>Cancelar</Button></div>
+        </div>}
         {writable && !editorOpen && archiveId === screen.id && !screen.player && !screen.commercialUnit && <div role="alertdialog" aria-label="Confirmar arquivamento" className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
           <p>Arquivar <strong>{screen.name}</strong>? Ela sai desta lista e das contagens. O histórico é mantido e você pode restaurá-la em Telas arquivadas.</p>
           <div className="flex gap-2"><Button type="button" disabled={busy} onClick={() => void archiveScreen(screen)}>Arquivar</Button><Button type="button" variant="ghost" disabled={busy} onClick={() => setArchiveId('')}>Cancelar</Button></div>
