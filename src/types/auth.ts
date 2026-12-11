@@ -14,8 +14,11 @@ export interface LoginCredentials {
 }
 
 export interface TwoFactorPayload {
-  email: string;
-  code: string; // 6 dígitos
+  email?: string;
+  /** Código de 6 dígitos do aplicativo ou código de recuperação (XXXX-XXXX). */
+  code: string;
+  /** Desafio curto devolvido pelo login (senha ou Google) depois da senha certa. */
+  challenge?: string;
 }
 
 export interface AuthUser {
@@ -35,6 +38,10 @@ export interface AuthUser {
   permissions?: Partial<Record<string, 'view' | 'none'>> | null;
   /** Dono da empresa (acesso total, não pode ser rebaixado). */
   isCompanyOwner?: boolean;
+  /** Perfil exige 2FA e o prazo já passou: sem 2FA, o painel só libera a configuração. */
+  twoFactorRequired?: boolean;
+  /** Data a partir da qual a 2FA passa a ser obrigatória (só perfil Administrativo). */
+  twoFactorRequiredFrom?: string | null;
 
   /**
    * True when the user has completed the required onboarding steps

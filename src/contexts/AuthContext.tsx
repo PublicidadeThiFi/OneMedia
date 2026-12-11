@@ -37,6 +37,10 @@ interface AuthContextValue {
   loading: boolean;
   login: (credentials: LoginCredentials) => Promise<void>;
   verifyTwoFactor: (payload: TwoFactorPayload) => Promise<void>;
+  /** Login social com 2FA: guarda o desafio e leva para o passo do código. */
+  startTwoFactorChallenge: (challenge: string, next?: string | null) => void;
+  /** Sai do passo do código (volta para senha). */
+  cancelTwoFactor: () => void;
   /**
    * Used by /oauth-callback. Stores tokens, fetches /auth/me and updates state.
    * Does NOT perform navigation.
@@ -60,6 +64,7 @@ interface AuthContextValue {
 type AuthResponse = {
   requiresTwoFactor?: boolean;
   email?: string;
+  challenge?: string;
 
   // Versão “flat” (compatibilidade)
   access_token?: string;
@@ -93,6 +98,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [tokens, setTokens] = useState<AuthTokens | null>(null);
   const [requiresTwoFactor, setRequiresTwoFactor] = useState(false);
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const [pendingChallenge, setPendingChallenge] = useState<string | null>(null);
+  const [pendingRemember, setPendingRemember] = useState(false);
+  const [pendingNext, setPendingNext] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [authReady, setAuthReady] = useState(false);
 
@@ -111,6 +119,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(me);
       setRequiresTwoFactor(false);
       setPendingEmail(null);
+      setPendingChallenge(null);
+      setPendingNext(null);
       setAuthReady(true);
       return me;
     } catch (err) {
@@ -189,8 +199,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       // Caso 2FA
       if (data?.requiresTwoFactor) {
+        if (!data.challenge) {
+          throw new Error('Não foi possível iniciar a verificação em duas etapas. Tente de novo.');
+        }
         setRequiresTwoFactor(true);
-        setPendingEmail(credentials.email);
+        setPendingEmail(data.email || credentials.email);
+        setPendingChallenge(data.challenge);
+        setPendingRemember(!!credentials.rememberMe);
+        setPendingNext(null);
         return;
       }
 
@@ -226,9 +242,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       clearAccessState();
       // Use public client so we never send a stale Authorization header during 2FA verification.
+      const challenge = payload.challenge || pendingChallenge;
+      if (!challenge) {
+        throw new Error('O tempo para digitar o código acabou. Entre de novo.');
+      }
       const response = await publicApiClient.post<AuthResponse>(
         '/auth/verify-2fa',
-        payload
+        { challenge, code: payload.code.trim() }
       );
       const data = response.data;
 
@@ -239,8 +259,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         );
       }
 
-      const authenticatedUser = await setSessionFromTokens(extracted, { remember: false });
-      if (authenticatedUser.companyId && authenticatedUser.onboardingCompleted !== false) {
+      const next = pendingNext;
+      const authenticatedUser = await setSessionFromTokens(extracted, { remember: pendingRemember });
+      if (authenticatedUser.onboardingCompleted === false) {
+        navigate('/cadastro');
+        return;
+      }
+      if (authenticatedUser.companyId) {
         try {
           const redirected = await resumePendingBillingCheckout();
           if (redirected) return;
@@ -248,10 +273,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           console.warn('[auth] Checkout pendente não pôde ser retomado após 2FA.', checkoutError);
         }
       }
-      navigate('/app/');
+      navigate(next || '/app/');
     } finally {
       setLoading(false);
     }
+  };
+
+  const startTwoFactorChallenge = (challenge: string, next?: string | null) => {
+    setRequiresTwoFactor(true);
+    setPendingEmail(null);
+    setPendingChallenge(challenge);
+    setPendingRemember(false);
+    setPendingNext(next || null);
+  };
+
+  const cancelTwoFactor = () => {
+    setRequiresTwoFactor(false);
+    setPendingEmail(null);
+    setPendingChallenge(null);
+    setPendingNext(null);
   };
 
   const completeOAuthLogin = async (newTokens: AuthTokens) => {
@@ -304,6 +344,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setTokens(null);
     setRequiresTwoFactor(false);
     setPendingEmail(null);
+    setPendingChallenge(null);
     setAuthReady(true);
     navigate('/login');
   };
@@ -318,6 +359,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loading,
     login,
     verifyTwoFactor,
+    startTwoFactorChallenge,
+    cancelTwoFactor,
     completeOAuthLogin,
     refreshMe,
     logout,
