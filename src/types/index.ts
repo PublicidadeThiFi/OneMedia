@@ -284,6 +284,11 @@ export interface Company {
   locale?: string;
   currency?: string;
   timeZone?: string;
+  mapDefaultLat?: number | null;
+  mapDefaultLng?: number | null;
+  mapDefaultZoom?: number | null;
+  mapDefaultLabel?: string | null;
+  marketplaceEnabled?: boolean;
 }
 
 export interface User {

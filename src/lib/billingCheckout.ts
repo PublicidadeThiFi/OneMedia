@@ -59,15 +59,30 @@ export function validateCheckoutUrl(rawUrl: string, provider: BillingCheckoutPro
   return url.toString();
 }
 
-export async function createBillingCheckout(offerCode: string): Promise<BillingCheckoutResponse> {
+export type FirstCheckoutAddons = Partial<Record<'MEDIA_P' | 'MEDIA_M' | 'MEDIA_G' | 'MEDIA_GG' | 'OWNER_EXTRA', number>>;
+
+/** Só os adicionais com quantidade > 0, ou null. */
+function pickAddons(addons?: FirstCheckoutAddons | null): FirstCheckoutAddons | null {
+  if (!addons) return null;
+  const out: FirstCheckoutAddons = {};
+  for (const [k, v] of Object.entries(addons)) if (Number(v) > 0) out[k as keyof FirstCheckoutAddons] = Math.floor(Number(v));
+  return Object.keys(out).length ? out : null;
+}
+
+export async function createBillingCheckout(offerCode: string, addons?: FirstCheckoutAddons | null): Promise<BillingCheckoutResponse> {
   const normalized = normalizeOfferCode(offerCode);
   if (!normalized) throw new Error('Oferta inválida para checkout.');
 
-  const idempotencyKey = getAttemptKey(normalized);
+  const chosen = pickAddons(addons);
+  // A chave muda quando os adicionais mudam, para não reaproveitar outro pagamento.
+  const attemptId = chosen
+    ? `${normalized}+${Object.entries(chosen).sort().map(([k, v]) => `${k}${v}`).join('')}`
+    : normalized;
+  const idempotencyKey = getAttemptKey(attemptId);
 
   const response = await apiClient.post<BillingCheckoutResponse>(
     '/billing/checkout',
-    { offerCode: normalized },
+    chosen ? { offerCode: normalized, addons: chosen } : { offerCode: normalized },
     {
       headers: {
         'Idempotency-Key': idempotencyKey,
@@ -95,17 +110,20 @@ export async function createBillingCheckout(offerCode: string): Promise<BillingC
 export async function startBillingCheckout(
   offerCode: string,
   targetWindow?: Window | null,
+  addons?: FirstCheckoutAddons | null,
 ): Promise<'new_tab' | 'redirect'> {
   const normalized = normalizeOfferCode(offerCode);
   let checkout: BillingCheckoutResponse;
   try {
-    checkout = await createBillingCheckout(normalized);
+    checkout = await createBillingCheckout(normalized, addons);
   } catch (error) {
     if (targetWindow && !targetWindow.closed) targetWindow.close();
     throw error;
   }
 
-  pendingAttemptKeys.delete(normalized);
+  for (const key of Array.from(pendingAttemptKeys.keys())) {
+    if (key === normalized || key.startsWith(`${normalized}+`)) pendingAttemptKeys.delete(key);
+  }
   clearPendingBillingOffer(normalized);
 
   if (typeof window === 'undefined') {

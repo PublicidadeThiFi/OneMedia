@@ -195,7 +195,7 @@ export const tutorialDefinitions: Record<TutorialModuleKey, TutorialDefinition> 
   mediamap: createTutorial({
     moduleKey: 'mediamap',
     title: 'Mídia Map',
-    version: 5,
+    version: 6,
     steps: [
       step({
         id: 'mediamap-overview',
@@ -220,7 +220,7 @@ export const tutorialDefinitions: Record<TutorialModuleKey, TutorialDefinition> 
         order: 3,
         title: 'Navegação no mapa',
         description:
-          'Arraste, dê zoom e interaja com os pontos para explorar a área desejada e localizar melhor cada cadastro.',
+          'Arraste e dê zoom para explorar a área. O botão "Minha localização" leva o mapa até onde você está, e em Configurações › Empresa › Local padrão do mapa você escolhe onde o mapa abre.',
         target: '[data-tour="mediamap-navigation"]',
         placement: 'bottom',
       }),
@@ -629,60 +629,60 @@ export const tutorialDefinitions: Record<TutorialModuleKey, TutorialDefinition> 
   mediakit: createTutorial({
     moduleKey: 'mediakit',
     title: 'Mídia Kit',
-    version: 2,
+    version: 3,
     steps: [
       step({
         id: 'mediakit-overview',
         order: 1,
-        title: 'Visão geral do Mídia Kit',
+        title: 'O que é o Mídia Kit',
         description:
-          'Este módulo organiza a apresentação comercial do inventário e apoia o processo de venda.',
+          'É a vitrine dos seus pontos para clientes. Daqui você gera links que o cliente abre sem login, com mapa, fotos e as informações que você liberar.',
         target: '[data-tour="mediakit-overview"]',
         placement: 'bottom',
       }),
       step({
-        id: 'mediakit-filters',
-        order: 2,
-        title: 'Filtros do catálogo',
-        description:
-          'Use os filtros para montar uma visualização mais relevante para a necessidade comercial.',
-        target: '[data-tour="mediakit-filters"]',
-        placement: 'bottom',
-      }),
-      step({
-        id: 'mediakit-list',
-        order: 3,
-        title: 'Cards e lista de pontos',
-        description:
-          'Aqui você explora os pontos disponíveis no catálogo e pode comparar diferentes opções.',
-        target: '[data-tour="mediakit-list"]',
-        placement: 'bottom',
-      }),
-      step({
-        id: 'mediakit-details',
-        order: 4,
-        title: 'Detalhes do ponto',
-        description:
-          'Abra um item para ver mais informações, entender o contexto e preparar melhor a oferta comercial.',
-        target: '[data-tour="mediakit-details"]',
-        placement: 'right',
-      }),
-      step({
         id: 'mediakit-sharing',
-        order: 5,
-        title: 'Compartilhamento',
+        order: 2,
+        title: 'Compartilhar o Mídia Kit completo',
         description:
-          'O Mídia Kit pode ser usado como apoio comercial para compartilhar uma seleção de pontos com clientes.',
+          'O botão Compartilhar gera o link geral do Mídia Kit e o link do cardápio para agências (com o acréscimo definido no Super Admin).',
         target: '[data-tour="mediakit-sharing"]',
         placement: 'left',
       }),
       step({
-        id: 'mediakit-sales-usage',
-        order: 6,
-        title: 'Uso comercial',
+        id: 'mediakit-share-points',
+        order: 3,
+        title: 'Escolha os pontos do link',
         description:
-          'Use este módulo para transformar o inventário em uma experiência de apresentação mais clara e vendável.',
-        target: '[data-tour="mediakit-sales-usage"]',
+          'Em "Mapa compartilhável", escolha se o link mostra todos os pontos publicados ou só algumas cidades e estados.',
+        target: '[data-tour="mediakit-share-points"]',
+        placement: 'bottom',
+      }),
+      step({
+        id: 'mediakit-share-fields',
+        order: 4,
+        title: 'Escolha o que o cliente vê',
+        description:
+          'Marque as informações liberadas: preço, fotos, disponibilidade, medidas e outros dados. O que ficar desmarcado não aparece para o cliente.',
+        target: '[data-tour="mediakit-share-fields"]',
+        placement: 'bottom',
+      }),
+      step({
+        id: 'mediakit-share-generate',
+        order: 5,
+        title: 'Gere o link seguro',
+        description:
+          'Clique em "Gerar link seguro". Depois é só copiar e mandar ao cliente por WhatsApp ou e-mail.',
+        target: '[data-tour="mediakit-share-generate"]',
+        placement: 'top',
+      }),
+      step({
+        id: 'mediakit-share-links',
+        order: 6,
+        title: 'Links criados',
+        description:
+          'Aqui ficam os links já criados. Você pode copiar de novo ou desativar um link quando não quiser mais que o cliente acesse.',
+        target: '[data-tour="mediakit-share-links"]',
         placement: 'top',
       }),
     ],
@@ -837,41 +837,41 @@ export const tutorialDefinitions: Record<TutorialModuleKey, TutorialDefinition> 
   superadmin: createTutorial({
     moduleKey: 'superadmin',
     title: 'Super Admin',
-    version: 2,
+    version: 3,
     steps: [
       step({
         id: 'superadmin-overview',
         order: 1,
-        title: 'Visão geral do Super Admin',
+        title: 'Cardápio para agências',
         description:
-          'Este módulo reúne ações administrativas sensíveis e deve ser usado com atenção.',
+          'Aqui você define o acréscimo (%) aplicado aos preços quando uma agência pede pontos pelo link do cardápio para agências, e copia esse link para enviar.',
         target: '[data-tour="superadmin-overview"]',
         placement: 'bottom',
       }),
       step({
         id: 'superadmin-actions',
         order: 2,
-        title: 'Ações globais',
+        title: 'Salvar e copiar o link',
         description:
-          'Aqui ficam operações de maior alcance dentro do sistema, com impacto mais amplo na plataforma.',
+          'Depois de ajustar o acréscimo ou o horário de corte, clique em Salvar. O botão ao lado copia o link do cardápio para agências.',
         target: '[data-tour="superadmin-actions"]',
         placement: 'bottom',
       }),
       step({
         id: 'superadmin-sensitive-areas',
         order: 3,
-        title: 'Áreas sensíveis',
+        title: 'Empresas proprietárias',
         description:
-          'Revise cuidadosamente esta seção antes de qualquer alteração, pois ela pode afetar dados e rotinas importantes.',
+          'Cadastre as empresas donas dos pontos (CPF/CNPJ válido é obrigatório). A estrela define qual empresa entra sozinha nos pontos novos; os pontos que já têm dono não mudam.',
         target: '[data-tour="superadmin-sensitive-areas"]',
         placement: 'right',
       }),
       step({
         id: 'superadmin-impact',
         order: 4,
-        title: 'Cuidado com impactos sistêmicos',
+        title: 'Horário de corte',
         description:
-          'Antes de confirmar mudanças, avalie o impacto das ações administrativas sobre a operação como um todo.',
+          'O horário de corte decide se o check-in conta como primeiro dia da campanha ou se ela começa a contar no dia seguinte.',
         target: '[data-tour="superadmin-impact"]',
         placement: 'top',
       }),

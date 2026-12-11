@@ -337,11 +337,26 @@ export function MediaKitShareManager({ points = [] }: { points?: PreviewPoint[] 
       <div className="mx-auto max-w-7xl px-6 py-8">
         <h2 className="text-xl font-semibold text-slate-900">Mapa compartilhável</h2>
         <p className="mt-1 text-sm text-slate-600">
-          Controle o recorte do inventário e exatamente quais informações o cliente poderá consultar.
+          Monte um link para mandar ao cliente. Ele abre um mapa com os seus pontos, sem precisar de login.
         </p>
+        <ol className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
+          {[
+            ['1', 'Escolha os pontos', 'Todos os publicados ou só algumas cidades/estados.'],
+            ['2', 'Escolha o que o cliente vê', 'Preço, fotos, disponibilidade e outros dados.'],
+            ['3', 'Gere e envie o link', 'Copie e mande por WhatsApp ou e-mail. Dá para desativar quando quiser.'],
+          ].map(([n, t, d]) => (
+            <li key={n} className="flex gap-3 rounded-xl border bg-white p-3">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-xs font-semibold text-white">{n}</span>
+              <span>
+                <span className="block font-medium text-slate-900">{t}</span>
+                <span className="block text-xs text-slate-600">{d}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
 
         <div className="share-configurator mt-5 grid gap-5 rounded-2xl border bg-white p-4 shadow-sm sm:p-5 lg:grid-cols-2">
-          <div>
+          <div data-tour="mediakit-share-points">
             <h3 className="text-sm font-semibold text-slate-900">Pontos incluídos</h3>
             <div className="mt-3 flex flex-wrap gap-4 text-sm">
               <label className="flex items-center gap-2">
@@ -457,7 +472,7 @@ export function MediaKitShareManager({ points = [] }: { points?: PreviewPoint[] 
             </div>
           </div>
 
-          <div>
+          <div data-tour="mediakit-share-fields">
             <h3 className="text-sm font-semibold text-slate-900">Informações liberadas</h3>
             <div className="mt-3 space-y-4">
               {visibilityGroups.map((group) => (
@@ -484,7 +499,7 @@ export function MediaKitShareManager({ points = [] }: { points?: PreviewPoint[] 
             </div>
           </div>
 
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-2" data-tour="mediakit-share-generate">
             <button
               disabled={busy !== null || (scope === 'REGIONS' && !chosen.length)}
               onClick={() => void create()}
@@ -500,7 +515,12 @@ export function MediaKitShareManager({ points = [] }: { points?: PreviewPoint[] 
           </div>
         </div>
 
-        <div className="mt-5 space-y-4">
+        <div className="mt-5 space-y-4" data-tour="mediakit-share-links">
+          {items.length === 0 && (
+            <p className="rounded-xl border border-dashed bg-white p-4 text-sm text-slate-500">
+              Nenhum link criado ainda. Os links que você gerar aparecem aqui, com opção de copiar ou desativar.
+            </p>
+          )}
           {items.map((item) => {
             const title =
               item.scopeType === 'ALL'

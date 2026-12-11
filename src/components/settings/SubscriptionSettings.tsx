@@ -33,6 +33,8 @@ import {
 } from '../../lib/publicPricingCatalog';
 import { openCheckoutTab, startBillingCheckout } from '../../lib/billingCheckout';
 import { brl, fetchPlanChangeOverview, type PlanChangeOverview } from '../../lib/planChange';
+import { ADDON_CODES, ADDON_LABELS, OWNER_EXTRA_MONTHLY_TOTAL, emptyAddons, type AddonCode, type Addons } from '../../lib/planChangeMath';
+
 import { PlanChangeCard } from './PlanChangeCard';
 import type {
   PricingCatalogBillingPeriod,
@@ -81,6 +83,8 @@ function billingMethodStatusVariant(status?: PlatformBillingProfile['paymentMeth
       return 'outline';
   }
 }
+
+const DEFAULT_MEDIA_ADDON_MONTHLY: Record<AddonCode, number> = { MEDIA_P: 99, MEDIA_M: 199, MEDIA_G: 349, MEDIA_GG: 599 };
 
 const MEDIA_ADDONS: Array<{
   code: PlatformSubscriptionAddonCode;
@@ -240,6 +244,21 @@ export function SubscriptionSettings({
     () => getCatalogAnnualPaymentTerms(selectedOffer),
     [selectedOffer],
   );
+  // Adicionais já no primeiro pagamento (armazenamento e proprietário extra por ponto).
+  const [firstAddons, setFirstAddons] = useState<Addons>(emptyAddons());
+  const firstAddonMonths =
+    selectedOffer?.billingPeriod === 'ANNUAL'
+      ? Math.max(1, selectedAnnualTerms?.monthsCharged ?? selectedOffer?.billingCycleMonths ?? 12)
+      : 1;
+  const firstAddonPrice = (code: AddonCode) =>
+    Number(selectedOffer?.addonPrices?.[code] ?? DEFAULT_MEDIA_ADDON_MONTHLY[code]);
+  const firstAddonsTotal = Math.round(
+    (ADDON_CODES.reduce((sum, code) => sum + firstAddonPrice(code) * (firstAddons[code] || 0), 0) +
+      (OWNER_EXTRA_MONTHLY_TOTAL[firstAddons.OWNER_EXTRA] || 0)) *
+      firstAddonMonths *
+      100,
+  ) / 100;
+  const firstCheckoutTotal = selectedOffer ? Math.round((Number(selectedOffer.amount) + firstAddonsTotal) * 100) / 100 : 0;
 
   const currentPointsLimit = company.pointsLimit ?? null;
   const pointsLimitLabel = currentPointsLimit == null ? 'Ilimitado' : currentPointsLimit.toLocaleString('pt-BR');
@@ -336,15 +355,15 @@ export function SubscriptionSettings({
       return;
     }
 
-    await openCheckoutForOffer(selectedOffer.code);
+    await openCheckoutForOffer(selectedOffer.code, firstAddons);
   };
 
   /** Abre o pagamento seguro de uma oferta (pública ou de teste liberada para a empresa). */
-  const openCheckoutForOffer = async (offerCode: string) => {
+  const openCheckoutForOffer = async (offerCode: string, addons?: Addons) => {
     try {
       const tab = openCheckoutTab();
       setCheckoutLoading(offerCode);
-      const opened = await startBillingCheckout(offerCode, tab);
+      const opened = await startBillingCheckout(offerCode, tab, addons);
       if (opened === 'new_tab') {
         setCheckoutLoading(null);
         setAwaitingPayment(true);
@@ -488,6 +507,49 @@ export function SubscriptionSettings({
                     })}
                   </div>
 
+                  <div className="rounded-xl border border-blue-100 bg-white p-3 space-y-3">
+                    <div>
+                      <div className="text-sm font-medium text-gray-900">Adicionais (opcional)</div>
+                      <div className="text-xs text-gray-500">
+                        Já entram no primeiro pagamento e nas próximas cobranças. Depois dá para mudar em "Trocar plano".
+                      </div>
+                    </div>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {ADDON_CODES.map((code) => (
+                        <div key={code} className="flex items-center justify-between gap-2 rounded-lg border border-gray-100 p-2">
+                          <span className="text-sm">
+                            <span className="block text-gray-900">{ADDON_LABELS[code]}</span>
+                            <span className="block text-xs text-gray-500">{brl(firstAddonPrice(code))}/mês cada</span>
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <Button type="button" variant="outline" size="sm" disabled={!firstAddons[code]}
+                              onClick={() => setFirstAddons((a) => ({ ...a, [code]: Math.max(0, (a[code] || 0) - 1) }))}>−</Button>
+                            <span className="w-6 text-center text-sm">{firstAddons[code] || 0}</span>
+                            <Button type="button" variant="outline" size="sm" disabled={(firstAddons[code] || 0) >= 20}
+                              onClick={() => setFirstAddons((a) => ({ ...a, [code]: Math.min(20, (a[code] || 0) + 1) }))}>+</Button>
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    <div>
+                      <div className="text-sm text-gray-900">Proprietários extras por ponto</div>
+                      <div className="text-xs text-gray-500 mb-2">Somam ao que o plano inclui e continuam se você trocar de plano.</div>
+                      <div className="flex flex-wrap gap-2">
+                        {[0, 1, 2, 3].map((n) => (
+                          <Button key={n} type="button" size="sm" variant={firstAddons.OWNER_EXTRA === n ? 'default' : 'outline'}
+                            onClick={() => setFirstAddons((a) => ({ ...a, OWNER_EXTRA: n }))}>
+                            {n === 0 ? 'Nenhum' : `+${n} (${brl(OWNER_EXTRA_MONTHLY_TOTAL[n])}/mês)`}
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+                    {firstAddonsTotal > 0 && (
+                      <div className="text-xs text-gray-600">
+                        Adicionais: {brl(firstAddonsTotal)}{selectedOffer?.billingPeriod === 'ANNUAL' ? ' no ano' : ' por mês'}
+                      </div>
+                    )}
+                  </div>
+
                   <div className="grid gap-3 md:grid-cols-[220px_1fr] items-end">
                     <div>
                       <div className="text-sm font-medium mb-2">Cobrança</div>
@@ -512,7 +574,9 @@ export function SubscriptionSettings({
                         </div>
                         <div className="font-semibold text-gray-900 mt-1">
                           {selectedOffer
-                            ? formatCatalogMoney(selectedOffer.amount, selectedOffer.currency)
+                            ? firstAddonsTotal > 0
+                              ? `${brl(firstCheckoutTotal)} (plano + adicionais)`
+                              : formatCatalogMoney(selectedOffer.amount, selectedOffer.currency)
                             : 'Oferta sob consulta'}
                         </div>
                         {selectedBillingPeriod === 'ANNUAL' && selectedOffer && (
@@ -636,7 +700,7 @@ export function SubscriptionSettings({
                   </div>
 
                   <div className="space-y-2">
-                    <div className="text-sm font-medium">Add-ons ativos</div>
+                    <div className="text-sm font-medium">Adicionais ativos</div>
                     <div className="flex flex-wrap gap-2">
                       {MEDIA_ADDONS.map((addon) => {
                         const quantity = addonCount(entitlements.addons, addon.code);
@@ -648,11 +712,13 @@ export function SubscriptionSettings({
                         );
                       })}
                       {(!entitlements.addons || entitlements.addons.length === 0) && (
-                        <span className="text-xs text-gray-500">Nenhum add-on ativo.</span>
+                        <span className="text-xs text-gray-500">Nenhum adicional ativo.</span>
                       )}
                     </div>
-                    <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                      Compra e remoção de Mídia Extra ficam indisponíveis no browser até existirem ofertas oficiais desses add-ons no gateway. Nenhuma mutação direta de entitlement é enviada ao backend.
+                    <div className="rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-900">
+                      {planChange?.canChange
+                        ? 'Para comprar ou tirar armazenamento extra, use "Trocar plano, armazenamento ou proprietários por ponto" acima.'
+                        : 'Para comprar armazenamento extra, escolha os adicionais junto com o plano em "Alterar ou contratar plano" acima.'}
                     </div>
                   </div>
                 </div>

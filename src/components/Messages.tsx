@@ -413,11 +413,9 @@ function LegacyMessagesContent() {
       )}
 
       <div className="mt-6 p-4 bg-blue-50 rounded-lg">
-        <p className="text-sm text-blue-900 mb-2">💡 Message (Mensagens)</p>
-        <p className="text-sm text-blue-700">
-          Campos: proposalId/campaignId, direction (IN/OUT), channel (EMAIL/WHATSAPP/SYSTEM),
-          senderType (USER/CLIENTE), senderName, senderContact, contentText. Integrações
-          futuras: WhatsApp API, chatbot, upload de anexos.
+        <p className="text-sm text-blue-900">
+          Aqui ficam as conversas com clientes ligadas a propostas e campanhas: e-mails enviados e recebidos e avisos do sistema.
+          Clique em uma conversa para ver todo o histórico daquela proposta ou campanha.
         </p>
       </div>
     </div>
