@@ -49,20 +49,20 @@ export function Settings() {
     );
   }
 
+  const tabStyle = { flex: '1 1 140px' } as const;
   return (
-    <div className="space-y-6">
-      <Card data-tour="settings-preferences">
-        <CardHeader data-tour="settings-users">
-          <CardTitle>Configurações</CardTitle>
-        </CardHeader>
-        <CardContent>
+    <div className="space-y-6" data-tour="settings-preferences" style={{ padding: '4px 8px' }}>
+      <div data-tour="settings-users">
+        <h1 className="text-2xl font-semibold text-gray-900">Configurações</h1>
+        <p className="text-sm text-gray-500 mt-1">Dados da empresa, equipe, plano e sua conta, cada um na sua aba.</p>
+      </div>
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full" style={{ gridTemplateColumns: "repeat(5, minmax(0, 1fr))" }}>
-              <TabsTrigger value="company" data-tour="settings-company">Empresa</TabsTrigger>
-              <TabsTrigger value="subscription" data-tour="settings-subscription">Assinatura</TabsTrigger>
-              <TabsTrigger value="users" data-tour="settings-users-tab">Usuários</TabsTrigger>
-              <TabsTrigger value="profile" data-tour="settings-profile">Perfil</TabsTrigger>
-              <TabsTrigger value="revenda">Revenda</TabsTrigger>
+            <TabsList className="w-full" style={{ display: 'flex', flexWrap: 'wrap', height: 'auto', gap: 4 }}>
+              <TabsTrigger style={tabStyle} value="company" data-tour="settings-company">Empresa</TabsTrigger>
+              <TabsTrigger style={tabStyle} value="users" data-tour="settings-users-tab">Usuários e acessos</TabsTrigger>
+              <TabsTrigger style={tabStyle} value="subscription" data-tour="settings-subscription">Plano e pagamento</TabsTrigger>
+              <TabsTrigger style={tabStyle} value="revenda">Revenda</TabsTrigger>
+              <TabsTrigger style={tabStyle} value="profile" data-tour="settings-profile">Minha conta</TabsTrigger>
             </TabsList>
 
             <TabsContent value="company" className="mt-6">
@@ -94,8 +94,6 @@ export function Settings() {
               <ResellerNetworkTab />
             </TabsContent>
           </Tabs>
-        </CardContent>
-      </Card>
     </div>
   );
 }

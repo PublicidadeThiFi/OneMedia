@@ -17,7 +17,6 @@ import {
   MonitorPlay,
   Package,
   Settings as SettingsIcon,
-  Shield,
   Store,
   Tag,
   Users,
@@ -223,22 +222,6 @@ export function Sidebar({
           </button>
         )}
 
-        {isSuperAdmin && activeModule === "OOH" && (
-          <>
-            <div className="my-4 border-t border-gray-200" />
-            <button
-              onClick={() => onNavigate("superadmin")}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
-                currentPage === "superadmin"
-                  ? "bg-red-50 text-red-600"
-                  : "text-gray-700 hover:bg-gray-50"
-              }`}
-            >
-              <Shield className="w-5 h-5 flex-shrink-0" />
-              <span className="text-left">Super Admin</span>
-            </button>
-          </>
-        )}
       </nav>
 
       <div className="p-4 border-t border-gray-200 flex-shrink-0">

@@ -6,7 +6,7 @@ import { CompanyClosureCard } from './CompanyClosureCard';
 export function UserProfileSettings() {
   return (
     <div className="space-y-4">
-      <div className="text-sm font-medium text-gray-800">Perfil do usuário</div>
+      <div className="text-sm text-gray-600">Segurança do seu login, avisos por e-mail e privacidade dos seus dados.</div>
       <TwoFactorCard />
       <EmailNotificationsCard />
       <PrivacyCard />

@@ -46,6 +46,7 @@ import type {
 import { toast } from 'sonner';
 import { AutomationQuotaCard } from './AutomationQuotaCard';
 import { TrialCardCard } from './TrialCardCard';
+import './subscription-settings.css';
 
 interface SubscriptionSettingsProps {
   company: Company;
@@ -171,9 +172,20 @@ export function SubscriptionSettings({
   const [selectedPlanCode, setSelectedPlanCode] = useState<string>('');
   const [selectedBillingPeriod, setSelectedBillingPeriod] = useState<PricingCatalogBillingPeriod>(initialBillingPeriod);
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
+  const [planTab, setPlanTab] = useState<'OOH' | 'DOOH' | 'COMPLETO'>(() => {
+    const hash = typeof window !== 'undefined' ? window.location.hash : '';
+    if (hash === '#assinatura-completo') return 'COMPLETO';
+    if (hash === '#assinatura-dooh') return 'DOOH';
+    return 'OOH';
+  });
+  const [planTabTouched, setPlanTabTouched] = useState(false);
   const [awaitingPayment, setAwaitingPayment] = useState(false);
 
   const [planChange, setPlanChange] = useState<PlanChangeOverview | null>(null);
+  useEffect(() => {
+    if (planTabTouched) return;
+    if (oohAccess && !oohAccess.granted && doohAccess?.granted) setPlanTab('DOOH');
+  }, [oohAccess, doohAccess, planTabTouched]);
   const testOffers = (planChange?.offers ?? []).filter((offer) => offer.test);
   const loadPlanChange = useCallback(async () => {
     try {
@@ -408,14 +420,24 @@ export function SubscriptionSettings({
       ? 'Pagamento ainda não confirmado'
       : 'Aguardando o primeiro pagamento';
 
+  const showBundle = (pricingCatalog?.bundlePlans?.length ?? 0) > 0;
+  const showDooh = (pricingCatalog?.doohPlans?.length ?? 0) > 0;
+  const oohPlanLabel = currentCatalogPlan?.publicName || 'Plano contratado';
+  const doohLabel = doohAccess?.granted
+    ? doohAccess.accessMode === 'FULL'
+      ? `Ativo${doohScreensLimit ? ` · até ${doohScreensLimit} telas` : ''}`
+      : 'Só consulta'
+    : 'Não contratado';
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 ss-root">
       <TrialCardCard />
+
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Crown className="w-5 h-5" />
-            Plano e Limites
+            Sua assinatura
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -436,18 +458,57 @@ export function SubscriptionSettings({
                 )}
               </div>
             </div>
-
-            <div className="text-right">
-              <div className="text-sm text-gray-600">Plano atual</div>
-              <div className="font-medium">{currentCatalogPlan?.publicName || 'Plano contratado'}</div>
-              <div className="text-xs text-gray-500 mt-1">
-                {currentPointsLimit == null ? 'Limite sob consulta' : `${currentPointsLimit.toLocaleString('pt-BR')} pontos`}
-                {' • '}
-                {subscription.maxOwnersPerMediaPoint} proprietário(s) por ponto
-              </div>
+          </div>
+          <div className="ss-tiles">
+            <div className="ss-tile">
+              <div className="ss-tile-label">Mídia fixa (OOH)</div>
+              <div className="ss-tile-value">{oohAccess && !oohAccess.granted ? 'Não contratado' : oohPlanLabel}</div>
+              <div className="ss-tile-sub">{pointsUsed} de {pointsLimitLabel} pontos usados</div>
+            </div>
+            <div className="ss-tile">
+              <div className="ss-tile-label">Telas digitais (DOOH)</div>
+              <div className="ss-tile-value">{doohLabel}</div>
+              <div className="ss-tile-sub">{doohAccess?.granted ? 'Pacote por número de telas' : 'Contrate em "Escolher plano" abaixo'}</div>
+            </div>
+            <div className="ss-tile">
+              <div className="ss-tile-label">Total mensal</div>
+              <div className="ss-tile-value">{formatCurrency(totalMonthlyEstimate)}</div>
+              <div className="ss-tile-sub">Detalhes em "Pagamento e faturas"</div>
             </div>
           </div>
+        </CardContent>
+      </Card>
 
+      <Card id="escolher-plano">
+        <CardHeader>
+          <CardTitle>Escolher ou trocar plano</CardTitle>
+          <div className="text-sm text-gray-500">Escolha o que você quer usar. Você pode ter só a mídia fixa, só as telas digitais ou os dois juntos com desconto.</div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="ss-seg" role="tablist" aria-label="Tipo de plano">
+            <button type="button" role="tab" aria-selected={planTab === 'OOH'} className={planTab === 'OOH' ? 'on' : ''} onClick={() => { setPlanTabTouched(true); setPlanTab('OOH'); }}>
+              <b>Mídia fixa (OOH)</b><span>Outdoors, painéis e pontos fixos</span>
+            </button>
+            {showDooh && (
+              <button type="button" role="tab" aria-selected={planTab === 'DOOH'} className={planTab === 'DOOH' ? 'on' : ''} onClick={() => { setPlanTabTouched(true); setPlanTab('DOOH'); }}>
+                <b>Telas digitais (DOOH)</b><span>Pacotes por número de telas</span>
+              </button>
+            )}
+            {showBundle && (
+              <button type="button" role="tab" aria-selected={planTab === 'COMPLETO'} className={planTab === 'COMPLETO' ? 'on' : ''} onClick={() => { setPlanTabTouched(true); setPlanTab('COMPLETO'); }}>
+                <b>Completo (OOH + DOOH)</b><span>Os dois juntos, cerca de 15% mais barato</span>
+              </button>
+            )}
+          </div>
+
+          <div className="ss-period">
+            <span>Cobrança:</span>
+            <button type="button" className={selectedBillingPeriod === 'MONTHLY' ? 'on' : ''} onClick={() => setSelectedBillingPeriod('MONTHLY')}>Mensal</button>
+            <button type="button" className={selectedBillingPeriod === 'ANNUAL' ? 'on' : ''} onClick={() => setSelectedBillingPeriod('ANNUAL')}>Anual (12 meses pelo valor de 10)</button>
+          </div>
+
+          {planTab === 'OOH' && (
+            <div id="assinatura-ooh">
           {planChange?.canChange && planChange.current ? (
             <PlanChangeCard overview={planChange} onChanged={handlePlanChanged} />
           ) : (
@@ -598,23 +659,7 @@ export function SubscriptionSettings({
                     )}
                   </div>
 
-                  <div className="grid gap-3 md:grid-cols-[220px_1fr] items-end">
-                    <div>
-                      <div className="text-sm font-medium mb-2">Cobrança</div>
-                      <Select
-                        value={selectedBillingPeriod}
-                        onValueChange={(value: string) => setSelectedBillingPeriod(value === 'ANNUAL' ? 'ANNUAL' : 'MONTHLY')}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="MONTHLY">Mensal</SelectItem>
-                          <SelectItem value="ANNUAL">Anual</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
+                  <div className="grid gap-3 items-end">
                     <div className="flex items-center justify-between gap-3 rounded-xl border border-blue-100 bg-white p-3 flex-wrap">
                       <div>
                         <div className="text-sm text-gray-500">
@@ -681,7 +726,84 @@ export function SubscriptionSettings({
             </CardContent>
           </Card>
           )}
+            </div>
+          )}
 
+          {planTab === 'DOOH' && showDooh && (
+            <div id="assinatura-dooh" className="space-y-4">
+            <div className="rounded-lg border border-purple-100 bg-purple-50/60 px-3 py-2 text-sm text-purple-950">
+              {doohAccess?.granted && doohAccess.accessMode === 'FULL'
+                ? `DOOH liberado${doohAccess.reason === 'TRIAL_ACTIVE' ? ' no teste grátis' : ''}${doohScreensLimit ? `: até ${doohScreensLimit} telas` : ''}.`
+                : doohAccess?.granted
+                  ? 'Seu DOOH está só para consulta (teste encerrado ou pagamento pendente). Assine um pacote para voltar a usar.'
+                  : 'Você ainda não tem o DOOH. Ele é uma assinatura separada do OOH: contrate só o pacote de telas que precisar.'}
+              {oohAccess && !oohAccess.granted
+                ? ' Sua conta está só com o DOOH; para usar pontos de mídia fixa (OOH), contrate um plano na opção Mídia fixa (OOH).'
+                : ''}
+            </div>
+            <DoohPackages
+              plans={pricingCatalog?.doohPlans ?? []}
+              billingPeriod={selectedBillingPeriod}
+              compact
+              title="Pacotes por número de telas"
+              subtitle={
+                chosenDoohPlanCode
+                  ? 'O pacote que você escolheu no cadastro está marcado. O pagamento é na página segura do parceiro.'
+                  : 'O pagamento é na página segura do parceiro. Para trocar um pacote já pago, fale com o suporte.'
+              }
+              selectedCode={chosenDoohPlanCode || null}
+              actionLabel="Assinar este pacote"
+              busyCode={checkoutLoading}
+              disabled={checkoutLoading != null || (doohAccess?.reason === 'ACTIVE_SUBSCRIPTION')}
+              onAction={(plan) => {
+                const offer = getCatalogOffer(plan, selectedBillingPeriod) ?? getCatalogOffer(plan, 'MONTHLY');
+                if (!offer) {
+                  toast.error('Este pacote ainda não tem pagamento disponível.');
+                  return;
+                }
+                void openCheckoutForOffer(offer.code);
+              }}
+            />
+            </div>
+          )}
+
+          {planTab === 'COMPLETO' && showBundle && (
+            <div id="assinatura-completo" className="space-y-3">
+            <div className="rounded-lg border border-blue-100 bg-blue-50/60 px-3 py-2 text-sm text-blue-950">
+              Mídia fixa e telas digitais numa assinatura só, cerca de 15% mais barata que os dois separados.
+              {' Se você já paga um plano OOH, use "Trocar plano" na opção Mídia fixa (OOH) para pagar só a diferença.'}
+            </div>
+            <DoohPackages
+              plans={pricingCatalog?.bundlePlans ?? []}
+              billingPeriod={selectedBillingPeriod}
+              compact
+              bundle
+              title="Planos Completo (OOH + DOOH)"
+              subtitle="O pagamento é na página segura do parceiro."
+              selectedCode={chosenSignupPlanCode.startsWith('COMPLETO_') ? chosenSignupPlanCode : null}
+              actionLabel="Assinar este plano"
+              busyCode={checkoutLoading}
+              disabled={checkoutLoading != null}
+              onAction={(plan) => {
+                      const offer = getCatalogOffer(plan, selectedBillingPeriod) ?? getCatalogOffer(plan, 'MONTHLY');
+                      if (!offer) {
+                        toast.error('Este plano ainda não tem pagamento disponível.');
+                        return;
+                      }
+                      void openCheckoutForOffer(offer.code);
+                    }}
+            />
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Uso do plano</CardTitle>
+          <div className="text-sm text-gray-500">Quanto da sua conta já está em uso neste mês.</div>
+        </CardHeader>
+        <CardContent className="space-y-4">
           <Card className="border-gray-200">
             <CardContent className="p-4 space-y-3">
               <div className="flex items-center justify-between">
@@ -773,14 +895,39 @@ export function SubscriptionSettings({
               )}
             </CardContent>
           </Card>
+        </CardContent>
+      </Card>
 
-          <Card className="border-emerald-200 bg-emerald-50/50">
-            <CardContent className="p-4 text-sm text-emerald-900 flex items-start gap-3">
-              <ShieldCheck className="w-5 h-5 mt-0.5 shrink-0" />
-              <div>
-                <b>Pagamento em página segura do parceiro.</b> O OneMedia não recebe número, validade ou CVV do cartão.
-                <div className="text-xs mt-1 text-emerald-800">O plano é ativado assim que o pagamento é confirmado. No Pix isso leva poucos minutos; no boleto, até 3 dias úteis.</div>
+      <Card id="pagamento-faturas">
+        <CardHeader>
+          <CardTitle>Pagamento e faturas</CardTitle>
+          <div className="text-sm text-gray-500">Resumo da cobrança, faturas e os dados usados para emitir a cobrança.</div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Card className="border-gray-200">
+            <CardHeader><CardTitle className="text-base">Resumo mensal da cobrança</CardTitle></CardHeader>
+            <CardContent className="space-y-3">
+              <div className="space-y-2 text-sm">
+                <div className="flex items-center justify-between"><span>Plano</span><span>{formatCurrency(normalizedPlanMonthlyPrice)}</span></div>
+                <div className="flex items-center justify-between"><span>Multi-proprietários</span><span>{formatCurrency(normalizedMultiOwnerPrice)}</span></div>
+                <div className="flex items-center justify-between"><span>Mídia extra</span><span>{formatCurrency(addonMonthlyTotal)}</span></div>
+                <div className="border-t pt-2 flex items-center justify-between font-semibold text-base"><span>Total mensal</span><span>{formatCurrency(totalMonthlyEstimate)}</span></div>
               </div>
+
+              {!!billingSummary?.invoices?.length && (
+                <div className="pt-3 border-t border-gray-100 space-y-2">
+                  <div className="text-sm font-medium">Faturas registradas</div>
+                  <div className="space-y-2">
+                    {billingSummary.invoices.slice(0, 4).map((invoice) => (
+                      <div key={invoice.id} className="flex items-center justify-between rounded-lg border border-gray-200 px-3 py-2 text-sm">
+                        <span>{String(invoice.competenceMonth).padStart(2, '0')}/{invoice.competenceYear}</span>
+                        <span>{formatCurrency(invoice.amount)}</span>
+                        <Badge variant="outline">{invoice.status}</Badge>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -886,117 +1033,17 @@ export function SubscriptionSettings({
             </CardContent>
           </Card>
 
-          <Card className="border-gray-200">
-            <CardHeader><CardTitle className="text-base">Resumo mensal da cobrança</CardTitle></CardHeader>
-            <CardContent className="space-y-3">
-              <div className="space-y-2 text-sm">
-                <div className="flex items-center justify-between"><span>Plano de pontos</span><span>{formatCurrency(normalizedPlanMonthlyPrice)}</span></div>
-                <div className="flex items-center justify-between"><span>Multi-proprietários</span><span>{formatCurrency(normalizedMultiOwnerPrice)}</span></div>
-                <div className="flex items-center justify-between"><span>Mídia extra</span><span>{formatCurrency(addonMonthlyTotal)}</span></div>
-                <div className="border-t pt-2 flex items-center justify-between font-semibold text-base"><span>Total mensal</span><span>{formatCurrency(totalMonthlyEstimate)}</span></div>
+          <Card className="border-emerald-200 bg-emerald-50/50">
+            <CardContent className="p-4 text-sm text-emerald-900 flex items-start gap-3">
+              <ShieldCheck className="w-5 h-5 mt-0.5 shrink-0" />
+              <div>
+                <b>Pagamento em página segura do parceiro.</b> O OneMedia não recebe número, validade ou CVV do cartão.
+                <div className="text-xs mt-1 text-emerald-800">O plano é ativado assim que o pagamento é confirmado. No Pix isso leva poucos minutos; no boleto, até 3 dias úteis.</div>
               </div>
-
-              {!!billingSummary?.invoices?.length && (
-                <div className="pt-3 border-t border-gray-100 space-y-2">
-                  <div className="text-sm font-medium">Faturas registradas</div>
-                  <div className="space-y-2">
-                    {billingSummary.invoices.slice(0, 4).map((invoice) => (
-                      <div key={invoice.id} className="flex items-center justify-between rounded-lg border border-gray-200 px-3 py-2 text-sm">
-                        <span>{String(invoice.competenceMonth).padStart(2, '0')}/{invoice.competenceYear}</span>
-                        <span>{formatCurrency(invoice.amount)}</span>
-                        <Badge variant="outline">{invoice.status}</Badge>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
             </CardContent>
           </Card>
         </CardContent>
       </Card>
-
-      {(pricingCatalog?.bundlePlans?.length ?? 0) > 0 && (
-        <Card id="assinatura-completo">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">Completo: OOH + DOOH</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="rounded-lg border border-blue-100 bg-blue-50/60 px-3 py-2 text-sm text-blue-950">
-              Mídia fixa e telas digitais numa assinatura só, cerca de 15% mais barata que os dois separados.
-              {oohAccess?.granted && doohAccess?.granted
-                ? ' Sua conta já usa os dois: assine aqui o plano Completo.'
-                : ' Já tem um plano OOH pago? Troque para o Completo em "Trocar plano ou contratar adicionais" acima.'}
-            </div>
-            <DoohPackages
-              plans={pricingCatalog?.bundlePlans ?? []}
-              billingPeriod={selectedBillingPeriod}
-              compact
-              bundle
-              title="Planos Completo"
-              subtitle="O pagamento é na página segura do parceiro."
-              selectedCode={chosenSignupPlanCode.startsWith('COMPLETO_') ? chosenSignupPlanCode : null}
-              actionLabel={oohAccess?.granted && doohAccess?.granted ? 'Assinar este plano' : undefined}
-              busyCode={checkoutLoading}
-              disabled={checkoutLoading != null}
-              onAction={
-                oohAccess?.granted && doohAccess?.granted
-                  ? (plan) => {
-                      const offer = getCatalogOffer(plan, selectedBillingPeriod) ?? getCatalogOffer(plan, 'MONTHLY');
-                      if (!offer) {
-                        toast.error('Este plano ainda não tem pagamento disponível.');
-                        return;
-                      }
-                      void openCheckoutForOffer(offer.code);
-                    }
-                  : undefined
-              }
-            />
-          </CardContent>
-        </Card>
-      )}
-
-      {(pricingCatalog?.doohPlans?.length ?? 0) > 0 && (
-        <Card id="assinatura-dooh">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">DOOH: telas digitais</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="rounded-lg border border-purple-100 bg-purple-50/60 px-3 py-2 text-sm text-purple-950">
-              {doohAccess?.granted && doohAccess.accessMode === 'FULL'
-                ? `DOOH liberado${doohAccess.reason === 'TRIAL_ACTIVE' ? ' no teste grátis' : ''}${doohScreensLimit ? `: até ${doohScreensLimit} telas` : ''}.`
-                : doohAccess?.granted
-                  ? 'Seu DOOH está só para consulta (teste encerrado ou pagamento pendente). Assine um pacote para voltar a usar.'
-                  : 'Você ainda não tem o DOOH. Ele é uma assinatura separada do OOH: contrate só o pacote de telas que precisar.'}
-              {oohAccess && !oohAccess.granted
-                ? ' Sua conta está só com o DOOH; para usar pontos de mídia fixa (OOH), contrate um plano OOH acima.'
-                : ''}
-            </div>
-            <DoohPackages
-              plans={pricingCatalog?.doohPlans ?? []}
-              billingPeriod={selectedBillingPeriod}
-              compact
-              title="Pacotes por número de telas"
-              subtitle={
-                chosenDoohPlanCode
-                  ? 'O pacote que você escolheu no cadastro está marcado. O pagamento é na página segura do parceiro.'
-                  : 'O pagamento é na página segura do parceiro. Para trocar um pacote já pago, fale com o suporte.'
-              }
-              selectedCode={chosenDoohPlanCode || null}
-              actionLabel="Assinar este pacote"
-              busyCode={checkoutLoading}
-              disabled={checkoutLoading != null || (doohAccess?.reason === 'ACTIVE_SUBSCRIPTION')}
-              onAction={(plan) => {
-                const offer = getCatalogOffer(plan, selectedBillingPeriod) ?? getCatalogOffer(plan, 'MONTHLY');
-                if (!offer) {
-                  toast.error('Este pacote ainda não tem pagamento disponível.');
-                  return;
-                }
-                void openCheckoutForOffer(offer.code);
-              }}
-            />
-          </CardContent>
-        </Card>
-      )}
     </div>
   );
 }

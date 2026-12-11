@@ -1343,7 +1343,7 @@ export function MediaKit({ mode = 'internal', token }: MediaKitProps) {
                   </Button>
                 </div>
                 <p className="text-xs text-gray-500">
-                  Igual ao link do Cardápio, mas os preços aparecem com o acréscimo para agências definido no Super Admin.
+                  Igual ao link do Cardápio, mas os preços aparecem com o acréscimo para agências definido em Configurações › Empresa › Cardápio e agências.
                 </p>
               </div>
 
