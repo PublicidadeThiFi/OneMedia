@@ -29,9 +29,13 @@ export function validatePublicPricingCatalog(value: unknown): PublicPricingCatal
     throw new Error('Catálogo público de planos incompleto.');
   }
 
+  // DOOH é vendido à parte (pacotes por telas): as telas de planos do OOH usam
+  // só `plans`; os pacotes DOOH ficam em `doohPlans`.
+  const isDooh = (plan: PublicPricingCatalogPlan) => plan.product === 'DOOH';
   return {
     catalogVersion: data.catalogVersion,
-    plans,
+    plans: plans.filter((plan) => !isDooh(plan)),
+    doohPlans: plans.filter(isDooh),
   };
 }
 

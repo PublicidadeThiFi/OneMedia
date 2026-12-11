@@ -32,6 +32,7 @@ import {
   getDoohSectionFromPath,
   getProductHomePath,
   getProductModuleFromPath,
+  isSharedAppPath,
   type DoohFoundationSection,
 } from "../lib/productNavigation";
 import { DoohFoundationPage } from "./DoohFoundationPage";
@@ -184,6 +185,8 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
     typeof window !== "undefined" ? window.location.pathname : "/app/home";
   const requestedModule = getProductModuleFromPath(currentPathname);
   const currentDoohSection = getDoohSectionFromPath(currentPathname);
+  // Configurações e assinatura servem aos dois módulos (ex.: conta só com DOOH).
+  const sharedPath = isSharedAppPath(currentPathname);
 
   const {
     isBlocked,
@@ -269,6 +272,11 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
     const fallbackModule = availableModules[0] ?? null;
     if (!fallbackModule) return;
 
+    if (sharedPath) {
+      if (activeModule !== fallbackModule) setActiveModule(fallbackModule);
+      return;
+    }
+
     setActiveModule(fallbackModule);
     const fallbackPath = getProductHomePath(fallbackModule);
     if (currentPathname !== fallbackPath) {
@@ -285,6 +293,7 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
     productAccessError,
     requestedModule,
     setActiveModule,
+    sharedPath,
     user,
   ]);
 
@@ -381,7 +390,12 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
     );
   }
 
-  if (!hasModule(requestedModule)) {
+  const shellModule =
+    sharedPath && !hasModule(requestedModule)
+      ? availableModules[0] ?? requestedModule
+      : requestedModule;
+
+  if (!hasModule(requestedModule) && !sharedPath) {
     return (
       <div className="h-screen w-full flex items-center justify-center bg-gray-50">
         <div className="text-sm text-gray-500">Ajustando módulo disponível…</div>
@@ -504,11 +518,12 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
             currentPage={currentPage}
             onNavigate={handleNavigate}
             isSuperAdmin={Boolean(user?.isSuperAdmin)}
-            activeModule={requestedModule}
+            activeModule={shellModule}
             availableModules={availableModules}
             onModuleChange={handleModuleChange}
             currentDoohSection={currentDoohSection}
             onDoohNavigate={handleDoohNavigate}
+            onContractModule={() => goToSubscriptionSettings()}
           />
         </div>
 
@@ -540,11 +555,12 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
               onNavigate={handleNavigate}
               isSuperAdmin={Boolean(user?.isSuperAdmin)}
               isMobile={true}
-              activeModule={requestedModule}
+              activeModule={shellModule}
               availableModules={availableModules}
               onModuleChange={handleModuleChange}
               currentDoohSection={currentDoohSection}
               onDoohNavigate={handleDoohNavigate}
+              onContractModule={() => goToSubscriptionSettings()}
             />
           </div>
         </div>

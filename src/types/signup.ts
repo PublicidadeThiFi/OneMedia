@@ -9,6 +9,10 @@ export type SignupPlanStep = {
   selectedPlanCode: string | null;
   selectedOfferCode: string | null;
   selectedBillingPeriod: 'MONTHLY' | 'ANNUAL';
+  /** OOH, DOOH ou os dois (assinaturas separadas). */
+  products: Array<'OOH' | 'DOOH'>;
+  /** Pacote DOOH escolhido (cobrado ao fim do teste). */
+  selectedDoohPlanCode: string | null;
 };
 
 
@@ -48,6 +52,8 @@ export type SignupUserStep = {
 };
 
 export interface SignupRequestDto {
+  products?: Array<'OOH' | 'DOOH'>;
+  doohPlanCode?: string;
   planCode: string;
 
   companyName: string;
@@ -97,6 +103,8 @@ export interface SignupRequestDto {
  * - senha é opcional (usuário pode continuar apenas com Google)
  */
 export interface CompleteOAuthSignupRequestDto {
+  products?: Array<'OOH' | 'DOOH'>;
+  doohPlanCode?: string;
   planCode: string;
 
   companyName: string;

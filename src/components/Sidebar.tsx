@@ -42,6 +42,8 @@ interface SidebarProps {
   onModuleChange: (module: PlatformModule) => void;
   currentDoohSection?: DoohFoundationSection;
   onDoohNavigate?: (section: DoohFoundationSection) => void;
+  /** Módulo não contratado: leva para a Assinatura. */
+  onContractModule?: (module: PlatformModule) => void;
 }
 
 const oohMenuItems = [
@@ -94,6 +96,7 @@ export function Sidebar({
   onModuleChange,
   currentDoohSection = "home",
   onDoohNavigate,
+  onContractModule,
 }: SidebarProps) {
   const { subscription, pointsLimit, daysRemainingInTrial } = useCompany();
   const canSwitchProducts = availableModules.length > 1;
@@ -116,17 +119,19 @@ export function Sidebar({
                 <button
                   key={module}
                   type="button"
-                  disabled={!granted || (!canSwitchProducts && !selected)}
-                  onClick={() => onModuleChange(module)}
+                  disabled={granted ? !canSwitchProducts && !selected : !onContractModule}
+                  onClick={() => (granted ? onModuleChange(module) : onContractModule?.(module))}
                   className={`rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
                     selected
                       ? "bg-white text-indigo-700 shadow-sm"
                       : granted
                         ? "text-gray-600 hover:bg-white hover:text-gray-900"
-                        : "cursor-not-allowed text-gray-300"
+                        : onContractModule
+                          ? "text-gray-400 hover:bg-white hover:text-indigo-600"
+                          : "cursor-not-allowed text-gray-300"
                   }`}
                   aria-pressed={selected}
-                  title={granted ? `Abrir ${module}` : `${module} não contratado`}
+                  title={granted ? `Abrir ${module}` : `${module} não contratado: clique para ver os planos`}
                 >
                   {module}
                 </button>
@@ -179,6 +184,20 @@ export function Sidebar({
                 </button>
               );
             })}
+
+        {activeModule === "DOOH" && (
+          <button
+            onClick={() => onNavigate("settings")}
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+              currentPage === "settings" && typeof window !== "undefined" && window.location.pathname.startsWith("/app/settings")
+                ? "bg-indigo-50 text-indigo-600"
+                : "text-gray-700 hover:bg-gray-50"
+            }`}
+          >
+            <SettingsIcon className="w-5 h-5 flex-shrink-0" />
+            <span className="text-left">Configurações e assinatura</span>
+          </button>
+        )}
 
         {isSuperAdmin && activeModule === "OOH" && (
           <>

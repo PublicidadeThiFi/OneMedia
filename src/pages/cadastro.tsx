@@ -52,6 +52,8 @@ export default function Cadastro() {
     selectedPlanCode: null,
     selectedOfferCode: null,
     selectedBillingPeriod: 'MONTHLY',
+    products: ['OOH'],
+    selectedDoohPlanCode: null,
   });
 
   const [step2Data, setStep2Data] = useState<SignupCompanyStep>({
@@ -100,12 +102,19 @@ export default function Cadastro() {
     const planCode = String(urlParams.get('planCode') || '').trim().toUpperCase();
     const selectedBillingPeriod = urlParams.get('billingPeriod') === 'ANNUAL' ? 'ANNUAL' : 'MONTHLY';
 
-    if (planCode) {
+    const products = String(urlParams.get('products') || '')
+      .toUpperCase()
+      .split(',')
+      .filter((p): p is 'OOH' | 'DOOH' => p === 'OOH' || p === 'DOOH');
+    const doohPlanCode = String(urlParams.get('doohPlanCode') || '').trim().toUpperCase();
+
+    if (planCode || products.length > 0 || doohPlanCode) {
       setStep1Data((current) => ({
         ...current,
-        selectedPlanCode: planCode,
-        selectedOfferCode: null,
+        ...(planCode ? { selectedPlanCode: planCode, selectedOfferCode: null } : {}),
         selectedBillingPeriod,
+        products: products.length > 0 ? products : current.products,
+        selectedDoohPlanCode: doohPlanCode || current.selectedDoohPlanCode,
       }));
     }
   }, []);
@@ -190,8 +199,18 @@ export default function Cadastro() {
 
   // Step 1 validation
   const validateStep1 = (): boolean => {
-    if (!step1Data.selectedPlanCode || !step1Data.selectedOfferCode) {
-      setStep1Error('Selecione um plano para continuar');
+    const wantsOoh = step1Data.products.includes('OOH');
+    const wantsDooh = step1Data.products.includes('DOOH');
+    if (!wantsOoh && !wantsDooh) {
+      setStep1Error('Escolha OOH, DOOH ou os dois para continuar');
+      return false;
+    }
+    if (wantsOoh && (!step1Data.selectedPlanCode || !step1Data.selectedOfferCode)) {
+      setStep1Error('Selecione um plano OOH para continuar');
+      return false;
+    }
+    if (wantsDooh && !step1Data.selectedDoohPlanCode) {
+      setStep1Error('Selecione um pacote DOOH para continuar');
       return false;
     }
     setStep1Error(null);
@@ -378,7 +397,16 @@ export default function Cadastro() {
 
     try {
       // Safety: the new flow must carry the public V2 plan code selected from the catalog.
-      if (!step1Data.selectedPlanCode) {
+      const wantsOoh = step1Data.products.includes('OOH');
+      // Só DOOH: o plano OOH fica guardado como Start inativo, para uma compra futura.
+      const signupPlanCode = wantsOoh ? step1Data.selectedPlanCode : 'START';
+      const productFields = {
+        products: step1Data.products,
+        ...(step1Data.products.includes('DOOH') && step1Data.selectedDoohPlanCode
+          ? { doohPlanCode: step1Data.selectedDoohPlanCode }
+          : {}),
+      };
+      if (!signupPlanCode) {
         setCurrentStep(1);
         setStep1Error('Selecione um plano para continuar');
         return;
@@ -390,7 +418,8 @@ export default function Cadastro() {
 
       if (isOAuthOnboarding) {
         const dto: CompleteOAuthSignupRequestDto = {
-          planCode: step1Data.selectedPlanCode,
+          planCode: signupPlanCode,
+          ...productFields,
           companyName: step2Data.fantasyName,
           cnpj: step2Data.cnpj ? onlyDigits(step2Data.cnpj) : undefined,
           companyPhone: step2Data.phone ? onlyDigits(step2Data.phone) : undefined,
@@ -437,7 +466,8 @@ export default function Cadastro() {
         navigate('/app/');
       } else {
         const dto: SignupRequestDto = {
-          planCode: step1Data.selectedPlanCode,
+          planCode: signupPlanCode,
+          ...productFields,
           companyName: step2Data.fantasyName,
           cnpj: step2Data.cnpj ? onlyDigits(step2Data.cnpj) : undefined,
           companyPhone: step2Data.phone ? onlyDigits(step2Data.phone) : undefined,

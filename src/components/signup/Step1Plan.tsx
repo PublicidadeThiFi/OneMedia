@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { sharedFeatures } from '../landing/pricingFeatures';
 import { SignupPlanStep } from '../../types/signup';
 import { usePublicPricingCatalog } from '../../hooks/usePublicPricingCatalog';
+import { DoohPackages } from '../pricing/DoohPackages';
 import {
   formatCatalogLimit,
   formatCatalogMoney,
@@ -60,7 +61,20 @@ function CatalogPrice({ plan, period }: { plan: PublicPricingCatalogPlan; period
 }
 
 export function Step1Plan({ data, onChange, onNext, error }: Step1PlanProps) {
-  const { plans, loading, error: catalogError, refetch } = usePublicPricingCatalog();
+  const { plans, doohPlans, loading, error: catalogError, refetch } = usePublicPricingCatalog();
+  const products = data.products?.length ? data.products : (['OOH'] as Array<'OOH' | 'DOOH'>);
+  const wantsOoh = products.includes('OOH');
+  const wantsDooh = products.includes('DOOH');
+  const toggleProduct = (product: 'OOH' | 'DOOH') => {
+    const next = products.includes(product) ? products.filter((p) => p !== product) : [...products, product];
+    if (next.length === 0) return; // pelo menos um
+    onChange({
+      ...data,
+      products: (['OOH', 'DOOH'] as const).filter((p) => next.includes(p)),
+      selectedDoohPlanCode:
+        next.includes('DOOH') ? data.selectedDoohPlanCode || doohPlans[0]?.code || null : null,
+    });
+  };
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [billingPeriod, setBillingPeriod] = useState<PricingCatalogBillingPeriod>(
     data.selectedBillingPeriod || 'MONTHLY',
@@ -125,6 +139,34 @@ export function Step1Plan({ data, onChange, onNext, error }: Step1PlanProps) {
         <p className="text-gray-600">Escolha um plano publicado no catálogo oficial da OneMedia.</p>
       </div>
 
+      {doohPlans.length > 0 && (
+        <div className="mb-6">
+          <p className="mb-2 text-center text-sm font-semibold text-gray-700">O que você quer usar? (pode escolher os dois)</p>
+          <div className="signup-products">
+            {([
+              ['OOH', 'OOH: mídia fixa', 'Outdoor, painéis, empenas e mobiliário urbano.'],
+              ['DOOH', 'DOOH: telas digitais', 'Telas com player, playlists e programação.'],
+            ] as const).map(([code, label, hint]) => {
+              const active = products.includes(code);
+              return (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => toggleProduct(code)}
+                  aria-pressed={active}
+                  className={`rounded-xl border-2 p-4 text-left transition-colors ${
+                    active ? 'border-blue-600 bg-blue-50' : 'border-gray-200 bg-white hover:border-blue-300'
+                  }`}
+                >
+                  <span className="block text-sm font-bold text-gray-900">{active ? '☑' : '☐'} {label}</span>
+                  <span className="block text-xs text-gray-500">{hint}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <div className="flex justify-center mb-6">
         <div className="inline-flex rounded-xl border border-gray-200 bg-white p-1 shadow-sm" aria-label="Período de cobrança">
           {(['MONTHLY', 'ANNUAL'] as PricingCatalogBillingPeriod[]).map((period) => (
@@ -142,7 +184,7 @@ export function Step1Plan({ data, onChange, onNext, error }: Step1PlanProps) {
         </div>
       </div>
 
-      {loading ? (
+      {!wantsOoh ? null : loading ? (
         <div className="grid gap-4 md:grid-cols-3 mb-6">
           {[0, 1, 2].map((item) => (
             <div key={item} className="h-[420px] animate-pulse rounded-2xl border border-gray-200 bg-white" />
@@ -255,9 +297,22 @@ export function Step1Plan({ data, onChange, onNext, error }: Step1PlanProps) {
         </>
       )}
 
+      {wantsDooh && doohPlans.length > 0 && (
+        <div className="mb-6">
+          <DoohPackages
+            plans={doohPlans}
+            billingPeriod={billingPeriod}
+            actionLabel="Selecionar pacote"
+            selectedCode={data.selectedDoohPlanCode}
+            onAction={(plan) => onChange({ ...data, selectedDoohPlanCode: plan.code })}
+            subtitle="Assinatura separada do OOH. O teste grátis libera até 3 telas (DOOH Start); o pacote escolhido é cobrado ao fim do teste."
+          />
+        </div>
+      )}
+
       <div className="mb-4 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-900">
         <b>Como funciona o teste grátis:</b> você usa o OneMedia de graça por {plans[0]?.offers.find((o) => o.billingPeriod === 'MONTHLY')?.trialDays || 14} dias
-        com os limites do plano Start, sem cartão. Ao fim do teste, assina o plano escolhido aqui (ou o Start) para continuar.
+        com os limites do plano Start{wantsDooh ? ' (e até 3 telas no DOOH)' : ''}, sem cartão. Ao fim do teste, assina o plano escolhido aqui (ou o Start) para continuar.
         Se quiser mais pontos, usuários ou armazenamento antes disso, é só assinar pelo painel.
       </div>
 
@@ -267,7 +322,12 @@ export function Step1Plan({ data, onChange, onNext, error }: Step1PlanProps) {
         <button
           type="button"
           onClick={onNext}
-          disabled={!data.selectedPlanCode || !data.selectedOfferCode || loading || !!catalogError}
+          disabled={
+            (wantsOoh && (!data.selectedPlanCode || !data.selectedOfferCode)) ||
+            (wantsDooh && !data.selectedDoohPlanCode) ||
+            loading ||
+            !!catalogError
+          }
           className="px-6 py-3 rounded-xl bg-blue-600 text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-700 transition-colors"
         >
           Continuar
