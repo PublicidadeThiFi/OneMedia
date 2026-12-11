@@ -235,6 +235,8 @@ export default function App() {
     window.history.pushState({}, '', path);
     setCurrentPath(path);
     window.scrollTo(0, 0);
+    // Telas já abertas (ex.: Campanhas) releem deep links como ?checking=<id>.
+    window.dispatchEvent(new Event('onemedia:navigate'));
   }, []);
 
   const renderRoute = () => {
