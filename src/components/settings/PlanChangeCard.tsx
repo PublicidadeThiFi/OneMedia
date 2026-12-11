@@ -8,6 +8,8 @@ import { openCheckoutTab } from '../../lib/billingCheckout';
 import {
   ADDON_CODES,
   ADDON_LABELS,
+  MAX_EXTRA_OWNERS,
+  OWNER_EXTRA_MONTHLY_TOTAL,
   brl,
   cancelPlanChange,
   confirmPlanChange,
@@ -95,7 +97,11 @@ export function PlanChangeCard({
   }, [runPreview]);
 
   const setAddon = (code: keyof Addons, value: number) =>
-    setAddons((prev) => ({ ...prev, [code]: Math.min(20, Math.max(0, Math.floor(value) || 0)) }));
+    setAddons((prev) => ({
+      ...prev,
+      [code]: Math.min(code === 'OWNER_EXTRA' ? MAX_EXTRA_OWNERS : 20, Math.max(0, Math.floor(value) || 0)),
+    }));
+  const planOwners = offer.limits.ownersPerPoint ?? 1;
 
   const handleConfirm = async () => {
     if (!preview || preview.problems.length || unchanged) return;
@@ -151,12 +157,13 @@ export function PlanChangeCard({
     <Card className="border-blue-100 bg-blue-50/40">
       <CardContent className="p-4 space-y-4">
         <div>
-          <div className="text-sm font-semibold text-gray-900">Trocar plano ou armazenamento</div>
+          <div className="text-sm font-semibold text-gray-900">Trocar plano, armazenamento ou proprietários por ponto</div>
           <div className="text-xs text-gray-500 mt-1">
             Hoje: {current.offer.planName}
             {current.offer.test ? ' (teste)' : ''} • {current.offer.billingPeriod === 'ANNUAL' ? 'anual' : 'mensal'} •{' '}
             {brl(current.cycle.total)} por ciclo • período até {formatDate(current.periodEnd)}
             {currentAddons.length > 0 && ` • adicionais: ${currentAddons.map((c) => `${current.addons[c]}× ${c.replace('MEDIA_', '')}`).join(', ')}`}
+            {(current.addons?.OWNER_EXTRA || 0) > 0 && ` • +${current.addons.OWNER_EXTRA} proprietário(s) por ponto`}
           </div>
           <div className="text-xs text-gray-500 mt-1">
             Ao subir, você paga só a diferença dos dias que faltam no período. Ao descer, a troca vale no fim do período já pago.
@@ -238,6 +245,32 @@ export function PlanChangeCard({
             </div>
           </div>
         ))}
+
+        <div className="space-y-2">
+          <div className="text-xs font-medium text-gray-600">Proprietários por ponto</div>
+          <div className="rounded-lg border border-blue-100 bg-white px-3 py-2 text-sm space-y-2">
+            <div className="text-xs text-gray-600">
+              O plano {offer.planName} inclui {planOwners} proprietário(s) por ponto. Os extras somam a esse número e continuam
+              valendo se você trocar de plano.
+            </div>
+            <div className="grid gap-2 sm:grid-cols-4">
+              {Array.from({ length: MAX_EXTRA_OWNERS + 1 }, (_, n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setAddon('OWNER_EXTRA', n)}
+                  className={`rounded-md border px-2 py-2 text-left text-xs ${
+                    (addons.OWNER_EXTRA || 0) === n ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-300' : 'border-gray-200 hover:border-blue-300'
+                  }`}
+                >
+                  <span className="block font-medium text-gray-900">{n === 0 ? 'Sem extra' : `+${n} extra`}</span>
+                  <span className="block text-gray-600">{planOwners + n} por ponto</span>
+                  <span className="block text-gray-500">{n === 0 ? 'R$ 0' : `${brl(OWNER_EXTRA_MONTHLY_TOTAL[n])}/mês`}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
 
         <div className="space-y-2">
           <div className="text-xs font-medium text-gray-600">Armazenamento adicional (por mês)</div>
