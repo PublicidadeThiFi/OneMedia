@@ -22,7 +22,7 @@ import { Company, OwnerCompany } from '../../types';
 import { CompanySettings } from './CompanySettings';
 import { MessageTemplatesCard } from './MessageTemplatesCard';
 import { ClientEmailsCard } from './ClientEmailsCard';
-import { IntegrationsCard } from './IntegrationsCard';
+import { AdvancedIntegrations } from './AdvancedIntegrations';
 import { useCompany } from '../../contexts/CompanyContext';
 import { validateFileAgainstEntitlements } from '../../lib/mediaValidation';
 import { FileDropZone } from '../ui/file-dropzone';
@@ -148,9 +148,9 @@ export function CompanyEntitySettings({
           <CompanySettings company={company} onUpdateCompany={onUpdateCompany} onRefreshCompany={onRefreshCompany} />
           <MessageTemplatesCard />
           <ClientEmailsCard />
-          <DepositSettingsCard />
           <FiscalSettingsCard />
-          <IntegrationsCard />
+          <DepositSettingsCard />
+          <AdvancedIntegrations />
           <RegionalSettingsCard />
         </>
       ) : (

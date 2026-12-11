@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { UserRoleType } from '../../types';
 import { Card, CardContent } from '../ui/card';
 import type { FiscalSettings } from '../../lib/fiscalView';
+import { ASAAS_SITE, PAYMENT_SETTINGS_CHANGED, SetupGuide } from './SetupGuide';
 
 type ServiceOption = { id: string; description: string; issTax?: number };
 
@@ -73,10 +74,14 @@ export function FiscalSettingsCard() {
       };
       for (const f of RATE_FIELDS) body[f.key] = Number(form[f.key] ?? 0);
       if (apiKey.trim()) body.apiKey = apiKey.trim();
-      const res = await apiClient.put<FiscalSettings>('/fiscal-settings', body);
+      const res = await apiClient.put<FiscalSettings & { depositWalletFilled?: boolean }>('/fiscal-settings', body);
       apply(res.data);
       setApiKey('');
       toast.success(apiKey.trim() ? 'Conta Asaas conectada e dados salvos.' : 'Dados da nota fiscal salvos.');
+      if (res.data.depositWalletFilled) {
+        toast.success('O código da sua conta Asaas também foi preenchido no Sinal por Pix.');
+        window.dispatchEvent(new Event(PAYMENT_SETTINGS_CHANGED));
+      }
     } catch (error: any) {
       toast.error(error?.response?.data?.message || 'Não foi possível salvar agora.');
     } finally {
@@ -123,7 +128,7 @@ export function FiscalSettingsCard() {
   const acc = settings.account;
 
   return (
-    <Card>
+    <Card id="settings-asaas" className="scroll-mt-24 transition-shadow">
       <CardContent className="p-6 space-y-5">
         <div className="flex items-start gap-3">
           <Receipt className="w-5 h-5 text-gray-600 mt-0.5" />
@@ -135,6 +140,33 @@ export function FiscalSettingsCard() {
             </div>
           </div>
         </div>
+
+        <SetupGuide
+          defaultOpen={!settings.connected}
+          intro="Você faz isso uma vez só. Leva uns 10 minutos, fora o tempo de aprovação da conta no Asaas."
+          steps={[
+            {
+              text: 'Ainda não tem conta no Asaas? Abra uma conta de empresa (é gratuita) com o CNPJ da sua empresa. O Asaas aprova em até 2 dias úteis.',
+              link: { label: 'Abrir o site do Asaas', href: ASAAS_SITE },
+            },
+            {
+              text: 'No Asaas, abra o menu "Notas fiscais" e depois "Configurações". Preencha os dados da prefeitura (inscrição municipal e, se a prefeitura pedir, o certificado digital). Se tiver dúvida, peça ao seu contador.',
+            },
+            {
+              text: 'Ainda no Asaas, abra o menu "Integrações", depois "Chaves de API", e clique em "Gerar chave". Copie a chave inteira (ela começa com $aact_prod_).',
+            },
+            {
+              text: 'Volte aqui, cole a chave no campo "Chave de API" logo abaixo e clique em Salvar. O OneMedia cadastra sozinho o aviso de pagamento e já preenche o Sinal por Pix.',
+            },
+            {
+              text: 'Preencha o serviço da nota e os impostos com o seu contador (partes 2 e 3). Use o botão Buscar para achar o serviço na lista da prefeitura.',
+            },
+            {
+              text: 'Se quiser, ligue a emissão automática (parte 4). Assim a nota sai sozinha quando o cliente paga.',
+            },
+          ]}
+          footer="O que muda: as faturas passam a ter link de pagamento por Pix ou boleto, a fatura é marcada como paga sozinha quando o cliente paga, e a nota fiscal sai no CNPJ da sua empresa com o número do PI."
+        />
 
         {/* Conta */}
         <div className="rounded-md border border-gray-200 p-4 space-y-3">
