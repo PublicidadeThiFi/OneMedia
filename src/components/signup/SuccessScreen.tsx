@@ -82,11 +82,7 @@ export function SuccessScreen({ companyName, userEmail, selectedOfferCode }: Suc
       <div className="max-w-lg mx-auto space-y-4 mb-10">
         <p className="text-gray-600 text-lg">
           Parabéns! A conta da empresa <span className="font-semibold text-gray-900">{companyName}</span> foi criada com sucesso.{' '}
-          {selectedOffer
-            ? selectedOffer.trialDays > 0
-              ? `A oferta selecionada inclui ${selectedOffer.trialDays} dias de teste.`
-              : 'A oferta selecionada não inclui período de teste.'
-            : 'As condições de teste seguem a oferta selecionada no catálogo oficial.'}
+          {`Seu teste grátis${selectedOffer?.trialDays ? ` de ${selectedOffer.trialDays} dias` : ''} começa agora, com os limites do plano Start. Nada é cobrado agora: ao fim do teste, você assina o plano escolhido (ou o Start) para continuar.`}
         </p>
         
         <div className="bg-blue-50 border-2 border-blue-200 rounded-2xl p-5">

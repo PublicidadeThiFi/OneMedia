@@ -22,6 +22,7 @@ type Step3UserProps = {
   captchaSiteKey?: string;
   captchaToken?: string;
   onCaptchaToken?: (token: string) => void;
+  captchaResetKey?: number;
 };
 
 export function Step3User({
@@ -35,6 +36,7 @@ export function Step3User({
   captchaSiteKey,
   captchaToken,
   onCaptchaToken,
+  captchaResetKey,
 }: Step3UserProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -291,6 +293,7 @@ export function Step3User({
           <TurnstileWidget
             siteKey={captchaSiteKey}
             onToken={(t) => onCaptchaToken?.(t)}
+            resetKey={captchaResetKey}
             className="rounded-xl border border-gray-200 bg-gray-50 p-3"
           />
           {errors.captcha ? <p className="mt-2 text-sm text-red-600">{errors.captcha}</p> : null}

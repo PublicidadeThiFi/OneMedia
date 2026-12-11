@@ -27,7 +27,6 @@ import { appendRetryAfter } from '../lib/retryAfter';
 import { useAuth } from '../contexts/AuthContext';
 import { SocialAuthButtons } from '../components/auth/SocialAuthButtons';
 import { stripOAuthErrorParams } from '../lib/urlSecurity';
-import { rememberPendingBillingOffer, startBillingCheckout } from '../lib/billingCheckout';
 
 export default function Cadastro() {
   const navigate = useNavigation();
@@ -45,6 +44,7 @@ export default function Cadastro() {
     return ((import.meta as any).env?.VITE_TURNSTILE_SITE_KEY as string | undefined) || '';
   });
   const [captchaToken, setCaptchaToken] = useState<string>('');
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
 
   // Step data
   const [step1Data, setStep1Data] = useState<SignupPlanStep>({
@@ -433,16 +433,7 @@ export default function Cadastro() {
         await apiClient.post('/signup/oauth/complete', dto);
         await refreshMe();
 
-        if (step1Data.selectedOfferCode) {
-          rememberPendingBillingOffer(step1Data.selectedOfferCode);
-          try {
-            await startBillingCheckout(step1Data.selectedOfferCode);
-            return;
-          } catch (checkoutError: any) {
-            console.warn('[signup] Checkout não abriu após onboarding OAuth.', checkoutError);
-          }
-        }
-
+        // O teste grátis (Start) começa agora; o plano escolhido é cobrado só ao fim do teste.
         navigate('/app/');
       } else {
         const dto: SignupRequestDto = {
@@ -485,12 +476,7 @@ export default function Cadastro() {
         };
 
         await publicApiClient.post('/signup', dto);
-        if (step1Data.selectedOfferCode) {
-          // Email/password signup needs verification + login before the authenticated
-          // /billing/checkout endpoint can be called. Keep the selected offer only
-          // in sessionStorage so the next successful login can resume checkout.
-          rememberPendingBillingOffer(step1Data.selectedOfferCode);
-        }
+        // Sem pagamento agora: o teste grátis é do Start e o plano escolhido é sugerido ao fim do teste.
         setIsSuccess(true);
       }
     } catch (err: any) {
@@ -506,6 +492,9 @@ export default function Cadastro() {
       );
 
       setStep3Errors({ api: message });
+      // O token do captcha vale uma vez: pede outro sozinho para a próxima tentativa.
+      setCaptchaToken('');
+      setCaptchaResetKey((k) => k + 1);
     } finally {
       setIsLoading(false);
     }
@@ -594,6 +583,7 @@ export default function Cadastro() {
                   captchaSiteKey={isOAuthOnboarding ? '' : captchaSiteKey}
                   captchaToken={captchaToken}
                   onCaptchaToken={setCaptchaToken}
+                  captchaResetKey={captchaResetKey}
                 />
               )}
             </div>

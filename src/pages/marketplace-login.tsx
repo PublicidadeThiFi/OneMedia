@@ -20,6 +20,7 @@ export default function MarketplaceLoginPage() {
   const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaReset, setCaptchaReset] = useState(0);
   const [captchaSiteKey, setCaptchaSiteKey] = useState(
     String((import.meta as any).env?.VITE_TURNSTILE_SITE_KEY || ''),
   );
@@ -86,6 +87,7 @@ export default function MarketplaceLoginPage() {
       const apiError = getApiError(error, 'Não foi possível entrar. Confira seus dados.');
       toast.error(apiError.message);
       setCaptchaToken('');
+      setCaptchaReset((k) => k + 1);
     } finally {
       setSubmitting(false);
     }
@@ -147,7 +149,7 @@ export default function MarketplaceLoginPage() {
               </button>
             </div>
 
-            {captchaSiteKey ? <TurnstileWidget siteKey={captchaSiteKey} onToken={setCaptchaToken} /> : null}
+            {captchaSiteKey ? <TurnstileWidget siteKey={captchaSiteKey} onToken={setCaptchaToken} resetKey={captchaReset} /> : null}
 
             <button className="marketplace-button marketplace-button--primary marketplace-auth-form__submit" type="submit" disabled={submitting || (captchaSiteKey ? !captchaToken : false)}>
               {submitting ? 'Entrando…' : 'Entrar'}

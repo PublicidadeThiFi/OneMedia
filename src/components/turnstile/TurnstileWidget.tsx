@@ -4,6 +4,8 @@ type TurnstileProps = {
   siteKey: string;
   onToken: (token: string) => void;
   className?: string;
+  /** Mude este valor para pedir um captcha novo (ex.: depois de uma senha errada). */
+  resetKey?: number | string;
 };
 
 declare global {
@@ -48,7 +50,7 @@ function ensureTurnstileScript(): Promise<void> {
   });
 }
 
-export function TurnstileWidget({ siteKey, onToken, className }: TurnstileProps) {
+export function TurnstileWidget({ siteKey, onToken, className, resetKey }: TurnstileProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const widgetIdRef = useRef<string | null>(null);
   const onTokenRef = useRef(onToken);
@@ -128,6 +130,25 @@ export function TurnstileWidget({ siteKey, onToken, className }: TurnstileProps)
       widgetIdRef.current = null;
     };
   }, [siteKey]);
+
+  // Cada token do captcha vale uma vez só: depois de uma tentativa, gera outro.
+  const firstResetRef = useRef(true);
+  useEffect(() => {
+    if (firstResetRef.current) {
+      firstResetRef.current = false;
+      return;
+    }
+    onTokenRef.current('');
+    const turnstile = window.turnstile;
+    if (turnstile && widgetIdRef.current && typeof turnstile.reset === 'function') {
+      try {
+        turnstile.reset(widgetIdRef.current);
+        setError(null);
+      } catch {
+        // ignore
+      }
+    }
+  }, [resetKey]);
 
   if (!siteKey) return null;
 

@@ -3,14 +3,14 @@ import { Toaster } from 'sonner';
 import { AuthProvider } from './contexts/AuthContext';
 import { CompanyProvider } from './contexts/CompanyContext';
 import { ProductAccessProvider } from './contexts/ProductAccessContext';
-import { WaitlistProvider, useWaitlist } from './contexts/WaitlistContext';
+import { WaitlistProvider } from './contexts/WaitlistContext';
 import { NavigationContext, NavigateFunction, useNavigation } from './contexts/NavigationContext';
 import { UploadQueueProvider } from './contexts/UploadQueueContext';
 import { TutorialProvider } from './contexts/TutorialContext';
 import { AdminAuthProvider } from './contexts/AdminAuthContext';
 import { AssistantProvider } from './contexts/AssistantContext';
 import { MarketplaceAuthProvider } from './contexts/MarketplaceAuthContext';
-import { ENTERPRISE_SIGNUP_WAITLIST_ORIGIN, isEnterpriseSignupEnabled } from './lib/enterpriseSignup';
+import { isEnterpriseSignupEnabled } from './lib/enterpriseSignup';
 import { reportError } from './lib/sentry';
 
 const InstitutionalHome = lazy(() => import('./pages/index'));
@@ -144,20 +144,13 @@ function safeDecodePathSegment(value: string) {
   }
 }
 
+/** Links antigos com ?waitlist=... agora levam direto ao cadastro. */
 function WaitlistUrlBridge() {
-  const { openWaitlist } = useWaitlist();
-
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const origin = String(params.get('waitlist') || '').trim().slice(0, 120);
-    if (!origin) return;
-
-    openWaitlist(origin);
-    params.delete('waitlist');
-    const nextSearch = params.toString();
-    const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
-    window.history.replaceState(window.history.state, '', nextUrl);
-  });
+    if (!params.get('waitlist')) return;
+    window.location.replace('/cadastro');
+  }, []);
 
   return null;
 }
@@ -351,10 +344,7 @@ export default function App() {
         if (isEnterpriseSignupEnabled()) {
           return wrap('auth', <Suspended><Cadastro /></Suspended>);
         }
-        return wrap(
-          'marketing',
-          <ReplaceLocationTo path={`/home?waitlist=${encodeURIComponent(ENTERPRISE_SIGNUP_WAITLIST_ORIGIN)}`} />,
-        );
+        return wrap('marketing', <ReplaceLocationTo path="/contato" />);
       case '/planos':
         return wrap('marketing', <Suspended><Planos /></Suspended>);
       case '/landing-mobile':

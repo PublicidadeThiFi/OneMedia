@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Eye, EyeOff, Mail, Lock } from 'lucide-react';
 import { useNavigation } from '../../contexts/NavigationContext';
 import { LoginCredentials } from '../../types/auth';
-import { useWaitlist } from '../../contexts/WaitlistContext';
 import { TurnstileWidget } from '../turnstile/TurnstileWidget';
 import { getEmailErrorMessage, normalizeEmailInput, PASSWORD_MAX_LENGTH } from '../../lib/validators';
 
@@ -22,7 +21,7 @@ export function LoginForm({ onSubmit, isLoading, error, errorAction, captchaSite
   const [rememberMe, setRememberMe] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [captchaToken, setCaptchaToken] = useState<string>('');
-  const { openWaitlist } = useWaitlist();
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
 
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
@@ -54,7 +53,15 @@ export function LoginForm({ onSubmit, isLoading, error, errorAction, captchaSite
       return;
     }
 
-    await onSubmit({ email: normalizeEmailInput(email), password, rememberMe, captchaToken: captchaSiteKey ? captchaToken : undefined });
+    try {
+      await onSubmit({ email: normalizeEmailInput(email), password, rememberMe, captchaToken: captchaSiteKey ? captchaToken : undefined });
+    } finally {
+      // O token do captcha só vale uma vez: se o login falhar, pede outro sozinho.
+      if (captchaSiteKey) {
+        setCaptchaToken('');
+        setCaptchaResetKey((k) => k + 1);
+      }
+    }
   };
 
   const handleForgotPassword = () => {
@@ -166,6 +173,7 @@ export function LoginForm({ onSubmit, isLoading, error, errorAction, captchaSite
           </label>
           <TurnstileWidget
             siteKey={captchaSiteKey}
+            resetKey={captchaResetKey}
             onToken={(t) => {
               setCaptchaToken(t);
               setErrors((prev) => {
@@ -201,7 +209,7 @@ export function LoginForm({ onSubmit, isLoading, error, errorAction, captchaSite
         Ainda não tem conta?{' '}
         <button
           type="button"
-          onClick={() => openWaitlist('login:cta:comecar-teste-gratis')}
+          onClick={() => navigate('/cadastro')}
           className="text-blue-600 hover:text-blue-700 hover:underline font-medium"
           disabled={isLoading}
         >

@@ -155,6 +155,8 @@ export function SubscriptionSettings({
     return billing && typeof billing === 'object' ? billing : {};
   }, [company.integrations]);
 
+  const chosenSignupPlanCode = String((company.integrations as any)?.signup?.chosenPlanCode || '').toUpperCase();
+
   const initialBillingPeriod: PricingCatalogBillingPeriod =
     gatewayBilling.billingPeriod === 'ANNUAL' ? 'ANNUAL' : 'MONTHLY';
 
@@ -228,8 +230,15 @@ export function SubscriptionSettings({
     if (selectedPlanCode && pricingCatalog.plans.some((plan) => plan.code === selectedPlanCode)) return;
 
     const firstCheckoutPlan = pricingCatalog.plans.find((plan) => plan.offers.length > 0);
-    setSelectedPlanCode(currentCatalogPlan?.code || firstCheckoutPlan?.code || pricingCatalog.plans[0].code);
-  }, [pricingCatalog, currentCatalogPlan, selectedPlanCode]);
+    // No teste grátis, já deixa marcado o plano escolhido no cadastro.
+    const chosen = pricingCatalog.plans.find((plan) => plan.code === chosenSignupPlanCode && plan.offers.length > 0);
+    setSelectedPlanCode(
+      (String(subscription.status) === 'TESTE' ? chosen?.code : null) ||
+        currentCatalogPlan?.code ||
+        firstCheckoutPlan?.code ||
+        pricingCatalog.plans[0].code,
+    );
+  }, [pricingCatalog, currentCatalogPlan, selectedPlanCode, chosenSignupPlanCode, subscription.status]);
 
   const selectedCatalogPlan = useMemo(
     () => pricingCatalog?.plans.find((plan) => plan.code === selectedPlanCode) ?? null,
@@ -438,6 +447,12 @@ export function SubscriptionSettings({
                 <div className="text-xs text-gray-500 mt-1">
                   Você paga por Pix, boleto ou cartão na página segura do nosso parceiro de pagamento. Nenhum dado de cartão passa pelo OneMedia.
                 </div>
+                {String(subscription.status) === 'TESTE' && (
+                  <div className="mt-2 rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs text-blue-900">
+                    Você está no teste grátis, com os limites do plano Start. Para ter mais pontos, usuários ou armazenamento, assine um plano.
+                    {chosenSignupPlanCode ? ' O plano que você escolheu no cadastro já está marcado abaixo.' : ''}
+                  </div>
+                )}
               </div>
 
               {pricingCatalogLoading ? (
