@@ -6334,3 +6334,35 @@ html {
   max-width: 560px;
   margin: 0 auto;
 }
+
+/* Busca global: caixa perto do topo (classes arbitrárias do Tailwind não são geradas aqui). */
+.global-search-dialog {
+  top: 12% !important;
+  left: 50% !important;
+  transform: translate(-50%, 0) !important;
+}
+
+/* Logo do topo: não encolhe nem achata quando o menu ocupa a largura. */
+.institutional-header-logo {
+  width: auto;
+  max-width: none;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+.institutional-header-inner > button:first-child {
+  flex-shrink: 0;
+}
+.map-default-preview {
+  width: 100%;
+  height: 220px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+}
+.marketplace-highlight-row {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto;
+}
+@media (max-width: 639px) {
+  .marketplace-highlight-row { grid-template-columns: 1fr; }
+}

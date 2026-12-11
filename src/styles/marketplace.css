@@ -5755,3 +5755,53 @@
 .marketplace-selection__contact input { border: 1px solid #d1d5db; border-radius: 10px; padding: 9px 10px; font: inherit; }
 .marketplace-selection__captcha { grid-column: 1 / -1; }
 .marketplace-selection__hint { color: #92400e; font-size: 0.875rem; margin: 0 0 10px; }
+
+/* 11/12: galeria do ponto mais baixa e sem cortar a foto (imagem inteira sobre fundo desfocado). */
+.marketplace-detail-gallery {
+  min-height: 0;
+  height: clamp(260px, 42vw, 440px);
+}
+.marketplace-detail-gallery__item img.marketplace-detail-gallery__blur {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(18px) brightness(0.85);
+  transform: scale(1.1);
+}
+.marketplace-detail-gallery__item img.marketplace-detail-gallery__photo {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.marketplace-detail-gallery__item:hover img.marketplace-detail-gallery__blur,
+.marketplace-detail-gallery__item:focus-visible img.marketplace-detail-gallery__blur {
+  transform: scale(1.1);
+}
+@media (max-width: 980px) {
+  .marketplace-detail-gallery { height: clamp(240px, 60vw, 380px); }
+}
+@media (max-width: 520px) {
+  .marketplace-detail-gallery { min-height: 0; height: 280px; }
+}
+
+/* Galeria ampliada: a mídia cabe inteira na janela, com ou sem zoom do navegador. */
+.marketplace-gallery-modal__stage {
+  overflow: hidden;
+}
+.marketplace-gallery-modal__stage > img,
+.marketplace-gallery-modal__stage > video {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: calc(min(90vh, 820px) - 150px);
+  object-fit: contain;
+}
+@media (max-width: 720px) {
+  .marketplace-gallery-modal__stage > img,
+  .marketplace-gallery-modal__stage > video {
+    max-height: calc(100dvh - 150px);
+  }
+}

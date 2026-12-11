@@ -40,6 +40,31 @@ export async function geocodePlace(query: string): Promise<{ lat: number; lng: n
   }
 }
 
+/** Nome do lugar de uma coordenada (bairro, cidade/UF), pelo OpenStreetMap. */
+export async function reverseGeocode(lat: number, lng: number): Promise<string | null> {
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&lat=${lat}&lon=${lng}`;
+    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const a = data?.address || {};
+    const city = a.city || a.town || a.village || a.municipality || a.city_district || '';
+    const state = String(a['ISO3166-2-lvl4'] || '').replace(/^BR-/, '') || a.state || '';
+    const area = a.suburb || a.neighbourhood || a.quarter || '';
+    const parts = [area, [city, state].filter(Boolean).join('/')].filter(Boolean);
+    return parts.length ? parts.join(', ') : data?.display_name ? String(data.display_name).slice(0, 160) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Mapa pequeno (OpenStreetMap) centrado num ponto, para conferir o local. */
+export function osmEmbedUrl(lat: number, lng: number, zoom = 12): string {
+  const span = 360 / Math.pow(2, zoom) / 2;
+  const bbox = [lng - span, lat - span / 2, lng + span, lat + span / 2].map((v) => v.toFixed(5)).join(',');
+  return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat.toFixed(6)},${lng.toFixed(6)}`;
+}
+
 /** Ordem: local salvo da empresa → cidade do endereço → Brasília. */
 export async function resolveCompanyMapCenter(company: CompanyLike): Promise<LatLngZoom> {
   const saved = savedMapDefault(company);

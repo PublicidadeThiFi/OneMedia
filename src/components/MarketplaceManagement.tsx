@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  CAMPAIGN_OPTIONS,
+  suggestCampaigns,
+  suggestHighlights,
+  suggestLongDescription,
+  suggestShortDescription,
+} from "../lib/marketplaceSuggestions";
+import {
   AlertTriangle,
   BadgeCheck,
   BarChart3,
@@ -15,6 +22,7 @@ import {
   Save,
   Search,
   ShieldAlert,
+  Sparkles,
   Store,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -187,32 +195,6 @@ function formatDate(value: string | null) {
   }).format(new Date(value));
 }
 
-function highlightLines(items: MarketplacePointHighlight[]) {
-  return items
-    .map((item) =>
-      [item.title, item.description || "", item.icon || ""].join(" | "),
-    )
-    .join("\n");
-}
-
-function parseHighlightLines(value: string): MarketplacePointHighlight[] {
-  return value
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .slice(0, 8)
-    .map((line) => {
-      const [title, description, icon] = line
-        .split("|")
-        .map((part) => part.trim());
-      return {
-        title: title || "Diferencial",
-        description: description || null,
-        icon: icon || null,
-      };
-    });
-}
-
 function ProfileEditor({
   item,
   onSaved,
@@ -238,10 +220,30 @@ function ProfileEditor({
   const [campaigns, setCampaigns] = useState(
     (item.profile?.campaignUseCases || []).join("\n"),
   );
-  const [highlights, setHighlights] = useState(
-    highlightLines(item.profile?.highlights || []),
+  const [highlights, setHighlights] = useState<MarketplacePointHighlight[]>(
+    item.profile?.highlights || [],
   );
   const [saving, setSaving] = useState(false);
+  const campaignList = campaigns
+    .split("\n")
+    .map((value) => value.trim())
+    .filter(Boolean);
+  const toggleCampaign = (value: string) => {
+    const next = campaignList.includes(value)
+      ? campaignList.filter((c) => c !== value)
+      : [...campaignList, value];
+    setCampaigns(next.join("\n"));
+  };
+  const setHighlight = (index: number, patch: Partial<MarketplacePointHighlight>) =>
+    setHighlights((list) => list.map((h, i) => (i === index ? { ...h, ...patch } : h)));
+  // Preenche só o que está vazio com textos sugeridos a partir do ponto.
+  const fillEmpty = () => {
+    if (!shortDescription.trim()) setShortDescription(suggestShortDescription(item.point));
+    if (!longDescription.trim()) setLongDescription(suggestLongDescription(item.point));
+    if (!campaigns.trim()) setCampaigns(suggestCampaigns(item.point).join("\n"));
+    if (!highlights.some((h) => h.title.trim())) setHighlights(suggestHighlights(item.point));
+    toast.success("Sugestões preenchidas. Revise e ajuste antes de salvar.");
+  };
 
   useEffect(() => {
     setStatus(item.profile?.status || "DRAFT");
@@ -250,7 +252,7 @@ function ProfileEditor({
     setFeaturedRank(item.profile?.featuredRank || 0);
     setVerified(Boolean(item.profile?.verifiedAt));
     setCampaigns((item.profile?.campaignUseCases || []).join("\n"));
-    setHighlights(highlightLines(item.profile?.highlights || []));
+    setHighlights(item.profile?.highlights || []);
   }, [item]);
 
   const save = async () => {
@@ -268,7 +270,14 @@ function ProfileEditor({
             .split("\n")
             .map((value) => value.trim())
             .filter(Boolean),
-          highlights: parseHighlightLines(highlights),
+          highlights: highlights
+            .filter((h) => h.title.trim())
+            .slice(0, 8)
+            .map((h) => ({
+              title: h.title.trim(),
+              description: h.description?.trim() || null,
+              icon: h.icon || null,
+            })),
         },
       );
       onSaved(updated);
@@ -386,47 +395,136 @@ function ProfileEditor({
         </label>
       </div>
 
-      <label className="mt-4 block space-y-1 text-sm font-medium text-gray-700">
-        Descrição curta
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3">
+        <p className="text-sm text-indigo-950">
+          <strong>Sem ideias?</strong> Preenchemos textos de exemplo a partir do nome, tipo e cidade do ponto. Você revisa antes de salvar.
+        </p>
+        <button
+          type="button"
+          onClick={fillEmpty}
+          className="inline-flex items-center gap-2 rounded-xl border border-indigo-300 bg-white px-3 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-50"
+        >
+          <Sparkles className="h-4 w-4" /> Preencher campos vazios
+        </button>
+      </div>
+
+      <div className="mt-4 space-y-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm font-medium text-gray-700">Descrição curta</span>
+          <button type="button" className="text-xs font-medium text-indigo-600 hover:underline"
+            onClick={() => setShortDescription(suggestShortDescription(item.point))}>Usar sugestão</button>
+        </div>
+        <p className="text-xs text-gray-500">Aparece nos cartões da busca. Uma ou duas frases dizendo onde fica e para quem é bom.</p>
         <textarea
           value={shortDescription}
           onChange={(event) => setShortDescription(event.target.value)}
           maxLength={500}
           rows={3}
-          className="w-full rounded-xl border border-gray-300 px-3 py-2.5 font-normal outline-none focus:border-indigo-500"
+          placeholder="Ex.: Painel na principal avenida do bairro, visto por quem vai e volta do trabalho."
+          className="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-indigo-500"
         />
-      </label>
+        <p className="text-right text-xs text-gray-400">{shortDescription.length}/500</p>
+      </div>
 
-      <label className="mt-4 block space-y-1 text-sm font-medium text-gray-700">
-        Descrição completa
+      <div className="mt-2 space-y-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm font-medium text-gray-700">Descrição completa</span>
+          <button type="button" className="text-xs font-medium text-indigo-600 hover:underline"
+            onClick={() => setLongDescription(suggestLongDescription(item.point))}>Usar sugestão</button>
+        </div>
+        <p className="text-xs text-gray-500">Aparece na página do ponto. Conte o entorno, o público e o que torna o ponto especial.</p>
         <textarea
           value={longDescription}
           onChange={(event) => setLongDescription(event.target.value)}
           maxLength={6000}
           rows={6}
-          className="w-full rounded-xl border border-gray-300 px-3 py-2.5 font-normal outline-none focus:border-indigo-500"
+          className="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-indigo-500"
         />
-      </label>
+        <p className="text-right text-xs text-gray-400">{longDescription.length}/6000</p>
+      </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <label className="space-y-1 text-sm font-medium text-gray-700">
-          Campanhas recomendadas — uma por linha
-          <textarea
-            value={campaigns}
-            onChange={(event) => setCampaigns(event.target.value)}
-            rows={6}
-            className="w-full rounded-xl border border-gray-300 px-3 py-2.5 font-normal outline-none focus:border-indigo-500"
-          />
-        </label>
-        <label className="space-y-1 text-sm font-medium text-gray-700">
-          Diferenciais — Título | Descrição | ícone
-          <textarea
-            value={highlights}
-            onChange={(event) => setHighlights(event.target.value)}
-            rows={6}
-            className="w-full rounded-xl border border-gray-300 px-3 py-2.5 font-normal outline-none focus:border-indigo-500"
-          />
-        </label>
+      <div className="mt-2 space-y-2">
+        <span className="text-sm font-medium text-gray-700">Campanhas recomendadas</span>
+        <p className="text-xs text-gray-500">Toque para marcar os tipos de campanha que combinam com o ponto.</p>
+        <div className="flex flex-wrap gap-2">
+          {Array.from(new Set([...CAMPAIGN_OPTIONS, ...campaignList])).map((option) => {
+            const active = campaignList.includes(option);
+            return (
+              <button
+                key={option}
+                type="button"
+                onClick={() => toggleCampaign(option)}
+                aria-pressed={active}
+                className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                  active
+                    ? "border-indigo-600 bg-indigo-600 text-white"
+                    : "border-gray-300 bg-white text-gray-700 hover:border-indigo-400"
+                }`}
+              >
+                {option}
+              </button>
+            );
+          })}
+        </div>
+        <input
+          type="text"
+          placeholder="Outro tipo de campanha (Enter para adicionar)"
+          onKeyDown={(event) => {
+            const value = (event.target as HTMLInputElement).value.trim();
+            if (event.key === "Enter" && value) {
+              event.preventDefault();
+              if (!campaignList.includes(value)) setCampaigns([...campaignList, value].join("\n"));
+              (event.target as HTMLInputElement).value = "";
+            }
+          }}
+          className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+        />
+      </div>
+
+      <div className="mt-4 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm font-medium text-gray-700">Diferenciais</span>
+          <button type="button" className="text-xs font-medium text-indigo-600 hover:underline"
+            onClick={() => setHighlights(suggestHighlights(item.point))}>Usar sugestão</button>
+        </div>
+        <p className="text-xs text-gray-500">Até 8 destaques curtos que aparecem na página do ponto.</p>
+        {highlights.map((h, index) => (
+          <div key={index} className="marketplace-highlight-row">
+            <input
+              type="text"
+              value={h.title}
+              maxLength={80}
+              placeholder="Título (ex.: Exposição 24 horas)"
+              onChange={(event) => setHighlight(index, { title: event.target.value })}
+              className="rounded-xl border border-gray-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+            />
+            <input
+              type="text"
+              value={h.description || ""}
+              maxLength={200}
+              placeholder="Descrição curta (opcional)"
+              onChange={(event) => setHighlight(index, { description: event.target.value })}
+              className="rounded-xl border border-gray-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+            />
+            <button
+              type="button"
+              aria-label="Remover diferencial"
+              onClick={() => setHighlights((list) => list.filter((_, i) => i !== index))}
+              className="rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-500 hover:text-red-600"
+            >
+              Remover
+            </button>
+          </div>
+        ))}
+        {highlights.length < 8 && (
+          <button
+            type="button"
+            onClick={() => setHighlights((list) => [...list, { title: "", description: null, icon: null }])}
+            className="rounded-xl border border-dashed border-gray-300 px-3 py-2 text-sm text-gray-600 hover:border-indigo-400 hover:text-indigo-700"
+          >
+            + Adicionar diferencial
+          </button>
+        )}
       </div>
 
       <label className="mt-4 flex items-center gap-3 text-sm text-gray-700">
