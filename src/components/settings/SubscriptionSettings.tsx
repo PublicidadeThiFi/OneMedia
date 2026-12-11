@@ -36,6 +36,8 @@ import { brl, fetchPlanChangeOverview, type PlanChangeOverview } from '../../lib
 import { ADDON_CODES, ADDON_LABELS, OWNER_EXTRA_MONTHLY_TOTAL, emptyAddons, type AddonCode, type Addons } from '../../lib/planChangeMath';
 
 import { PlanChangeCard } from './PlanChangeCard';
+import { DoohPackages } from '../pricing/DoohPackages';
+import { useProductAccess } from '../../contexts/ProductAccessContext';
 import type {
   PricingCatalogBillingPeriod,
   PublicPricingCatalogPlan,
@@ -156,6 +158,11 @@ export function SubscriptionSettings({
   }, [company.integrations]);
 
   const chosenSignupPlanCode = String((company.integrations as any)?.signup?.chosenPlanCode || '').toUpperCase();
+  const chosenDoohPlanCode = String((company.integrations as any)?.signup?.chosenDoohPlanCode || '').toUpperCase();
+  const productAccess = useProductAccess();
+  const doohAccess = productAccess?.snapshot?.modules?.DOOH ?? null;
+  const oohAccess = productAccess?.snapshot?.modules?.OOH ?? null;
+  const doohScreensLimit = Number((doohAccess?.limits as any)?.playersLimit) || null;
 
   const initialBillingPeriod: PricingCatalogBillingPeriod =
     gatewayBilling.billingPeriod === 'ANNUAL' ? 'ANNUAL' : 'MONTHLY';
@@ -881,6 +888,49 @@ export function SubscriptionSettings({
           </Card>
         </CardContent>
       </Card>
+
+      {(pricingCatalog?.doohPlans?.length ?? 0) > 0 && (
+        <Card id="assinatura-dooh">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">DOOH: telas digitais</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="rounded-lg border border-purple-100 bg-purple-50/60 px-3 py-2 text-sm text-purple-950">
+              {doohAccess?.granted && doohAccess.accessMode === 'FULL'
+                ? `DOOH liberado${doohAccess.reason === 'TRIAL_ACTIVE' ? ' no teste grátis' : ''}${doohScreensLimit ? `: até ${doohScreensLimit} telas` : ''}.`
+                : doohAccess?.granted
+                  ? 'Seu DOOH está só para consulta (teste encerrado ou pagamento pendente). Assine um pacote para voltar a usar.'
+                  : 'Você ainda não tem o DOOH. Ele é uma assinatura separada do OOH: contrate só o pacote de telas que precisar.'}
+              {oohAccess && !oohAccess.granted
+                ? ' Sua conta está só com o DOOH; para usar pontos de mídia fixa (OOH), contrate um plano OOH acima.'
+                : ''}
+            </div>
+            <DoohPackages
+              plans={pricingCatalog?.doohPlans ?? []}
+              billingPeriod={selectedBillingPeriod}
+              compact
+              title="Pacotes por número de telas"
+              subtitle={
+                chosenDoohPlanCode
+                  ? 'O pacote que você escolheu no cadastro está marcado. O pagamento é na página segura do parceiro.'
+                  : 'O pagamento é na página segura do parceiro. Para trocar um pacote já pago, fale com o suporte.'
+              }
+              selectedCode={chosenDoohPlanCode || null}
+              actionLabel="Assinar este pacote"
+              busyCode={checkoutLoading}
+              disabled={checkoutLoading != null || (doohAccess?.reason === 'ACTIVE_SUBSCRIPTION')}
+              onAction={(plan) => {
+                const offer = getCatalogOffer(plan, selectedBillingPeriod) ?? getCatalogOffer(plan, 'MONTHLY');
+                if (!offer) {
+                  toast.error('Este pacote ainda não tem pagamento disponível.');
+                  return;
+                }
+                void openCheckoutForOffer(offer.code);
+              }}
+            />
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

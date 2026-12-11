@@ -2,6 +2,7 @@ import { CheckCircle2, ChevronLeft, ChevronRight, HelpCircle, MapPin, Star, User
 import { useRef, useState } from 'react';
 import { useNavigation } from '../../contexts/NavigationContext';
 import { usePublicPricingCatalog } from '../../hooks/usePublicPricingCatalog';
+import { DoohPackages } from '../pricing/DoohPackages';
 import {
   formatCatalogLimit,
   formatCatalogMoney,
@@ -63,7 +64,7 @@ function PlanPrice({ plan, period }: { plan: PublicPricingCatalogPlan; period: P
 
 export function Pricing() {
   const navigate = useNavigation();
-  const { plans, loading, error, refetch } = usePublicPricingCatalog();
+  const { plans, doohPlans, loading, error, refetch } = usePublicPricingCatalog();
   const [billingPeriod, setBillingPeriod] = useState<PricingCatalogBillingPeriod>('MONTHLY');
   const monthlyTrialDays = getCatalogMonthlyTrialDays(plans);
   const [showAddonTooltip, setShowAddonTooltip] = useState(false);
@@ -97,7 +98,10 @@ export function Pricing() {
           <h2 className="text-4xl font-semibold text-gray-900 mb-3">
             {monthlyTrialDays ? `Planos com ${monthlyTrialDays} dias de teste na oferta mensal` : 'Planos para cada fase da operação'}
           </h2>
-          <p className="text-base text-gray-500 max-w-xl mx-auto">Condições de teste e cobrança conforme a oferta selecionada.</p>
+          <p className="text-base text-gray-500 max-w-xl mx-auto">
+            OOH (mídia fixa) e DOOH (telas digitais) são assinaturas separadas: contrate só um, só o outro ou os dois.
+            O teste grátis usa os limites do plano de entrada.
+          </p>
         </div>
 
         <div className="flex justify-center mb-8">
@@ -148,6 +152,7 @@ export function Pricing() {
           </div>
         ) : (
           <>
+            <h3 className="text-lg font-bold text-gray-900">OOH: pontos de mídia fixa</h3>
             <div className="flex items-center justify-between mb-4">
               <span className="text-sm text-gray-500">Arraste ou use as setas para ver os planos</span>
               <div className="flex gap-2">
@@ -223,6 +228,19 @@ export function Pricing() {
               })}
             </div>
           </>
+        )}
+
+        {doohPlans.length > 0 && (
+          <div className="mt-4 mb-8 rounded-2xl border border-purple-100 bg-purple-50/40 p-6">
+            <DoohPackages
+              plans={doohPlans}
+              billingPeriod={billingPeriod}
+              actionLabel="Começar grátis"
+              onAction={(plan) =>
+                navigate(`/cadastro?products=DOOH&doohPlanCode=${encodeURIComponent(plan.code)}&billingPeriod=${billingPeriod}`)
+              }
+            />
+          </div>
         )}
 
         <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm mt-2">

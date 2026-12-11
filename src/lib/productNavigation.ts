@@ -53,3 +53,9 @@ export function getDoohSectionFromPath(pathname: string): DoohFoundationSection 
 
   return 'home';
 }
+
+/** Telas comuns a OOH e DOOH (configurações e assinatura). */
+export function isSharedAppPath(pathname: string): boolean {
+  const normalized = pathname.replace(/\/+$/, '') || '/';
+  return normalized === '/app/settings' || normalized.startsWith('/app/settings/');
+}

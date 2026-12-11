@@ -26,12 +26,17 @@ export interface PublicPricingCatalogEntitlements {
   trafficLimitGb: number | null;
   maxOwnersPerMediaPoint: number | null;
   fileLimits: unknown | null;
+  /** Pacotes DOOH: telas incluídas. */
+  screensLimit?: number | null;
 }
 
 export interface PublicPricingCatalogPlan {
   code: string;
   publicName: string;
   description: string | null;
+  /** OOH ou DOOH: assinaturas separadas, contratadas sozinhas ou juntas. */
+  product?: 'OOH' | 'DOOH' | 'BUNDLE';
+  modules?: string[];
   entitlements: PublicPricingCatalogEntitlements;
   offers: PublicPricingCatalogOffer[];
 }
@@ -39,4 +44,6 @@ export interface PublicPricingCatalogPlan {
 export interface PublicPricingCatalogResponse {
   catalogVersion: number;
   plans: PublicPricingCatalogPlan[];
+  /** Pacotes DOOH por número de telas. */
+  doohPlans?: PublicPricingCatalogPlan[];
 }

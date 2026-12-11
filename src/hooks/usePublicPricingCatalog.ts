@@ -76,6 +76,7 @@ export function usePublicPricingCatalog() {
   return {
     catalog,
     plans: catalog?.plans ?? [],
+    doohPlans: catalog?.doohPlans ?? [],
     loading,
     error,
     refetch: () => fetchCatalog(true),
