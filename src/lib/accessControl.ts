@@ -1,4 +1,4 @@
-export type AccessBlockReason = 'TRIAL_EXPIRED' | 'TRIAL_CARD_REQUIRED' | 'PAST_DUE' | 'CANCELED' | 'STORAGE_EXCEEDED' | 'TRAFFIC_EXCEEDED' | 'UNKNOWN';
+export type AccessBlockReason = 'TRIAL_EXPIRED' | 'TRIAL_CARD_REQUIRED' | 'COMPANY_CLOSING' | 'PAST_DUE' | 'CANCELED' | 'STORAGE_EXCEEDED' | 'TRAFFIC_EXCEEDED' | 'UNKNOWN';
 
 export interface AccessState {
   isBlocked: boolean;
@@ -103,6 +103,8 @@ export function subscribeAccessState(cb: (s: AccessState) => void): () => void {
 
 export function defaultBlockMessage(reason?: AccessBlockReason): string {
   switch (reason) {
+    case 'COMPANY_CLOSING':
+      return 'A empresa está em encerramento: só consulta e download dos dados. Um administrador pode reativar em Configurações > Empresa.';
     case 'TRIAL_CARD_REQUIRED':
       return 'Cadastre o cartão para liberar o teste grátis. A 1ª cobrança só acontece no fim do teste.';
     case 'TRIAL_EXPIRED':

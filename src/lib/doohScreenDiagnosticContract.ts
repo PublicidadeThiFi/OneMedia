@@ -8,7 +8,7 @@ export type ScreenLicenseDiagnostic = {
   commercialDeadline: 'DATED' | 'EXEMPT' | 'UNKNOWN'; commercialValidUntil: string | null;
   offlineMaximumSeconds: 86400; offlineConfiguredSeconds: number | null; offlineAuthorizationState: 'UNKNOWN';
 };
-const licenseReasons = ['ACTIVE_SUBSCRIPTION','TRIAL_ACTIVE','TRIAL_CARD_REQUIRED','TRIAL_EXEMPT','GRACE_PERIOD','CANCELED_ACCESS_UNTIL_END','TRIAL_EXPIRED','PAST_DUE','CANCELED','NO_SUBSCRIPTION','MODULE_NOT_GRANTED','ENTITLEMENT_CONFLICT','LEGACY_COMPATIBILITY'];
+const licenseReasons = ['ACTIVE_SUBSCRIPTION','TRIAL_ACTIVE','TRIAL_CARD_REQUIRED','COMPANY_CLOSING','TRIAL_EXEMPT','GRACE_PERIOD','CANCELED_ACCESS_UNTIL_END','TRIAL_EXPIRED','PAST_DUE','CANCELED','NO_SUBSCRIPTION','MODULE_NOT_GRANTED','ENTITLEMENT_CONFLICT','LEGACY_COMPATIBILITY'];
 export function parseScreenLicense(raw: unknown): ScreenLicenseDiagnostic | null {
   if (!object(raw) || typeof raw.granted !== 'boolean' || typeof raw.accessMode !== 'string' || !['FULL','READ_ONLY','NONE'].includes(raw.accessMode) || typeof raw.reason !== 'string' || !licenseReasons.includes(raw.reason) || typeof raw.commercialDeadline !== 'string' || !['DATED','EXEMPT','UNKNOWN'].includes(raw.commercialDeadline) || !nullableDate(raw.commercialValidUntil) || raw.offlineMaximumSeconds !== 86400 || raw.offlineAuthorizationState !== 'UNKNOWN') return null;
   const seconds = raw.offlineConfiguredSeconds;
