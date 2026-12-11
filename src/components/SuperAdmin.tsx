@@ -7,7 +7,8 @@ import { Badge } from './ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import { OwnerCompany } from '../types';
 import { useOwnerCompanies } from '../hooks/useOwnerCompanies';
-import { Plus, Pencil, Trash2, RefreshCcw } from 'lucide-react';
+import { Plus, Pencil, Trash2, RefreshCcw, Copy, Star } from 'lucide-react';
+import { formatDocument, validateOwnerForm, type OwnerFormErrors } from '../lib/ownerCompanyValidation';
 import { apiClient } from '../lib/apiClient';
 import { useAuth } from '../contexts/AuthContext';
 import { toast } from 'sonner';
@@ -28,7 +29,22 @@ export function SuperAdmin() {
     createOwnerCompany,
     updateOwnerCompany,
     deleteOwnerCompany,
+    setDefaultOwnerCompany,
   } = useOwnerCompanies(true);
+
+  const explicitDefault = ownerCompanies.find((c) => c.isDefaultForNewPoints);
+  const isDefaultOwner = (c: OwnerCompany) => (explicitDefault ? explicitDefault.id === c.id : !!c.isPrimary);
+
+  const copyAgencyMenuLink = async () => {
+    try {
+      const resp = await apiClient.get<{ token: string }>('/media-kit/share-link');
+      const url = `${window.location.origin}/menu?token=${encodeURIComponent(resp.data.token)}&flow=agency&source=catalog`;
+      await navigator.clipboard.writeText(url);
+      toast.success('Link do cardápio para agências copiado.');
+    } catch {
+      toast.error('Não foi possível gerar o link agora.');
+    }
+  };
 
   const [query, setQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
@@ -100,18 +116,28 @@ export function SuperAdmin() {
     <div className="space-y-6">
       <Card data-tour="superadmin-overview">
         <CardHeader>
-          <CardTitle>Cardápio público — Markup “Sou Agência”</CardTitle>
+          <CardTitle>Cardápio para agências (acréscimo nos preços) e horário de corte</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="text-sm text-gray-600">
-            Configure o percentual aplicado nos preços quando o cliente abrir o cardápio com <b>flow=agency</b>.
-            <br />
-            <b>0%</b> desativa o markup.
+          <div className="text-sm text-gray-600 space-y-2">
+            <p>
+              <b>Acréscimo para agências:</b> o cardápio tem um link especial para mandar a agências de publicidade. Quem abre esse
+              link vê todos os preços com este percentual a mais. Serve para embutir a comissão da agência sem mexer no preço de
+              tabela. Exemplo: com <b>20%</b>, uma face de R$ 1.000 aparece por R$ 1.200 para a agência; o pedido e a proposta que
+              saem desse link já vêm com R$ 1.200. Quem abre o link normal do cardápio continua vendo R$ 1.000.
+            </p>
+            <p>Com <b>0%</b>, a agência vê o mesmo preço que todo mundo.</p>
+          </div>
+          <div>
+            <Button variant="outline" size="sm" onClick={copyAgencyMenuLink} className="gap-2">
+              <Copy className="w-4 h-4" />
+              Copiar link do cardápio para agências
+            </Button>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-[16rem_16rem_auto] gap-3 md:items-end">
             <div className="space-y-2">
-              <Label>Percentual (%)</Label>
+              <Label>Acréscimo para agências (%)</Label>
               <Input
                 type="number"
                 min={0}
@@ -159,7 +185,8 @@ export function SuperAdmin() {
           </div>
 
           <div className="text-xs text-gray-500" data-tour="superadmin-impact">
-            Check-ins feitos até o horário de corte contam no mesmo dia. Depois desse horário, a vigência começa no dia seguinte.
+            <b>Horário de corte:</b> vale para o início das campanhas. Check-ins feitos até esse horário contam como o primeiro dia da
+            campanha; depois dele, a campanha começa a contar no dia seguinte.
           </div>
         </CardContent>
       </Card>
@@ -221,15 +248,33 @@ export function SuperAdmin() {
                       <div className="flex items-center gap-2 flex-wrap">
                         <div className="font-medium text-gray-900">{c.name}</div>
                         {c.isPrimary && <Badge variant="secondary">Empresa própria</Badge>}
+                        {isDefaultOwner(c) && <Badge className="bg-amber-100 text-amber-900 hover:bg-amber-100">Padrão para pontos novos</Badge>}
                       </div>
                       <div className="text-sm text-gray-600 flex flex-wrap gap-x-4 gap-y-1">
-                        {c.document && <span>Doc: {c.document}</span>}
+                        {c.document && <span>Doc: {formatDocument(c.document)}</span>}
                         {c.email && <span>E-mail: {c.email}</span>}
                         {c.phone && <span>Tel: {c.phone}</span>}
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2">
+                      {!isDefaultOwner(c) && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          title="Usar como proprietária padrão nos pontos novos"
+                          onClick={async () => {
+                            try {
+                              await setDefaultOwnerCompany(c.id);
+                              toast.success(`${c.name} agora entra sozinha nos pontos novos.`);
+                            } catch (e: any) {
+                              toast.error(e?.response?.data?.message || 'Não foi possível definir como padrão.');
+                            }
+                          }}
+                        >
+                          <Star className="w-4 h-4" />
+                        </Button>
+                      )}
                       <Button
                         variant="outline"
                         size="sm"
@@ -268,7 +313,8 @@ export function SuperAdmin() {
           </div>
 
           <div className="text-xs text-gray-500">
-            Check-ins feitos até o horário de corte contam no mesmo dia. Depois desse horário, a vigência começa no dia seguinte.
+            A empresa marcada como <b>Padrão para pontos novos</b> entra sozinha como proprietária em todo ponto criado daqui em
+            diante (cadastro, importação, ponto por foto ou assistente). Trocar o padrão não mexe nos pontos que já existem.
           </div>
         </CardContent>
       </Card>
@@ -287,7 +333,7 @@ export function SuperAdmin() {
             setIsOpen(false);
             setEditing(null);
           } catch (e: any) {
-            alert(e?.response?.data?.message || 'Erro ao salvar.');
+            toast.error(e?.response?.data?.message || 'Erro ao salvar.');
           }
         }}
       />
@@ -320,7 +366,14 @@ function OwnerCompanyDialog({
     setPhone(editing?.phone ?? '');
   }, [open, editing]);
 
-  const canSave = name.trim().length >= 2;
+  const [touched, setTouched] = useState(false);
+  useEffect(() => {
+    if (open) setTouched(false);
+  }, [open]);
+  const errors: OwnerFormErrors = validateOwnerForm({ name, document, phone, email }, { requireDocument: !editing });
+  const canSave = Object.keys(errors).length === 0;
+  const showErr = (k: keyof OwnerFormErrors) =>
+    touched && errors[k] ? <p className="text-xs text-red-600">{errors[k]}</p> : null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -341,23 +394,27 @@ function OwnerCompanyDialog({
           <div className="space-y-4">
           <div className="space-y-2">
             <Label>Nome *</Label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex: Prefeitura de ..." />
+            <Input value={name} onChange={(e) => setName(e.target.value)} onBlur={() => setTouched(true)} placeholder="Ex: Prefeitura de ..." />
+            {showErr('name')}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Documento</Label>
-              <Input value={document} onChange={(e) => setDocument(e.target.value)} placeholder="CNPJ/CPF" />
+              <Label>CPF ou CNPJ{editing ? '' : ' *'}</Label>
+              <Input value={document} onChange={(e) => setDocument(e.target.value)} onBlur={() => setTouched(true)} placeholder="00.000.000/0000-00" />
+              {showErr('document')}
             </div>
             <div className="space-y-2">
               <Label>Telefone</Label>
-              <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(11) 99999-9999" />
+              <Input value={phone} onChange={(e) => setPhone(e.target.value)} onBlur={() => setTouched(true)} placeholder="(11) 99999-9999" />
+              {showErr('phone')}
             </div>
           </div>
 
           <div className="space-y-2">
             <Label>E-mail</Label>
-            <Input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="contato@empresa.com" />
+            <Input value={email} onChange={(e) => setEmail(e.target.value)} onBlur={() => setTouched(true)} placeholder="contato@empresa.com" />
+            {showErr('email')}
           </div>
 
             <div className="flex justify-end gap-2 pt-2">
@@ -365,15 +422,17 @@ function OwnerCompanyDialog({
                 Cancelar
               </Button>
               <Button
-                onClick={() =>
-                  onSubmit({
+                onClick={() => {
+                  setTouched(true);
+                  if (!canSave) return;
+                  return onSubmit({
                     name: name.trim(),
                     document: document.trim() || undefined,
                     email: email.trim() || undefined,
                     phone: phone.trim() || undefined,
-                  })
-                }
-                disabled={!canSave}
+                  });
+                }}
+                disabled={touched && !canSave}
               >
                 {editing ? 'Salvar' : 'Criar'}
               </Button>

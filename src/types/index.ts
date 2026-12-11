@@ -488,6 +488,7 @@ export interface OwnerCompany {
   addressCountry?: string | null;
   defaultProposalNotes?: string | null;
   isPrimary: boolean;
+  isDefaultForNewPoints?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }

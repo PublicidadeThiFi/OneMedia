@@ -47,6 +47,11 @@ export function useOwnerCompanies(autoLoad: boolean = true) {
     return res.data;
   }, [fetchOwnerCompanies]);
 
+  const setDefaultOwnerCompany = useCallback(async (id: string) => {
+    const res = await apiClient.put<OwnerCompany[]>(`/owner-companies/${id}/default`);
+    setOwnerCompanies(res.data ?? []);
+  }, []);
+
   const deleteOwnerCompany = useCallback(async (id: string) => {
     await apiClient.delete(`/owner-companies/${id}`);
     await fetchOwnerCompanies();
@@ -60,5 +65,6 @@ export function useOwnerCompanies(autoLoad: boolean = true) {
     createOwnerCompany,
     updateOwnerCompany,
     deleteOwnerCompany,
+    setDefaultOwnerCompany,
   };
 }

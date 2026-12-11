@@ -184,6 +184,7 @@ export function MediaKit({ mode = 'internal', token }: MediaKitProps) {
   const [publicTokenUrl, setPublicTokenUrl] = useState('');
   const [shareUrl, setShareUrl] = useState('');
   const [menuShareUrl, setMenuShareUrl] = useState('');
+  const agencyMenuShareUrl = menuShareUrl ? `${menuShareUrl}${menuShareUrl.includes('?') ? '&' : '?'}flow=agency` : '';
 
   // Detalhes do ponto
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -1303,6 +1304,32 @@ export function MediaKit({ mode = 'internal', token }: MediaKitProps) {
                 </div>
                 <p className="text-xs text-gray-500">
                   Abre o catálogo oficial do Cardápio em /menu, já com os filtros ativos convertidos e prontos para seguir para detalhe, faces, carrinho e envio da proposta.
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <div className="text-xs font-semibold text-gray-700">Link do Cardápio para agências</div>
+                <div className="flex items-center gap-2">
+                  <Input readOnly value={agencyMenuShareUrl || 'Gerando link...'} className="flex-1" />
+                  <Button
+                    onClick={async () => {
+                      if (!agencyMenuShareUrl) return;
+                      try {
+                        await navigator.clipboard.writeText(agencyMenuShareUrl);
+                        toast.success('Link para agências copiado!');
+                      } catch {
+                        toast.info('Selecione e copie o link manualmente (Ctrl+C ou Cmd+C)');
+                      }
+                    }}
+                    className="gap-2"
+                    disabled={!agencyMenuShareUrl}
+                  >
+                    <Copy className="w-4 h-4" />
+                    Copiar
+                  </Button>
+                </div>
+                <p className="text-xs text-gray-500">
+                  Igual ao link do Cardápio, mas os preços aparecem com o acréscimo para agências definido no Super Admin.
                 </p>
               </div>
 
