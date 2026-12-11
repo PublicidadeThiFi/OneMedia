@@ -31,6 +31,10 @@ export interface AuthUser {
   twoFactorEnabled: boolean;
   twoFactorType: TwoFactorType | null;
   roles?: UserRoleType[];
+  /** Áreas restritas pelo administrador (só ver / sem acesso). */
+  permissions?: Partial<Record<string, 'view' | 'none'>> | null;
+  /** Dono da empresa (acesso total, não pode ser rebaixado). */
+  isCompanyOwner?: boolean;
 
   /**
    * True when the user has completed the required onboarding steps

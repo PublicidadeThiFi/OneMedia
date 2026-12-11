@@ -11,9 +11,11 @@ type LoginFormProps = {
   error: string | null;
   errorAction?: React.ReactNode;
   captchaSiteKey?: string;
+  /** "team" = quem entra por convite: sem convite para criar conta. */
+  audience?: 'owner' | 'team';
 };
 
-export function LoginForm({ onSubmit, isLoading, error, errorAction, captchaSiteKey }: LoginFormProps) {
+export function LoginForm({ onSubmit, isLoading, error, errorAction, captchaSiteKey, audience = 'owner' }: LoginFormProps) {
   const navigate = useNavigation();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState('');
@@ -74,7 +76,9 @@ export function LoginForm({ onSubmit, isLoading, error, errorAction, captchaSite
       <div className="text-center mb-6 sm:mb-8">
         <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900 mb-2">Bem-vindo de volta</h2>
         <p className="text-sm sm:text-base text-gray-600">
-          Entre com suas credenciais para acessar o sistema
+          {audience === 'team'
+            ? 'Entre com o e-mail e a senha que você criou ao aceitar o convite.'
+            : 'Entre com suas credenciais para acessar o sistema'}
         </p>
       </div>
 
@@ -205,6 +209,11 @@ export function LoginForm({ onSubmit, isLoading, error, errorAction, captchaSite
       </button>
 
       {/* Sign Up Link */}
+      {audience === 'team' ? (
+        <p className="text-center text-sm text-gray-600 pt-2">
+          Ainda não tem acesso? Peça ao administrador da sua empresa um convite: ele chega por e-mail.
+        </p>
+      ) : (
       <p className="text-center text-sm text-gray-600 pt-2">
         Ainda não tem conta?{' '}
         <button
@@ -216,6 +225,7 @@ export function LoginForm({ onSubmit, isLoading, error, errorAction, captchaSite
           Começar teste grátis
         </button>
       </p>
+      )}
     </form>
   );
 }

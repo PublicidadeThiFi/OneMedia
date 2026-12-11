@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import type { Page } from "../types/app-page";
 import { useCompany } from "../contexts/CompanyContext";
+import { useAuth } from "../contexts/AuthContext";
 import { getMultiOwnerLabel } from "../lib/plans";
 import type { PlatformModule } from "../lib/platformAccess";
 import {
@@ -74,6 +75,24 @@ const oohMenuItems = [
   { id: "settings", label: "Configurações", icon: SettingsIcon },
 ] as const;
 
+// Área de permissão de cada item (itens com "sem acesso" somem do menu).
+const PAGE_AREA: Record<string, string> = {
+  dashboard: "reports",
+  inventory: "inventory",
+  clients: "clients",
+  products: "inventory",
+  proposals: "proposals",
+  campaigns: "campaigns",
+  reservations: "proposals",
+  financial: "finance",
+  messages: "clients",
+  "marketplace-inquiries": "marketplace",
+  "marketplace-management": "marketplace",
+  mediakit: "inventory",
+  promotions: "inventory",
+  activities: "reports",
+};
+
 const doohMenuItems: Array<{
   id: DoohFoundationSection;
   label: string;
@@ -99,6 +118,11 @@ export function Sidebar({
   onContractModule,
 }: SidebarProps) {
   const { subscription, pointsLimit, daysRemainingInTrial } = useCompany();
+  const { user: authUser } = useAuth();
+  const blockedAreas = authUser?.permissions || null;
+  const visibleOohItems = oohMenuItems.filter(
+    (item) => !blockedAreas || blockedAreas[PAGE_AREA[item.id] ?? ""] !== "none",
+  );
   const canSwitchProducts = availableModules.length > 1;
 
   return (
@@ -146,7 +170,7 @@ export function Sidebar({
         data-tour="home-sidebar-navigation"
       >
         {activeModule === "OOH"
-          ? oohMenuItems.map((item) => {
+          ? visibleOohItems.map((item) => {
               const Icon = item.icon;
               const isActive = currentPage === item.id;
 
