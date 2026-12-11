@@ -19,6 +19,7 @@ import {
 } from 'react';
 import { useAuth } from './AuthContext';
 import apiClient from '../lib/apiClient';
+import { setRegionalFormat } from '../lib/format';
 import {
   Company,
   PlatformSubscription,
@@ -219,6 +220,7 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
       // Company (tenant) data
       const companyResp = await apiClient.get<Company>('/company');
       const companyData = companyResp.data;
+      setRegionalFormat(companyData as any);
       setCompany(companyData);
 
       // Subscription
@@ -315,6 +317,7 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
   const updateCompanyData = async (updates: Partial<Company>) => {
     if (!company) return;
     const resp = await apiClient.put<Company>('/company', updates);
+    setRegionalFormat(resp.data as any);
     setCompany(resp.data);
 
     // Re-evaluate access state in case plan/trial/status changed
