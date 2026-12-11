@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Plus,
+  Camera,
+  Loader2,
   Search,
   Download,
   Upload,
@@ -59,6 +61,22 @@ import { MediaPointImageCarousel } from "./inventory/MediaPointImageCarousel";
 
 const OPEN_POINT_STORAGE_KEY = "ONE_MEDIA_OPEN_INVENTORY_POINT_ID";
 
+
+type PhotoPointDraftResponse = {
+  location: { lat: number; lng: number } | null;
+  takenAt: string | null;
+  ai: "OK" | "OFF" | "FAILED" | "QUOTA" | "NOT_MEDIA";
+  suggestion: {
+    type: "OOH" | "DOOH" | null;
+    subcategory: string | null;
+    environment: string | null;
+    illuminated: boolean | null;
+    facesVisible: number | null;
+    name: string | null;
+    description: string | null;
+  } | null;
+};
+
 export function Inventory() {
   const company = useCompany() as any;
   const refreshPointsUsed = company?.refreshPointsUsed;
@@ -112,6 +130,65 @@ export function Inventory() {
   // Dialogs state
   const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
   const [editingPoint, setEditingPoint] = useState<MediaPoint | null>(null);
+  // Ponto por foto: a IA sugere o cadastro e o formulário abre preenchido para revisão.
+  const [photoDraft, setPhotoDraft] = useState<{ data: Partial<MediaPoint>; files: File[] } | null>(null);
+  const [readingPhoto, setReadingPhoto] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
+
+  const startPointFromPhoto = async (file: File) => {
+    setReadingPhoto(true);
+    let data: Partial<MediaPoint> = {};
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const res = await apiClient.post<PhotoPointDraftResponse>(
+        "/media-point-photo/draft",
+        form,
+        { headers: { "Content-Type": "multipart/form-data" }, timeout: 90000 },
+      );
+      const draft = res.data;
+      const s = draft?.suggestion;
+      if (draft?.ai === "OK" && s) {
+        const description = [
+          s.description,
+          s.illuminated === true ? "Iluminado." : null,
+        ]
+          .filter(Boolean)
+          .join(" ");
+        data = {
+          ...(s.type ? { type: s.type as MediaType } : {}),
+          ...(s.subcategory ? { subcategory: s.subcategory } : {}),
+          ...(s.environment ? { environment: s.environment } : {}),
+          ...(s.name ? { name: s.name } : {}),
+          ...(description ? { description } : {}),
+        };
+        toast.success(
+          "A IA preencheu o cadastro pela foto. Confira tudo antes de salvar.",
+        );
+      } else if (draft?.ai === "NOT_MEDIA") {
+        toast.info(
+          "A IA não reconheceu um ponto de mídia na foto. Preencha o cadastro normalmente.",
+        );
+      } else if (draft?.ai === "QUOTA") {
+        toast.info(
+          "A cota mensal de Ações com IA acabou. Usei só a localização da foto.",
+        );
+      } else if (draft?.ai === "FAILED") {
+        toast.info("A IA não conseguiu ler a foto agora. Usei só a localização.");
+      }
+    } catch (err: any) {
+      const raw = err?.response?.data?.message;
+      toast.error(
+        (Array.isArray(raw) ? raw.join(", ") : raw) ||
+          "Não consegui ler a foto. Abrindo o cadastro com ela mesmo assim.",
+      );
+    } finally {
+      setReadingPhoto(false);
+    }
+    setEditingPoint(null);
+    setPhotoDraft({ data, files: [file] });
+    setIsFormDialogOpen(true);
+  };
   const [ownersDialog, setOwnersDialog] = useState<{
     open: boolean;
     point: MediaPoint | null;
@@ -414,17 +491,45 @@ export function Inventory() {
           </p>
         </div>
 
-        <Button
-          className="gap-2"
-          data-tour="inventory-create"
-          onClick={() => {
-            setEditingPoint(null);
-            setIsFormDialogOpen(true);
-          }}
-        >
-          <Plus className="w-4 h-4" />
-          Novo Ponto
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            ref={photoInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) void startPointFromPhoto(file);
+            }}
+          />
+          <Button
+            variant="outline"
+            className="gap-2"
+            disabled={readingPhoto}
+            title="Tire ou escolha uma foto do ponto: a localização e o tipo de mídia são preenchidos para você revisar."
+            onClick={() => photoInputRef.current?.click()}
+          >
+            {readingPhoto ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Camera className="w-4 h-4" />
+            )}
+            {readingPhoto ? "Lendo a foto..." : "Ponto por foto"}
+          </Button>
+          <Button
+            className="gap-2"
+            data-tour="inventory-create"
+            onClick={() => {
+              setEditingPoint(null);
+              setPhotoDraft(null);
+              setIsFormDialogOpen(true);
+            }}
+          >
+            <Plus className="w-4 h-4" />
+            Novo Ponto
+          </Button>
+        </div>
       </div>
 
       {/* Stats Cards */}
@@ -798,9 +903,14 @@ export function Inventory() {
         open={isFormDialogOpen}
         onOpenChange={(open) => {
           setIsFormDialogOpen(open);
-          if (!open) setEditingPoint(null);
+          if (!open) {
+            setEditingPoint(null);
+            setPhotoDraft(null);
+          }
         }}
         mediaPoint={editingPoint}
+        initialData={editingPoint ? null : photoDraft?.data ?? null}
+        initialImageFiles={editingPoint ? null : photoDraft?.files ?? null}
         onSave={handleSavePoint}
         onDeleteAsset={deleteMediaPointAsset}
         onEnqueueUploads={enqueuePointUploads}
