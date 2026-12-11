@@ -1,7 +1,6 @@
 import { CheckCircle2, ChevronLeft, ChevronRight, HelpCircle, MapPin, Star, Users } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useNavigation } from '../../contexts/NavigationContext';
-import { useWaitlist } from '../../contexts/WaitlistContext';
 import { usePublicPricingCatalog } from '../../hooks/usePublicPricingCatalog';
 import {
   formatCatalogLimit,
@@ -64,7 +63,6 @@ function PlanPrice({ plan, period }: { plan: PublicPricingCatalogPlan; period: P
 
 export function Pricing() {
   const navigate = useNavigation();
-  const { openWaitlist } = useWaitlist();
   const { plans, loading, error, refetch } = usePublicPricingCatalog();
   const [billingPeriod, setBillingPeriod] = useState<PricingCatalogBillingPeriod>('MONTHLY');
   const monthlyTrialDays = getCatalogMonthlyTrialDays(plans);
@@ -214,7 +212,7 @@ export function Pricing() {
                       {featureList()}
 
                       <button
-                        onClick={() => isEnterprise ? navigate('/contato') : openWaitlist(`planos:catalog:${plan.code}:${billingPeriod.toLowerCase()}`)}
+                        onClick={() => isEnterprise ? navigate('/contato') : navigate(`/cadastro?planCode=${encodeURIComponent(plan.code)}&billingPeriod=${billingPeriod}`)}
                         className="mt-auto w-full py-2.5 rounded-xl bg-blue-600 text-white font-semibold text-sm hover:bg-blue-700 transition-colors"
                       >
                         {isEnterprise ? 'Falar com vendas' : 'Começar grátis'}

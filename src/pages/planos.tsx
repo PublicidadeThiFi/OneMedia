@@ -1,5 +1,4 @@
 import { useNavigation } from '../contexts/NavigationContext';
-import { useWaitlist } from '../contexts/WaitlistContext';
 import { ArrowRight, ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import imgOnemediaLogo from '../assets/4e6db870c03dccede5d3c65f6e7438ecda23a8e5.png';
@@ -10,7 +9,6 @@ import { usePublicTrialDays } from '../hooks/usePublicTrialDays';
 
 export default function Planos() {
   const navigate = useNavigation();
-  const { openWaitlist } = useWaitlist();
   const [showContactModal, setShowContactModal] = useState(false);
   const trialDays = usePublicTrialDays();
   const { plans } = usePublicPricingCatalog();
@@ -78,8 +76,7 @@ export default function Planos() {
             </p>
             <button
               onClick={() => {
-                openWaitlist('planos:cta:comecar-teste-gratis');
-                // navigate('/cadastro');
+                navigate('/cadastro');
               }}
               className="flex items-center gap-3 px-12 py-5 bg-white text-blue-700 text-2xl rounded-full hover:shadow-2xl transition-all mx-auto font-semibold"
             >

@@ -1,12 +1,10 @@
 import { ArrowLeft, Shield, Lock, Eye, FileText, Users, Mail } from 'lucide-react';
 import { useNavigation } from '../contexts/NavigationContext';
-import { useWaitlist } from '../contexts/WaitlistContext';
 import { appendInternalReturnUrl, readInternalReturnUrl } from '../lib/internalReturnUrl';
 import imgOnemediaLogo from '../assets/4e6db870c03dccede5d3c65f6e7438ecda23a8e5.png';
 
 export default function Privacidade() {
   const navigate = useNavigation();
-  const { openWaitlist } = useWaitlist();
   const returnUrl = readInternalReturnUrl('/home');
 
   return (
@@ -211,8 +209,7 @@ export default function Privacidade() {
         <div className="mt-12 text-center">
           <button
             onClick={() => {
-              openWaitlist('privacidade:cta:comecar-teste-gratis');
-              // navigate('/cadastro');
+              navigate('/cadastro');
             }}
             className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white px-8 py-4 rounded-full hover:shadow-xl hover:scale-105 transition-all text-lg font-medium"
           >

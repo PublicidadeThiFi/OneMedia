@@ -1,11 +1,9 @@
 import { Menu, ArrowRight } from 'lucide-react';
 import { useNavigation } from '../../../contexts/NavigationContext';
-import { useWaitlist } from '../../../contexts/WaitlistContext';
 import imgOnemediaLogo from 'figma:asset/4e6db870c03dccede5d3c65f6e7438ecda23a8e5.png';
 
 export function MobileTopBar() {
   const navigate = useNavigation();
-  const { openWaitlist } = useWaitlist();
 
   return (
     <div className="mobile-landing-topbar fixed top-0 left-0 right-0 z-50 bg-white/95 dark:bg-gray-950/95 backdrop-blur border-b border-gray-100 dark:border-gray-800">
@@ -23,7 +21,7 @@ export function MobileTopBar() {
             Entrar
           </button>
           <button
-            onClick={() => openWaitlist('mobile-topbar:teste-gratis')}
+            onClick={() => navigate('/cadastro')}
             className="inline-flex items-center gap-1 rounded-full bg-blue-600 px-3 py-2 text-[11px] font-semibold text-white shadow-sm hover:bg-blue-700 whitespace-nowrap"
           >
             Teste grátis

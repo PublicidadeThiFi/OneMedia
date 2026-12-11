@@ -1,6 +1,5 @@
 import { ArrowRight, Play, ShieldCheck, Sparkles, Check } from 'lucide-react';
 import { useNavigation } from '../../../contexts/NavigationContext';
-import { useWaitlist } from '../../../contexts/WaitlistContext';
 import { usePublicTrialDays } from '../../../hooks/usePublicTrialDays';
 import imgOnemediaLogo from 'figma:asset/4e6db870c03dccede5d3c65f6e7438ecda23a8e5.png';
 import imgRelatorios from 'figma:asset/24be53fa98cb70de89bcd6b3013fd88d5eff019e.png';
@@ -16,7 +15,6 @@ const brands = ['Clear Channel', 'JCDecaux', 'Kallas', 'MediaOut', 'OutdoorBR'];
 
 export function MobileHero() {
   const navigate = useNavigation();
-  const { openWaitlist } = useWaitlist();
   const trialDays = usePublicTrialDays();
 
   return (
@@ -38,14 +36,14 @@ export function MobileHero() {
 
         <div className="flex flex-col sm:flex-row gap-3">
           <button
-            onClick={() => openWaitlist('mobile-landing:hero:trial')}
+            onClick={() => navigate('/cadastro')}
             className="inline-flex items-center justify-center gap-2 rounded-full bg-blue-600 px-5 py-3 text-white font-semibold shadow-md hover:bg-blue-700"
           >
             {trialDays ? `Testar grátis por ${trialDays} dias` : 'Testar grátis'}
             <ArrowRight className="h-5 w-5" />
           </button>
           <button
-            onClick={() => openWaitlist('mobile-landing:hero:talk-to-sales')}
+            onClick={() => navigate('/contato')}
             className="inline-flex items-center justify-center gap-2 rounded-full border border-gray-300 dark:border-gray-700 px-5 py-3 text-sm font-semibold text-gray-900 dark:text-gray-100 hover:border-blue-200 dark:hover:border-blue-700"
           >
             Falar com vendas

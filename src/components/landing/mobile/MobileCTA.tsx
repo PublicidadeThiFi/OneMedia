@@ -1,10 +1,8 @@
 import { ArrowRight, MessageCircle, Headphones } from 'lucide-react';
 import { useNavigation } from '../../../contexts/NavigationContext';
-import { useWaitlist } from '../../../contexts/WaitlistContext';
 
 export function MobileCTA() {
   const navigate = useNavigation();
-  const { openWaitlist } = useWaitlist();
 
   return (
     <section className="py-16 md:py-20">
@@ -20,14 +18,14 @@ export function MobileCTA() {
 
           <div className="flex flex-col sm:flex-row gap-3">
             <button
-              onClick={() => openWaitlist('mobile-landing:cta:trial')}
+              onClick={() => navigate('/cadastro')}
               className="inline-flex items-center justify-center gap-2 rounded-full bg-blue-600 px-5 py-3 text-white font-semibold shadow-md hover:bg-blue-700"
             >
               Criar conta grátis
               <ArrowRight className="h-5 w-5" />
             </button>
             <button
-              onClick={() => openWaitlist('mobile-landing:cta:talk')}
+              onClick={() => navigate('/contato')}
               className="inline-flex items-center justify-center gap-2 rounded-full border border-gray-300 dark:border-gray-700 px-5 py-3 text-sm font-semibold text-gray-900 dark:text-gray-100 hover:border-blue-200 dark:hover:border-blue-700"
             >
               Falar com especialista

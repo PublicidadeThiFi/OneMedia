@@ -14,6 +14,7 @@ export default function MarketplaceForgotPasswordPage() {
   const returnUrl = readMarketplaceReturnUrl('/marketplace/solicitacoes');
   const [email, setEmail] = useState('');
   const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaReset, setCaptchaReset] = useState(0);
   const [captchaSiteKey, setCaptchaSiteKey] = useState(String((import.meta as any).env?.VITE_TURNSTILE_SITE_KEY || ''));
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
@@ -43,6 +44,7 @@ export default function MarketplaceForgotPasswordPage() {
     } catch (error) {
       toast.error(getApiError(error, 'Não foi possível solicitar a redefinição.').message);
       setCaptchaToken('');
+      setCaptchaReset((k) => k + 1);
     } finally {
       setSubmitting(false);
     }
@@ -67,7 +69,7 @@ export default function MarketplaceForgotPasswordPage() {
           ) : (
             <form className="marketplace-auth-form" onSubmit={submit}>
               <label><span>E-mail</span><div className="marketplace-auth-input"><Mail aria-hidden="true" /><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required /></div></label>
-              {captchaSiteKey ? <TurnstileWidget siteKey={captchaSiteKey} onToken={setCaptchaToken} /> : null}
+              {captchaSiteKey ? <TurnstileWidget siteKey={captchaSiteKey} onToken={setCaptchaToken} resetKey={captchaReset} /> : null}
               <button className="marketplace-button marketplace-button--primary marketplace-auth-form__submit" type="submit" disabled={submitting || (captchaSiteKey ? !captchaToken : false)}>{submitting ? 'Enviando…' : 'Enviar link de redefinição'}</button>
             </form>
           )}

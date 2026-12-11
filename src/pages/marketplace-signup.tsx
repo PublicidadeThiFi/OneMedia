@@ -32,6 +32,7 @@ export default function MarketplaceSignupPage() {
   });
   const [showPassword, setShowPassword] = useState(false);
   const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaReset, setCaptchaReset] = useState(0);
   const [captchaSiteKey, setCaptchaSiteKey] = useState(String((import.meta as any).env?.VITE_TURNSTILE_SITE_KEY || ''));
   const [submitting, setSubmitting] = useState(false);
   const [createdEmail, setCreatedEmail] = useState<string | null>(null);
@@ -95,10 +96,12 @@ export default function MarketplaceSignupPage() {
       clearMarketplaceSignupDraft();
       setCreatedEmail(result.account.email);
       setCaptchaToken('');
+      setCaptchaReset((k) => k + 1);
       toast.success(result.message);
     } catch (error) {
       toast.error(getApiError(error, 'Não foi possível criar sua conta.').message);
       setCaptchaToken('');
+      setCaptchaReset((k) => k + 1);
     } finally {
       setSubmitting(false);
     }
@@ -121,6 +124,7 @@ export default function MarketplaceSignupPage() {
     } catch (error) {
       toast.error(getApiError(error, 'Não foi possível reenviar o e-mail.').message);
       setCaptchaToken('');
+      setCaptchaReset((k) => k + 1);
     } finally {
       setResending(false);
     }
@@ -136,7 +140,7 @@ export default function MarketplaceSignupPage() {
             <h1>Confira sua caixa de entrada</h1>
             <p>Enviamos um link de confirmação para <strong>{createdEmail}</strong>. Depois de confirmar, você poderá entrar e concluir sua solicitação.</p>
             <button className="marketplace-button marketplace-button--primary" type="button" onClick={goToLogin}>Ir para o login</button>
-            {captchaSiteKey ? <TurnstileWidget siteKey={captchaSiteKey} onToken={setCaptchaToken} /> : null}
+            {captchaSiteKey ? <TurnstileWidget siteKey={captchaSiteKey} onToken={setCaptchaToken} resetKey={captchaReset} /> : null}
             <button className="marketplace-auth-link" type="button" onClick={resend} disabled={resending || (captchaSiteKey ? !captchaToken : false)}>{resending ? 'Reenviando…' : 'Reenviar e-mail de confirmação'}</button>
           </div>
         </section>
@@ -166,7 +170,7 @@ export default function MarketplaceSignupPage() {
               <span>Li e aceito os <button type="button" onClick={() => openLegalPage('/termos')}>Termos de uso</button> e a <button type="button" onClick={() => openLegalPage('/privacidade')}>Política de privacidade</button>.</span>
             </label>
 
-            {captchaSiteKey ? <TurnstileWidget siteKey={captchaSiteKey} onToken={setCaptchaToken} /> : null}
+            {captchaSiteKey ? <TurnstileWidget siteKey={captchaSiteKey} onToken={setCaptchaToken} resetKey={captchaReset} /> : null}
             <button className="marketplace-button marketplace-button--primary marketplace-auth-form__submit" type="submit" disabled={submitting || (captchaSiteKey ? !captchaToken : false)}>{submitting ? 'Criando conta…' : 'Criar conta'}</button>
           </form>
 

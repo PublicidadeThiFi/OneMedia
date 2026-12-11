@@ -1,12 +1,11 @@
-const TRUTHY_VALUES = new Set(['1', 'true', 'yes', 'on']);
+const FALSY_VALUES = new Set(['0', 'false', 'no', 'off']);
 
 /**
- * Cadastro empresarial permanece fechado por padrão.
- * Para reabrir em um ambiente controlado, defina:
- * VITE_ENTERPRISE_SIGNUP_ENABLED=true
+ * Cadastro empresarial ABERTO por padrão (11/12/2026: lista de espera removida).
+ * Para fechar numa emergência: VITE_ENTERPRISE_SIGNUP_ENABLED=false no build.
  */
 export function isEnterpriseSignupEnabled(): boolean {
-  return TRUTHY_VALUES.has(
+  return !FALSY_VALUES.has(
     String(import.meta.env.VITE_ENTERPRISE_SIGNUP_ENABLED || '')
       .trim()
       .toLowerCase(),

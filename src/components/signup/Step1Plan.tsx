@@ -255,6 +255,12 @@ export function Step1Plan({ data, onChange, onNext, error }: Step1PlanProps) {
         </>
       )}
 
+      <div className="mb-4 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-900">
+        <b>Como funciona o teste grátis:</b> você usa o OneMedia de graça por {plans[0]?.offers.find((o) => o.billingPeriod === 'MONTHLY')?.trialDays || 14} dias
+        com os limites do plano Start, sem cartão. Ao fim do teste, assina o plano escolhido aqui (ou o Start) para continuar.
+        Se quiser mais pontos, usuários ou armazenamento antes disso, é só assinar pelo painel.
+      </div>
+
       {error && <p className="text-sm text-red-600 mb-4">{error}</p>}
 
       <div className="flex justify-end">

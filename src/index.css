@@ -6290,3 +6290,33 @@ html {
     display: inline;
   }
 }
+
+/* Topo do site: espaço entre logo, menu e botões (11/12). */
+.institutional-header-inner {
+  gap: 24px;
+}
+.institutional-header-nav {
+  display: none;
+  align-items: center;
+  gap: 28px;
+  margin: 0 auto;
+  padding: 0 28px;
+  white-space: nowrap;
+}
+.institutional-header-actions {
+  gap: 20px;
+  white-space: nowrap;
+}
+@media (min-width: 1240px) {
+  .institutional-header-nav {
+    display: flex;
+  }
+}
+@media (max-width: 639px) {
+  .institutional-header-inner {
+    gap: 8px;
+  }
+  .institutional-header-actions {
+    gap: 8px;
+  }
+}

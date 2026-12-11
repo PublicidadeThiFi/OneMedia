@@ -1,6 +1,5 @@
 import { useNavigation } from '../contexts/NavigationContext';
 import { Pricing } from '../components/landing/Pricing';
-import { useWaitlist } from '../contexts/WaitlistContext';
 import { usePublicTrialDays } from '../hooks/usePublicTrialDays';
 import { 
   ArrowRight, Check, AlertTriangle, CheckCircle2, 
@@ -249,7 +248,6 @@ dashboard: {
 
 export default function Home() {
   const navigate = useNavigation();
-  const { openWaitlist } = useWaitlist();
   const trialDays = usePublicTrialDays();
   const trialCtaLabel = trialDays ? `Teste grátis por ${trialDays} dias` : 'Teste grátis';
   const [selectedModule, setSelectedModule] = useState<ModuleKey>('inventario');
@@ -332,7 +330,7 @@ export default function Home() {
             <img src={imgOnemediaLogo} alt="OneMedia" className="h-12 institutional-header-logo" />
           </button>
           
-          <nav className="hidden md:flex items-center gap-8">
+          <nav className="institutional-header-nav">
             <a href="#produtos" className="text-gray-700 hover:text-blue-600 transition-colors">Produtos</a>
             <a href="#solucoes" className="text-gray-700 hover:text-blue-600 transition-colors">Soluções</a>
             <a href="#recursos" className="text-gray-700 hover:text-blue-600 transition-colors">Recursos</a>
@@ -356,8 +354,7 @@ export default function Home() {
             </button>
             <button
               onClick={() => {
-                openWaitlist('index:header:ver-demonstracao');
-                // navigate('/cadastro');
+                navigate('/contato');
               }}
               className="hidden md:flex items-center gap-2 px-6 py-2.5 border border-blue-600 text-blue-600 rounded-full hover:bg-blue-50 transition-colors"
             >
@@ -365,8 +362,7 @@ export default function Home() {
             </button>
             <button
               onClick={() => {
-                openWaitlist('index:header:teste-gratis');
-                // navigate('/cadastro');
+                navigate('/cadastro');
               }}
               className="flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-blue-500 to-blue-700 text-white rounded-full hover:shadow-lg transition-all institutional-trial-button"
             >
@@ -406,8 +402,7 @@ export default function Home() {
               <div className="flex flex-col items-center gap-4">
                 <button
                   onClick={() => {
-                    openWaitlist('index:hero:teste-gratis');
-                    // navigate('/cadastro');
+                    navigate('/cadastro');
                   }}
                   className="flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-blue-500 to-blue-700 text-white text-xl rounded-full hover:shadow-xl transition-all"
                 >
@@ -570,8 +565,7 @@ export default function Home() {
 
               <button
                 onClick={() => {
-                  openWaitlist('index:produtos:teste-gratis');
-                  // navigate('/cadastro');
+                  navigate('/cadastro');
                 }}
                 className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-700 text-white rounded-full hover:shadow-lg transition-all"
               >
@@ -626,8 +620,7 @@ export default function Home() {
             </p>
             <button
               onClick={() => {
-                openWaitlist(`index:solucoes:${selectedSolution}:teste-gratis`);
-                // navigate('/cadastro');
+                navigate('/cadastro');
               }}
               className="solutions-left-cta"
             >
