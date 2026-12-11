@@ -19,6 +19,8 @@ import { useAuth } from "../contexts/AuthContext";
 import { useCompany } from "../contexts/CompanyContext";
 import { useNavigation } from "../contexts/NavigationContext";
 import { GlobalSearch } from "./header/GlobalSearch";
+import { TrialCardBanner } from "./billing/TrialCardBanner";
+import { useTrialCard } from "../lib/trialCard";
 import { NoticesBell } from "./header/NoticesBell";
 import type { Page } from "../types/app-page";
 import { useTutorial } from "../contexts/TutorialContext";
@@ -196,6 +198,10 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
     daysRemainingInTrial,
     subscription,
   } = useCompany();
+  const { info: trialCard } = useTrialCard();
+  const cardGate =
+    trialCard?.status === "REQUIRED" || trialCard?.status === "PENDING";
+  const cardBound = trialCard?.status === "BOUND";
 
   useEffect(() => {
     if (requestedModule !== "OOH") return;
@@ -631,9 +637,12 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
             </div>
           </header>
 
+          <TrialCardBanner />
+
           {requestedModule === "OOH" &&
+            !cardGate &&
             (isBlocked ||
-              isTrialEndingSoon ||
+              (isTrialEndingSoon && !cardBound) ||
               (pastDueGraceDaysLeft !== null && pastDueGraceDaysLeft > 0)) && (
             <div
               className={
