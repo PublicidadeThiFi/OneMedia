@@ -324,6 +324,7 @@ export function Inventory() {
       const params = new URLSearchParams(window.location.search);
       if (params.has("pointId")) {
         params.delete("pointId");
+        params.delete("open");
         const next = params.toString();
         const url = `${window.location.pathname}${next ? `?${next}` : ""}`;
         window.history.replaceState({}, "", url);
@@ -338,11 +339,14 @@ export function Inventory() {
     const maybeOpenPointFromIntent = async () => {
       const pointId = readPendingPointId();
       if (!pointId) return;
+      // ?open=units abre as faces do ponto (guia de pendências do Marketplace).
+      const openUnits = new URLSearchParams(window.location.search).get("open") === "units";
 
       try {
         const res = await apiClient.get<MediaPoint>(`/media-points/${pointId}`);
         if (cancelled) return;
-        await handleEditPoint(res.data);
+        if (openUnits) setUnitsDialog({ open: true, point: res.data });
+        else await handleEditPoint(res.data);
       } catch (_err: any) {
         if (!cancelled)
           toast.error("Não foi possível abrir este ponto no inventário.");
@@ -358,6 +362,7 @@ export function Inventory() {
     };
 
     window.addEventListener("popstate", handleNavigation);
+    window.addEventListener("onemedia:navigate", handleNavigation);
     window.addEventListener(
       "inventory:open-point",
       handleNavigation as EventListener,
@@ -366,6 +371,7 @@ export function Inventory() {
     return () => {
       cancelled = true;
       window.removeEventListener("popstate", handleNavigation);
+      window.removeEventListener("onemedia:navigate", handleNavigation);
       window.removeEventListener(
         "inventory:open-point",
         handleNavigation as EventListener,

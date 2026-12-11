@@ -38,6 +38,7 @@ import { reverseGeocodeOSM } from '../lib/geocode';
 import { getCurrentPosition, resolveCompanyMapCenter } from '../lib/mapDefaults';
 import { sanitizeMediaPointPayload } from '../lib/inventoryPayload';
 import { MediaPointFormDialog } from './inventory/MediaPointFormDialog';
+import { useOwnerCompanies } from '../hooks/useOwnerCompanies';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
 
 type BboxArr = [number, number, number, number];
@@ -421,6 +422,8 @@ export function MediaMap() {
   const [stateUf, setStateUf] = useState('');
   const [district, setDistrict] = useState('');
   const [onlyMediaKit, setOnlyMediaKit] = useState(false);
+  const [ownerCompanyId, setOwnerCompanyId] = useState('');
+  const { ownerCompanies } = useOwnerCompanies(true);
 
   // =====================
   // Camadas (Etapa 3)
@@ -483,6 +486,7 @@ export function MediaMap() {
     state: stateUf,
     district,
     showInMediaKit: onlyMediaKit ? true : undefined,
+    ownerCompanyId: ownerCompanyId || undefined,
     availability: availability || undefined,
     layers: effectiveLayers,
   });
@@ -581,6 +585,7 @@ export function MediaMap() {
             state: stateUf,
             district,
             showInMediaKit: onlyMediaKit ? true : undefined,
+            ownerCompanyId: ownerCompanyId || undefined,
             layers: effectiveLayers,
           },
           controller.signal
@@ -1132,18 +1137,6 @@ export function MediaMap() {
       // resolve height:100% de forma imprevisível (flex + overflow-y-auto).
       style={{ minHeight: 'calc(100vh - 64px)', isolation: 'isolate' }}
     >
-      <button
-        type="button"
-        onClick={() => void goToMyLocation()}
-        disabled={locating}
-        title="Ir para minha localização"
-        aria-label="Ir para minha localização"
-        className="absolute right-4 bottom-28 flex items-center gap-2 rounded-full border bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow hover:bg-gray-50 disabled:opacity-60"
-        style={{ zIndex: 30 }}
-      >
-        {locating ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />}
-        <span className="hidden sm:inline">Minha localização</span>
-      </button>
       {/* Barra superior */}
       <div
         className="absolute top-4 left-4 right-4 flex flex-col gap-3"
@@ -1216,6 +1209,18 @@ export function MediaMap() {
             <Button
               type="button"
               variant="outline"
+              className="h-10 shrink-0 gap-2 px-3"
+              onClick={() => void goToMyLocation()}
+              disabled={locating}
+              title="Ir para minha localização"
+              aria-label="Ir para minha localização"
+            >
+              {locating ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />}
+              <span className="hidden sm:inline">Minha localização</span>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
               size="icon"
               className="h-10 w-10 shrink-0"
               onClick={() => setFiltersCollapsed((prev) => !prev)}
@@ -1248,7 +1253,7 @@ export function MediaMap() {
               // Evita textos colados/sobrepostos e permite quebrar linha quando necessário.
               className="flex flex-wrap gap-2"
             >
-              <ToggleGroupItem value="mine" aria-label="Meus" className="h-8 px-3 whitespace-nowrap">
+              <ToggleGroupItem value="mine" aria-label="Meus" title="Pontos da empresa principal. Para outra empresa, use o filtro Proprietária abaixo." className="h-8 px-3 whitespace-nowrap">
                 Meus
               </ToggleGroupItem>
               <ToggleGroupItem value="favorites" aria-label="Favoritos" className="h-8 px-3 whitespace-nowrap">
@@ -1347,6 +1352,23 @@ export function MediaMap() {
               <option value="OCUPADA">Somente ocupadas</option>
               <option value="EM_NEGOCIACAO">Somente em negociação</option>
             </select>
+
+            {ownerCompanies.length > 1 ? (
+              <select
+                className="border rounded-lg px-3 py-2 text-sm"
+                value={ownerCompanyId}
+                onChange={(e) => setOwnerCompanyId(e.target.value)}
+                title="Mostrar só os pontos de uma empresa proprietária"
+              >
+                <option value="">Proprietária: todas</option>
+                {ownerCompanies.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                    {o.isPrimary ? ' (principal)' : ''}
+                  </option>
+                ))}
+              </select>
+            ) : null}
 
             <input
               className="border rounded-lg px-3 py-2 text-sm"

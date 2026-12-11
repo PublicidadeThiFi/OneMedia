@@ -1,3 +1,5 @@
+import { useNavigation } from "../contexts/NavigationContext";
+import { fixPath, fixStepFor, writeFixSession, type FixSession } from "../lib/marketplaceFixes";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CAMPAIGN_OPTIONS,
@@ -204,6 +206,24 @@ function ProfileEditor({
   onSaved: (item: MarketplaceModerationProfileItem) => void;
   companyEnabled: boolean;
 }) {
+  const navigateTo = useNavigation();
+  const startFix = (target: MarketplaceModerationProfileItem, only?: string) => {
+    const labels = only ? [only] : target.readiness.missing;
+    const session: FixSession = {
+      pointId: target.mediaPointId,
+      pointName: target.point.name,
+      steps: labels.map(fixStepFor),
+      index: 0,
+    };
+    const first = session.steps[0];
+    if (first.target === "profile" && labels.length === 1) {
+      document.getElementById("mkt-short-description")?.focus();
+      return;
+    }
+    writeFixSession(session);
+    if (first.target !== "profile" && first.target !== "company") navigateTo(fixPath(session, first));
+  };
+
   const [status, setStatus] = useState<MarketplacePointPublicationStatus>(
     item.profile?.status || "DRAFT",
   );
@@ -361,7 +381,32 @@ function ProfileEditor({
 
       {!item.readiness.isReady ? (
         <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-          <strong>Pendências:</strong> {item.readiness.missing.join(", ")}
+          <div>
+            <strong>Pendências:</strong> clique em cada item para ir direto ao que falta.
+          </div>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {item.readiness.missing.map((label) => (
+              <button
+                key={label}
+                type="button"
+                className="rounded-lg border border-red-300 bg-white px-3 py-1 text-xs font-medium text-red-800 hover:bg-red-100"
+                title={fixStepFor(label).hint}
+                onClick={() => startFix(item, label)}
+              >
+                {label} →
+              </button>
+            ))}
+            {item.readiness.missing.length > 1 ? (
+              <button
+                type="button"
+                className="rounded-lg px-3 py-1 text-xs font-semibold text-white"
+                style={{ background: "#4f46e5" }}
+                onClick={() => startFix(item)}
+              >
+                Resolver tudo passo a passo
+              </button>
+            ) : null}
+          </div>
         </div>
       ) : null}
 
@@ -416,6 +461,7 @@ function ProfileEditor({
         </div>
         <p className="text-xs text-gray-500">Aparece nos cartões da busca. Uma ou duas frases dizendo onde fica e para quem é bom.</p>
         <textarea
+          id="mkt-short-description"
           value={shortDescription}
           onChange={(event) => setShortDescription(event.target.value)}
           maxLength={500}
@@ -558,8 +604,13 @@ function ProfileEditor({
 
 export function MarketplaceManagement() {
   const [tab, setTab] = useState<"profiles" | "reports">("profiles");
-  const [query, setQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
+  // Deep link (?pointId=&q=): volta do guia de pendências para o ponto certo.
+  const initialLink = useMemo(() => {
+    const sp = new URLSearchParams(window.location.search);
+    return { pointId: sp.get("pointId"), q: sp.get("q") || "" };
+  }, []);
+  const [query, setQuery] = useState(initialLink.q);
+  const [debouncedQuery, setDebouncedQuery] = useState(initialLink.q);
   const [profileStatus, setProfileStatus] = useState<
     MarketplacePointPublicationStatus | ""
   >("");
@@ -571,7 +622,7 @@ export function MarketplaceManagement() {
   );
   const [reports, setReports] = useState<MarketplaceModerationReportItem[]>([]);
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(
-    null,
+    initialLink.pointId,
   );
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);

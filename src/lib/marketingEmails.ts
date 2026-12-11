@@ -16,7 +16,7 @@ export type MarketingCampaign = {
   body: string;
   ctaLabel: string | null;
   ctaUrl: string | null;
-  audience: { statuses: AudienceStatus[] };
+  audience: { mode?: AudienceMode; statuses: AudienceStatus[]; clientIds?: string[]; segment?: string };
   status: 'DRAFT' | 'SENDING' | 'SENT' | string;
   recipientsTotal: number;
   queuedAt: string | null;
@@ -36,7 +36,14 @@ export type Draft = {
   ctaLabel: string;
   ctaUrl: string;
   statuses: AudienceStatus[];
+  mode: AudienceMode;
+  clientIds: string[];
+  segment: string;
 };
+
+export type AudienceMode = 'STATUS' | 'PICK' | 'SEGMENT';
+
+export type AudienceSegmentInfo = { code: string; label: string; description: string; count: number };
 
 export const EMPTY_DRAFT: Draft = {
   subject: '',
@@ -45,6 +52,9 @@ export const EMPTY_DRAFT: Draft = {
   ctaLabel: '',
   ctaUrl: '',
   statuses: ['CLIENTE'],
+  mode: 'STATUS',
+  clientIds: [],
+  segment: '',
 };
 
 export function draftFrom(c: MarketingCampaign): Draft {
@@ -55,6 +65,9 @@ export function draftFrom(c: MarketingCampaign): Draft {
     ctaLabel: c.ctaLabel ?? '',
     ctaUrl: c.ctaUrl ?? '',
     statuses: c.audience?.statuses?.length ? c.audience.statuses : ['CLIENTE'],
+    mode: (c.audience?.mode as AudienceMode) || 'STATUS',
+    clientIds: c.audience?.clientIds ?? [],
+    segment: c.audience?.segment ?? '',
   };
 }
 
@@ -65,7 +78,12 @@ export function draftPayload(d: Draft) {
     body: d.body.trim(),
     ctaLabel: d.ctaLabel.trim() || null,
     ctaUrl: d.ctaUrl.trim() || null,
-    audience: { statuses: d.statuses },
+    audience:
+      d.mode === 'PICK'
+        ? { mode: 'PICK', statuses: [], clientIds: d.clientIds }
+        : d.mode === 'SEGMENT'
+          ? { mode: 'SEGMENT', statuses: [], segment: d.segment }
+          : { mode: 'STATUS', statuses: d.statuses },
   };
 }
 
@@ -79,7 +97,9 @@ export function draftProblems(d: Draft): string[] {
   const url = d.ctaUrl.trim();
   if (url && !/^https:\/\/\S+$/i.test(url)) problems.push('O link do botão precisa começar com https://.');
   if (!!label !== !!url) problems.push('Para o botão, preencha o texto e o link (ou deixe os dois vazios).');
-  if (!d.statuses.length) problems.push('Escolha pelo menos um público.');
+  if (d.mode === 'STATUS' && !d.statuses.length) problems.push('Escolha pelo menos um público.');
+  if (d.mode === 'PICK' && !d.clientIds.length) problems.push('Escolha pelo menos um contato.');
+  if (d.mode === 'SEGMENT' && !d.segment) problems.push('Escolha um grupo de repescagem.');
   return problems;
 }
 
