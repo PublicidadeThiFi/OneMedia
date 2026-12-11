@@ -123,6 +123,19 @@ export function Proposals({ onNavigate }: ProposalsProps) {
   const [detailsDrawerProposal, setDetailsDrawerProposal] = useState<Proposal | null>(null);
   const [loadingSingle, setLoadingSingle] = useState(false);
   const [isPiImportOpen, setIsPiImportOpen] = useState(false);
+  const [piImportId, setPiImportId] = useState<string | null>(null);
+
+  // Aviso de "PI recebido por e-mail": /app/proposals?piImportId=...
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('piImportId');
+    if (!id) return;
+    params.delete('piImportId');
+    const next = params.toString();
+    window.history.replaceState({}, '', `${window.location.pathname}${next ? `?${next}` : ''}`);
+    setPiImportId(id);
+    setIsPiImportOpen(true);
+  }, []);
 
   // Deep-link: /app/proposals?new=1&mediaPointId=... ou seleção do Mídia Map (Etapa 4)
   useEffect(() => {
@@ -394,7 +407,11 @@ const handleViewDetails = async (proposal: Proposal) => {
 
       <PiImportDialog
         open={isPiImportOpen}
-        onOpenChange={setIsPiImportOpen}
+        piImportId={piImportId}
+        onOpenChange={(value) => {
+          setIsPiImportOpen(value);
+          if (!value) setPiImportId(null);
+        }}
         onCreated={(proposalId) => {
           void refetch();
           void (async () => {
