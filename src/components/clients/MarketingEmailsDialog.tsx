@@ -14,6 +14,7 @@ import {
   personalize,
   rate,
   type AudiencePreview,
+  type AudienceSegmentInfo,
   type AudienceStatus,
   type Draft,
   type MarketingCampaign,
@@ -142,18 +143,62 @@ function CampaignEditor({ campaign, onBack }: { campaign: MarketingCampaign | nu
   const readOnly = !!current && current.status !== 'DRAFT';
   const problems = useMemo(() => draftProblems(draft), [draft]);
   const statusesKey = draft.statuses.join(',');
+  const [segments, setSegments] = useState<AudienceSegmentInfo[] | null>(null);
+  const [contacts, setContacts] = useState<Array<{ id: string; name: string; email: string | null; status: string }>>([]);
+  const [contactSearch, setContactSearch] = useState('');
 
   useEffect(() => {
-    if (readOnly) return;
+    if (readOnly || draft.mode === 'PICK') return;
     let alive = true;
+    const qs =
+      draft.mode === 'SEGMENT'
+        ? `mode=SEGMENT&segment=${encodeURIComponent(draft.segment)}`
+        : `statuses=${encodeURIComponent(statusesKey)}`;
+    if (draft.mode === 'SEGMENT' && !draft.segment) {
+      setPreview(null);
+      return;
+    }
     apiClient
-      .get<AudiencePreview>(`/marketing-emails/audience?statuses=${encodeURIComponent(statusesKey)}`)
+      .get<AudiencePreview>(`/marketing-emails/audience?${qs}`)
       .then((res) => alive && setPreview(res.data))
       .catch(() => alive && setPreview(null));
     return () => {
       alive = false;
     };
-  }, [statusesKey, readOnly]);
+  }, [statusesKey, readOnly, draft.mode, draft.segment]);
+
+  useEffect(() => {
+    if (draft.mode !== 'SEGMENT' || segments) return;
+    apiClient
+      .get<AudienceSegmentInfo[]>('/marketing-emails/segments')
+      .then((res) => setSegments(res.data))
+      .catch(() => setSegments([]));
+  }, [draft.mode, segments]);
+
+  useEffect(() => {
+    if (draft.mode !== 'PICK') return;
+    const t = window.setTimeout(() => {
+      apiClient
+        .get<any>('/clients', { params: { search: contactSearch || undefined, page: 1, pageSize: 100 } })
+        .then((res) => {
+          const rows = Array.isArray(res.data) ? res.data : res.data?.data ?? [];
+          setContacts(
+            rows.map((c: any) => ({
+              id: c.id,
+              name: c.companyName || c.contactName || c.email || 'Sem nome',
+              email: c.email ?? null,
+              status: c.status,
+            })),
+          );
+        })
+        .catch(() => setContacts([]));
+    }, 300);
+    return () => window.clearTimeout(t);
+  }, [draft.mode, contactSearch]);
+
+  const toggleContact = (id: string) =>
+    set({ clientIds: draft.clientIds.includes(id) ? draft.clientIds.filter((x) => x !== id) : [...draft.clientIds, id] });
+  const allStatuses = AUDIENCE_OPTIONS.every((o) => draft.statuses.includes(o.value));
 
   const set = (patch: Partial<Draft>) => {
     setDraft((d) => ({ ...d, ...patch }));
@@ -230,20 +275,113 @@ function CampaignEditor({ campaign, onBack }: { campaign: MarketingCampaign | nu
 
           <div className="space-y-2">
             <div className="text-sm text-gray-700">Quem recebe</div>
-            <div className="flex flex-wrap gap-3">
-              {AUDIENCE_OPTIONS.map((o) => (
-                <label key={o.value} className="inline-flex items-center gap-2 text-sm text-gray-700">
-                  <input
-                    type="checkbox"
-                    checked={draft.statuses.includes(o.value)}
-                    disabled={readOnly}
-                    onChange={() => toggleStatus(o.value)}
-                  />
-                  {o.label}
-                </label>
+            <div className="flex flex-wrap gap-2">
+              {([
+                ['STATUS', 'Por tipo de contato'],
+                ['PICK', 'Escolher contatos'],
+                ['SEGMENT', 'Repescagem'],
+              ] as const).map(([mode, label]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  disabled={readOnly}
+                  onClick={() => set({ mode })}
+                  className="rounded-full border px-3 py-1 text-xs font-medium"
+                  style={draft.mode === mode ? { background: '#4f46e5', borderColor: '#4f46e5', color: '#fff' } : undefined}
+                >
+                  {label}
+                </button>
               ))}
             </div>
-            {!readOnly && preview && (
+
+            {draft.mode === 'STATUS' ? (
+              <div className="flex flex-wrap gap-3">
+                <label className="inline-flex items-center gap-2 text-sm font-medium text-gray-800">
+                  <input
+                    type="checkbox"
+                    checked={allStatuses}
+                    disabled={readOnly}
+                    onChange={() => set({ statuses: allStatuses ? ['CLIENTE'] : AUDIENCE_OPTIONS.map((o) => o.value) })}
+                  />
+                  Todos
+                </label>
+                {AUDIENCE_OPTIONS.map((o) => (
+                  <label key={o.value} className="inline-flex items-center gap-2 text-sm text-gray-700">
+                    <input
+                      type="checkbox"
+                      checked={draft.statuses.includes(o.value)}
+                      disabled={readOnly}
+                      onChange={() => toggleStatus(o.value)}
+                    />
+                    {o.label}
+                  </label>
+                ))}
+              </div>
+            ) : null}
+
+            {draft.mode === 'PICK' ? (
+              <div className="space-y-2">
+                <Input
+                  value={contactSearch}
+                  placeholder="Buscar contato por nome ou e-mail"
+                  disabled={readOnly}
+                  onChange={(e) => setContactSearch(e.target.value)}
+                />
+                <div className="max-h-48 overflow-y-auto rounded-lg border divide-y">
+                  {contacts.length === 0 ? (
+                    <div className="p-3 text-xs text-gray-500">Nenhum contato encontrado.</div>
+                  ) : (
+                    contacts.map((c) => (
+                      <label key={c.id} className="flex items-center gap-2 px-3 py-2 text-sm">
+                        <input
+                          type="checkbox"
+                          disabled={readOnly || !c.email}
+                          checked={draft.clientIds.includes(c.id)}
+                          onChange={() => toggleContact(c.id)}
+                        />
+                        <span className="flex-1 truncate">{c.name}</span>
+                        <span className="text-xs text-gray-500">{c.email || 'sem e-mail'}</span>
+                      </label>
+                    ))
+                  )}
+                </div>
+                <div className="text-xs text-gray-500">{draft.clientIds.length} contato(s) escolhido(s).</div>
+              </div>
+            ) : null}
+
+            {draft.mode === 'SEGMENT' ? (
+              <div className="space-y-2">
+                <p className="text-xs text-gray-500">
+                  Grupos montados automaticamente a partir das propostas, campanhas e do cadastro. A lista é atualizada na hora do envio.
+                </p>
+                {segments === null ? (
+                  <div className="text-xs text-gray-500">Analisando a sua base…</div>
+                ) : (
+                  segments.map((seg) => (
+                    <label
+                      key={seg.code}
+                      className="flex cursor-pointer items-start gap-2 rounded-lg border p-2 text-sm"
+                      style={draft.segment === seg.code ? { borderColor: '#4f46e5', background: '#eef2ff' } : undefined}
+                    >
+                      <input
+                        type="radio"
+                        name="marketing-segment"
+                        disabled={readOnly}
+                        checked={draft.segment === seg.code}
+                        onChange={() => set({ segment: seg.code })}
+                      />
+                      <span className="flex-1">
+                        <span className="font-medium text-gray-900">{seg.label}</span>{' '}
+                        <span className="text-xs text-gray-500">({seg.count})</span>
+                        <span className="block text-xs text-gray-600">{seg.description}</span>
+                      </span>
+                    </label>
+                  ))
+                )}
+              </div>
+            ) : null}
+
+            {!readOnly && preview && draft.mode !== 'PICK' && (
               <div className="text-xs text-gray-500" data-testid="audience-preview">
                 {preview.total} contato(s) vão receber.
                 {preview.withoutEmail > 0 && ` ${preview.withoutEmail} sem e-mail.`}

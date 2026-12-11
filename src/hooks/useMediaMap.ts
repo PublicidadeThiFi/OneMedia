@@ -25,6 +25,7 @@ export interface UseMediaMapPointsParams {
   state?: string;
   district?: string;
   showInMediaKit?: boolean;
+  ownerCompanyId?: string;
   availability?: MediaUnitAvailabilityStatus | MediaUnitAvailabilityStatus[];
 
   // camadas (Etapa 3)
@@ -69,6 +70,7 @@ function buildPointsKey(params: UseMediaMapPointsParams) {
     normStr(params.state) ?? '',
     normStr(params.district) ?? '',
     typeof params.showInMediaKit === 'boolean' ? String(params.showInMediaKit) : '',
+    params.ownerCompanyId ?? '',
     availability,
     layers,
   ].join('|');
@@ -87,6 +89,7 @@ async function requestMapPoints(params: UseMediaMapPointsParams, signal?: AbortS
       state: normStr(params.state),
       district: normStr(params.district),
       showInMediaKit: params.showInMediaKit,
+      ownerCompanyId: params.ownerCompanyId || undefined,
       availability: normAvailability(params.availability),
       layers: normLayers(params.layers)?.join(',') ?? undefined,
     },
@@ -117,6 +120,7 @@ export function useMediaMapPoints(params: UseMediaMapPointsParams = {}) {
     params.state,
     params.district,
     params.showInMediaKit,
+    params.ownerCompanyId,
     params.availability,
     (params.layers ?? []).join('|'),
   ]);
@@ -226,6 +230,7 @@ export interface FetchMediaMapSuggestionsParams {
   state?: string;
   district?: string;
   showInMediaKit?: boolean;
+  ownerCompanyId?: string;
   bbox?: string;
   layers?: MediaMapLayer[];
 }
@@ -241,6 +246,7 @@ function buildSuggestKey(params: FetchMediaMapSuggestionsParams) {
     normStr(params.state) ?? '',
     normStr(params.district) ?? '',
     typeof params.showInMediaKit === 'boolean' ? String(params.showInMediaKit) : '',
+    params.ownerCompanyId ?? '',
     params.bbox ?? '',
     layers,
   ].join('|');
@@ -273,6 +279,8 @@ export async function fetchMediaMapSuggestions(
           state: normStr(params.state),
           district: normStr(params.district),
           showInMediaKit: params.showInMediaKit,
+          ownerCompanyId: params.ownerCompanyId || undefined,
+      ownerCompanyId: params.ownerCompanyId || undefined,
           bbox: params.bbox,
           layers: normLayers(params.layers)?.join(',') ?? undefined,
         },

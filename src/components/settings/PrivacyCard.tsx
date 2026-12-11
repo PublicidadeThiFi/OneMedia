@@ -59,8 +59,10 @@ export function PrivacyCard() {
           <span className="text-sm font-medium">Seus dados (LGPD)</span>
         </div>
         <p className="text-sm text-gray-600">
-          Baixe uma cópia dos seus dados pessoais ou exclua a sua conta. A exclusão apaga nome, e-mail, telefone e senha;
-          o que você fez na empresa continua no histórico, sem o seu nome.
+          Vale só para <b>você</b> (o seu usuário). Baixe uma cópia dos seus dados pessoais ou exclua a sua conta: a exclusão
+          apaga nome, e-mail, telefone e senha e o que você fez na empresa continua no histórico, sem o seu nome. A empresa,
+          os outros usuários e a assinatura continuam funcionando. Para fechar a empresa inteira, use "Encerrar empresa"
+          (só administradores).
         </p>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={() => void exportData()} disabled={exporting}>

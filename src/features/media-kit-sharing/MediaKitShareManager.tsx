@@ -43,6 +43,16 @@ const previewMarkerIcon = new L.Icon({
   iconAnchor: [12, 41],
 });
 
+/** Coordenada válida: null/'' viram 0 com Number() e jogavam o ponto no oceano (0,0). */
+function coordsOf(point: { latitude?: number | string | null; longitude?: number | string | null }): L.LatLngTuple | null {
+  const raw = [point.latitude, point.longitude];
+  if (raw.some((v) => v === null || v === undefined || String(v).trim() === '')) return null;
+  const [lat, lng] = raw.map(Number);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) return null;
+  return [lat, lng];
+}
+
 function SharePreviewMap({ points }: { points: PreviewPoint[] }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -90,11 +100,8 @@ function SharePreviewMap({ points }: { points: PreviewPoint[] }) {
     const coordinates: L.LatLngTuple[] = [];
 
     for (const point of points) {
-      const latitude = Number(point.latitude);
-      const longitude = Number(point.longitude);
-      if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) continue;
-
-      const coordinate: L.LatLngTuple = [latitude, longitude];
+      const coordinate = coordsOf(point);
+      if (!coordinate) continue;
       coordinates.push(coordinate);
       L.marker(coordinate, { icon: previewMarkerIcon })
         .bindTooltip(point.name, { direction: 'top', offset: [0, -28] })
@@ -221,7 +228,7 @@ export function MediaKitShareManager({ points = [] }: { points?: PreviewPoint[] 
   }, [chosen, points, scope]);
 
   const previewPointsWithCoords = useMemo(
-    () => previewPoints.filter((point) => Number.isFinite(Number(point.latitude)) && Number.isFinite(Number(point.longitude))),
+    () => previewPoints.filter((point) => coordsOf(point) !== null),
     [previewPoints],
   );
 
@@ -457,7 +464,12 @@ export function MediaKitShareManager({ points = [] }: { points?: PreviewPoint[] 
               <div className="flex items-center justify-between border-b bg-white px-3 py-2">
                 <div>
                   <p className="text-xs font-semibold text-slate-700">Prévia dos pontos compartilhados</p>
-                  <p className="text-[11px] text-slate-500">{previewPoints.length} ponto(s) no recorte atual</p>
+                  <p className="text-[11px] text-slate-500">
+                    {previewPoints.length} ponto(s) no recorte atual
+                    {previewPoints.length > previewPointsWithCoords.length
+                      ? ` · ${previewPoints.length - previewPointsWithCoords.length} sem localização no mapa (complete endereço/coordenadas no Inventário)`
+                      : ''}
+                  </p>
                 </div>
               </div>
               <div className="media-kit-share-preview-map">
@@ -465,7 +477,11 @@ export function MediaKitShareManager({ points = [] }: { points?: PreviewPoint[] 
                 {!previewPointsWithCoords.length ? (
                   <div className="media-kit-share-preview-empty">
                     <MapPin className="h-7 w-7 text-slate-400" />
-                    <p className="mt-2 text-sm font-medium text-slate-600">Nenhum ponto com coordenadas neste recorte</p>
+                    <p className="mt-2 text-sm font-medium text-slate-600">
+                      {previewPoints.length
+                        ? 'Os pontos deste recorte ainda não têm localização no mapa'
+                        : 'Nenhum ponto deste Mídia Kit neste recorte'}
+                    </p>
                   </div>
                 ) : null}
               </div>

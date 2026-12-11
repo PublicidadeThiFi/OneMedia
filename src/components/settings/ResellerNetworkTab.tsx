@@ -26,6 +26,7 @@ type Partnership = {
   partner: { name: string; city: string | null } | null;
   sharedPointIds?: string[];
   sharedPointsCount: number;
+  acceptedAt?: string | null;
 };
 type CatalogUnit = { id: string; label: string; unitType: string; repasseMonth: number | null; repassePeriod: number | null; available: boolean | null };
 type CatalogPoint = { id: string; name: string; type: string; city: string; units: CatalogUnit[] };
@@ -66,6 +67,7 @@ export function ResellerNetworkTab() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
+  const [invitePercent, setInvitePercent] = useState('80');
   const [joinCode, setJoinCode] = useState('');
 
   const load = useCallback(async () => {
@@ -126,8 +128,8 @@ export function ResellerNetworkTab() {
           <SetupGuide
             title="Como funciona (passo a passo)"
             steps={[
-              { text: 'Quem é dono dos pontos clica em "Convidar revendedor" e envia o código gerado ao parceiro (por WhatsApp ou e-mail).' },
-              { text: 'O parceiro digita o código em "Recebeu um código?" e clica em Entrar. A parceria fica ativa.' },
+              { text: 'Quem é dono dos pontos define o repasse (%) combinado com o parceiro, clica em "Convidar revendedor" e envia o código gerado (por WhatsApp ou e-mail). O percentual não é fixo nem definido por lei: é um acordo entre vocês e pode ser mudado depois.' },
+              { text: 'O parceiro precisa ter conta no OneMedia (qualquer plano). Ele digita o código em "Recebeu um código?" e clica em Entrar. A parceria fica ativa e aparece o nome da empresa dele aqui.' },
               { text: 'O dono escolhe quais pontos libera para esse parceiro e o percentual de repasse. Exemplo: com 80%, um ponto de R$ 1.000 por mês custa R$ 800 para o parceiro, que pode vender pelo preço que quiser.' },
               { text: 'O parceiro escolhe o período, vê só os pontos livres e envia o pedido.' },
               { text: 'Quando o dono aceita, o pedido vira um rascunho de proposta na conta dele, e na conta do parceiro aparece uma conta a pagar no Financeiro com o valor do repasse.' },
@@ -137,13 +139,28 @@ export function ResellerNetworkTab() {
           />
           {isAdmin && (
             <div className="flex flex-wrap gap-3 items-end">
-              <Button
-                variant="outline"
-                disabled={busy === 'invite'}
-                onClick={() => void run('invite', () => apiClient.post('/reseller/invites', { repassePercent: 80 }), 'Convite criado. Envie o código ao parceiro.')}
-              >
-                Convidar revendedor
-              </Button>
+              <div className="flex gap-2 items-end">
+                <div className="space-y-1">
+                  <Label htmlFor="invite-percent">Repasse (%)</Label>
+                  <Input
+                    id="invite-percent"
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={invitePercent}
+                    onChange={(e) => setInvitePercent(e.target.value)}
+                    className="w-24"
+                    title="Quanto do seu preço de tabela o parceiro paga a você. Não é fixo: você combina com o parceiro."
+                  />
+                </div>
+                <Button
+                  variant="outline"
+                  disabled={busy === 'invite' || !(Number(invitePercent) >= 1 && Number(invitePercent) <= 100)}
+                  onClick={() => void run('invite', () => apiClient.post('/reseller/invites', { repassePercent: Number(invitePercent) }), 'Convite criado. Envie o código ao parceiro.')}
+                >
+                  Convidar revendedor
+                </Button>
+              </div>
               <div className="flex gap-2 items-end">
                 <div className="space-y-1">
                   <Label htmlFor="reseller-code">Recebeu um código?</Label>
@@ -295,12 +312,19 @@ function OwnerPartnershipRow({
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm border rounded-md p-3">
         <span>
           Convite aberto: <span className="font-mono font-semibold tracking-wider">{p.inviteCode}</span>{' '}
-          <span className="text-gray-500">· envie este código ao exibidor parceiro · repasse {p.repassePercent}%</span>
+          <span className="text-gray-500">· aguardando o parceiro digitar o código · repasse {p.repassePercent}%</span>
+          <span className="block text-xs text-gray-500">Quando ele aceitar, esta linha mostra o nome da empresa dele e você libera os pontos.</span>
         </span>
         {isAdmin && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Input type="number" min={1} max={100} value={percent} onChange={(e) => setPercent(e.target.value)} className="w-20 h-8" aria-label="Repasse %" />
+            <Button size="sm" variant="outline" disabled={busy === `pct-${p.id}` || Number(percent) === p.repassePercent} onClick={() => void run(`pct-${p.id}`, () => apiClient.put(`/reseller/partnerships/${p.id}/repasse`, { repassePercent: Number(percent) }), 'Repasse atualizado.')}>
+              Salvar %
+            </Button>
           <Button size="sm" variant="ghost" disabled={busy === `end-${p.id}`} onClick={() => void run(`end-${p.id}`, () => apiClient.post(`/reseller/partnerships/${p.id}/end`), 'Convite cancelado.')}>
             Cancelar convite
           </Button>
+          </div>
         )}
       </div>
     );
@@ -312,6 +336,7 @@ function OwnerPartnershipRow({
         <span>
           <span className="font-medium">{p.partner?.name ?? 'Parceiro'}</span>
           {p.partner?.city ? <span className="text-gray-500"> · {p.partner.city}</span> : null} · {p.sharedPointsCount} ponto(s) liberado(s)
+          {p.acceptedAt ? <span className="text-gray-500"> · aceitou em {new Date(p.acceptedAt).toLocaleDateString('pt-BR')}</span> : null}
         </span>
         {isAdmin && (
           <div className="flex flex-wrap items-center gap-2">

@@ -20,6 +20,7 @@ import { useCompany } from "../contexts/CompanyContext";
 import { useNavigation } from "../contexts/NavigationContext";
 import { GlobalSearch } from "./header/GlobalSearch";
 import { TrialCardBanner } from "./billing/TrialCardBanner";
+import { MarketplaceFixGuide } from "./marketplace/MarketplaceFixGuide";
 import { useTrialCard } from "../lib/trialCard";
 import { NoticesBell } from "./header/NoticesBell";
 import type { Page } from "../types/app-page";
@@ -707,6 +708,7 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
           </main>
         </div>
       </div>
+      {requestedModule === "OOH" ? <MarketplaceFixGuide /> : null}
       {requestedModule === "OOH" ? <TutorialOverlay /> : null}
       {requestedModule === "OOH" ? <AssistantLauncher /> : null}
     </>

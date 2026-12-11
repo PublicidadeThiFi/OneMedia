@@ -128,7 +128,8 @@ export function CompanyClosureCard() {
         ) : (
           <>
             <p>
-              Ao encerrar, a conta fica <b>só para consulta por {info.graceDays} dias</b>: dá para baixar tudo e reativar
+              Vale para a <b>empresa inteira</b> e todos os usuários dela (diferente de "Excluir minha conta", que remove só o
+              seu usuário). Ao encerrar, a conta fica <b>só para consulta por {info.graceDays} dias</b>: dá para baixar tudo e reativar
               nesse período, e as cobranças da assinatura param. Depois disso apagamos clientes, mensagens e o anúncio no
               Marketplace. Contratos, propostas aprovadas, faturas, notas fiscais e o financeiro ficam guardados por{' '}
               {info.fiscalRetentionYears} anos, como pede a lei.

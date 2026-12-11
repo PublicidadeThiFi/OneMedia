@@ -1,5 +1,6 @@
 import { EmailNotificationsCard } from './EmailNotificationsCard';
 import { PrivacyCard } from './PrivacyCard';
+import { CompanyClosureCard } from './CompanyClosureCard';
 
 export function UserProfileSettings() {
   return (
@@ -7,6 +8,8 @@ export function UserProfileSettings() {
       <div className="text-sm font-medium text-gray-800">Perfil do usuário</div>
       <EmailNotificationsCard />
       <PrivacyCard />
+      {/* Só aparece para administradores: encerra a empresa inteira, não só o usuário. */}
+      <CompanyClosureCard />
     </div>
   );
 }
