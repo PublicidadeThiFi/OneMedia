@@ -209,7 +209,7 @@ export default function Cadastro() {
       setStep1Error('Selecione um plano OOH para continuar');
       return false;
     }
-    if (wantsDooh && !step1Data.selectedDoohPlanCode) {
+    if (wantsDooh && !wantsOoh && !step1Data.selectedDoohPlanCode) {
       setStep1Error('Selecione um pacote DOOH para continuar');
       return false;
     }

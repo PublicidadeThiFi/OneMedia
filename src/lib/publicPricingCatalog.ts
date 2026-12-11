@@ -31,11 +31,15 @@ export function validatePublicPricingCatalog(value: unknown): PublicPricingCatal
 
   // DOOH é vendido à parte (pacotes por telas): as telas de planos do OOH usam
   // só `plans`; os pacotes DOOH ficam em `doohPlans`.
+  // Completo (OOH + DOOH) fica em `bundlePlans`.
   const isDooh = (plan: PublicPricingCatalogPlan) => plan.product === 'DOOH';
+  const isBundle = (plan: PublicPricingCatalogPlan) => plan.product === 'BUNDLE';
   return {
     catalogVersion: data.catalogVersion,
-    plans: plans.filter((plan) => !isDooh(plan)),
+    plans: plans.filter((plan) => !isDooh(plan) && !isBundle(plan)),
     doohPlans: plans.filter(isDooh),
+    bundlePlans: plans.filter(isBundle),
+    addons: data.addons,
   };
 }
 
@@ -175,6 +179,43 @@ export function formatCatalogMoney(amount: string | number, currency = 'BRL'): s
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(value);
+}
+
+/** Preço mensal de N telas DOOH avulsas: combinação de pacotes mais barata (igual ao backend). */
+export function doohScreensMonthlyTotal(
+  quantity: number,
+  packages: Array<{ screens: number; monthly: number }> = DEFAULT_DOOH_SCREEN_PACKAGES,
+): number {
+  const q = Math.max(0, Math.floor(Number(quantity) || 0));
+  if (q === 0) return 0;
+  const best: number[] = new Array(q + 1).fill(Number.POSITIVE_INFINITY);
+  best[0] = 0;
+  for (let n = 1; n <= q; n++) {
+    for (const p of packages) {
+      if (p.screens <= n) {
+        const c = best[n - p.screens] + Math.round(p.monthly * 100);
+        if (c < best[n]) best[n] = c;
+      }
+    }
+  }
+  return Number.isFinite(best[q]) ? best[q] / 100 : q * 15;
+}
+
+export const DEFAULT_DOOH_SCREEN_PACKAGES = [
+  { screens: 1, monthly: 15 },
+  { screens: 5, monthly: 69 },
+  { screens: 10, monthly: 129 },
+  { screens: 25, monthly: 299 },
+  { screens: 50, monthly: 549 },
+  { screens: 100, monthly: 990 },
+];
+
+/** Texto curto do Marketplace incluído no plano. */
+export function marketplaceIncludedLabel(points: number | null | undefined): string {
+  if (points === undefined) return '';
+  if (points === null) return 'Marketplace sem limite de pontos';
+  if (points === 0) return 'Marketplace: contrate à parte';
+  return `Marketplace: ${new Intl.NumberFormat('pt-BR').format(points)} pontos ativos`;
 }
 
 export function formatCatalogLimit(value: number | null, suffix = ''): string {

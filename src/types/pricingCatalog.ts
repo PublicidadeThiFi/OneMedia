@@ -15,8 +15,13 @@ export interface PublicPricingCatalogOffer {
   currency: string;
   trialDays: number;
   payment: PublicPricingPaymentMetadata | null;
-  /** Preço mensal de cada adicional de armazenamento. */
-  addonPrices?: Partial<Record<'MEDIA_P' | 'MEDIA_M' | 'MEDIA_G' | 'MEDIA_GG', number>>;
+  /** Preço mensal de cada adicional (pacote; telas DOOH = preço de 1 tela). */
+  addonPrices?: Partial<
+    Record<
+      'MEDIA_P' | 'MEDIA_M' | 'MEDIA_G' | 'MEDIA_GG' | 'OWNER_EXTRA' | 'USERS_5' | 'MARKETPLACE_25' | 'DOOH_SCREEN',
+      number
+    >
+  >;
 }
 
 export interface PublicPricingCatalogEntitlements {
@@ -28,6 +33,8 @@ export interface PublicPricingCatalogEntitlements {
   fileLimits: unknown | null;
   /** Pacotes DOOH: telas incluídas. */
   screensLimit?: number | null;
+  /** Pontos ativos no Marketplace incluídos (null = sem limite; 0 = não incluso). */
+  marketplacePoints?: number | null;
 }
 
 export interface PublicPricingCatalogPlan {
@@ -46,4 +53,13 @@ export interface PublicPricingCatalogResponse {
   plans: PublicPricingCatalogPlan[];
   /** Pacotes DOOH por número de telas. */
   doohPlans?: PublicPricingCatalogPlan[];
+  /** Planos Completo (OOH + DOOH). */
+  bundlePlans?: PublicPricingCatalogPlan[];
+  addons?: PublicPricingAddonRules;
+}
+
+export interface PublicPricingAddonRules {
+  usersPerPack: number;
+  marketplacePointsPerPack: number;
+  doohScreenPackages: Array<{ screens: number; monthly: number }>;
 }

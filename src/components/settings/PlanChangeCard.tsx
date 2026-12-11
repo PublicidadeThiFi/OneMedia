@@ -8,7 +8,12 @@ import { openCheckoutTab } from '../../lib/billingCheckout';
 import {
   ADDON_CODES,
   ADDON_LABELS,
+  DOOH_SCREEN_PACKAGES,
+  EXTRA_MAX,
+  MARKETPLACE_POINTS_PER_PACK,
   MAX_EXTRA_OWNERS,
+  USERS_PER_PACK,
+  doohScreensMonthly,
   OWNER_EXTRA_MONTHLY_TOTAL,
   brl,
   cancelPlanChange,
@@ -66,10 +71,12 @@ export function PlanChangeCard({
 
   const groups = useMemo(() => {
     const test = overview.offers.filter((o) => o.test);
-    const real = overview.offers.filter((o) => !o.test);
+    const real = overview.offers.filter((o) => !o.test && !o.hasDooh);
+    const bundle = overview.offers.filter((o) => !o.test && o.hasDooh);
     return [
       ...(test.length ? [{ title: 'Planos de teste (só para validação)', offers: test }] : []),
-      { title: 'Planos', offers: real },
+      { title: 'Planos OOH', offers: real },
+      ...(bundle.length ? [{ title: 'Completo: OOH + DOOH (mais barato que os dois separados)', offers: bundle }] : []),
     ];
   }, [overview.offers]);
 
@@ -99,9 +106,19 @@ export function PlanChangeCard({
   const setAddon = (code: keyof Addons, value: number) =>
     setAddons((prev) => ({
       ...prev,
-      [code]: Math.min(code === 'OWNER_EXTRA' ? MAX_EXTRA_OWNERS : 20, Math.max(0, Math.floor(value) || 0)),
+      [code]: Math.min(
+        code === 'OWNER_EXTRA' ? MAX_EXTRA_OWNERS : code in EXTRA_MAX ? EXTRA_MAX[code as keyof typeof EXTRA_MAX] : 20,
+        Math.max(0, Math.floor(value) || 0),
+      ),
     }));
+  // Telas avulsas só existem em plano com DOOH.
+  useEffect(() => {
+    if (!offer.hasDooh && (addons.DOOH_SCREEN || 0) > 0) setAddons((prev) => ({ ...prev, DOOH_SCREEN: 0 }));
+  }, [offer.hasDooh, addons.DOOH_SCREEN]);
   const planOwners = offer.limits.ownersPerPoint ?? 1;
+  const planUsers = offer.limits.users;
+  const planMarketplace = offer.limits.marketplacePoints;
+  const planScreens = offer.limits.screens ?? 0;
 
   const handleConfirm = async () => {
     if (!preview || preview.problems.length || unchanged) return;
@@ -157,13 +174,17 @@ export function PlanChangeCard({
     <Card className="border-blue-100 bg-blue-50/40">
       <CardContent className="p-4 space-y-4">
         <div>
-          <div className="text-sm font-semibold text-gray-900">Trocar plano, armazenamento ou proprietários por ponto</div>
+          <div className="text-sm font-semibold text-gray-900">Trocar plano ou contratar adicionais</div>
           <div className="text-xs text-gray-500 mt-1">
             Hoje: {current.offer.planName}
             {current.offer.test ? ' (teste)' : ''} • {current.offer.billingPeriod === 'ANNUAL' ? 'anual' : 'mensal'} •{' '}
             {brl(current.cycle.total)} por ciclo • período até {formatDate(current.periodEnd)}
             {currentAddons.length > 0 && ` • adicionais: ${currentAddons.map((c) => `${current.addons[c]}× ${c.replace('MEDIA_', '')}`).join(', ')}`}
             {(current.addons?.OWNER_EXTRA || 0) > 0 && ` • +${current.addons.OWNER_EXTRA} proprietário(s) por ponto`}
+            {(current.addons?.USERS_5 || 0) > 0 && ` • +${(current.addons.USERS_5 || 0) * USERS_PER_PACK} usuários`}
+            {(current.addons?.MARKETPLACE_25 || 0) > 0 &&
+              ` • +${(current.addons.MARKETPLACE_25 || 0) * MARKETPLACE_POINTS_PER_PACK} pontos no Marketplace`}
+            {(current.addons?.DOOH_SCREEN || 0) > 0 && ` • +${current.addons.DOOH_SCREEN} telas DOOH`}
           </div>
           <div className="text-xs text-gray-500 mt-1">
             Ao subir, você paga só a diferença dos dias que faltam no período. Ao descer, a troca vale no fim do período já pago.
@@ -231,6 +252,13 @@ export function PlanChangeCard({
                           {o.limits.points == null ? 'pontos sob consulta' : `${o.limits.points.toLocaleString('pt-BR')} pontos`}
                           {' • '}
                           {o.limits.ownersPerPoint ?? 1} proprietário(s)/ponto
+                          {o.hasDooh && o.limits.screens != null && ` • ${o.limits.screens} telas DOOH`}
+                          {o.limits.marketplacePoints !== undefined &&
+                            (o.limits.marketplacePoints === 0
+                              ? ' • Marketplace à parte'
+                              : o.limits.marketplacePoints === null
+                                ? ' • Marketplace sem limite'
+                                : ` • Marketplace ${o.limits.marketplacePoints} pontos`)}
                         </div>
                       </div>
                       <div className="text-right">
@@ -271,6 +299,89 @@ export function PlanChangeCard({
             </div>
           </div>
         </div>
+
+        <div className="grid gap-2 md:grid-cols-2">
+          <label className="flex items-center justify-between gap-3 rounded-lg border border-blue-100 bg-white px-3 py-2 text-sm">
+            <span>
+              Usuários extras (pacote de +{USERS_PER_PACK})
+              <span className="block text-xs text-gray-500">
+                {brl(offer.addonPrices.USERS_5 ?? 49)} por pacote/mês
+                {planUsers != null && ` • total: ${planUsers + (addons.USERS_5 || 0) * USERS_PER_PACK} usuários`}
+              </span>
+            </span>
+            <input
+              type="number"
+              min={0}
+              max={EXTRA_MAX.USERS_5}
+              value={addons.USERS_5}
+              onChange={(event) => setAddon('USERS_5', Number(event.target.value))}
+              className="w-16 rounded-md border border-gray-300 px-2 py-1 text-right"
+              aria-label="Pacotes de usuários extras"
+            />
+          </label>
+          <label className="flex items-center justify-between gap-3 rounded-lg border border-blue-100 bg-white px-3 py-2 text-sm">
+            <span>
+              Pontos no Marketplace (pacote de +{MARKETPLACE_POINTS_PER_PACK})
+              <span className="block text-xs text-gray-500">
+                {brl(offer.addonPrices.MARKETPLACE_25 ?? 49)} por pacote/mês •{' '}
+                {planMarketplace === null
+                  ? 'o plano já não tem limite'
+                  : `total: ${(planMarketplace ?? 0) + (addons.MARKETPLACE_25 || 0) * MARKETPLACE_POINTS_PER_PACK} pontos ativos`}
+              </span>
+            </span>
+            <input
+              type="number"
+              min={0}
+              max={EXTRA_MAX.MARKETPLACE_25}
+              value={addons.MARKETPLACE_25}
+              onChange={(event) => setAddon('MARKETPLACE_25', Number(event.target.value))}
+              className="w-16 rounded-md border border-gray-300 px-2 py-1 text-right"
+              aria-label="Pacotes de pontos no Marketplace"
+            />
+          </label>
+        </div>
+
+        {offer.hasDooh ? (
+          <div className="space-y-2">
+            <div className="text-xs font-medium text-gray-600">Telas DOOH avulsas (somam às {planScreens} do plano)</div>
+            <div className="rounded-lg border border-blue-100 bg-white px-3 py-2 text-sm space-y-2">
+              <div className="flex flex-wrap gap-2">
+                {[0, ...DOOH_SCREEN_PACKAGES.filter((p) => p.screens > 1).map((p) => p.screens)].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setAddon('DOOH_SCREEN', n)}
+                    className={`rounded-md border px-3 py-1.5 text-xs ${
+                      (addons.DOOH_SCREEN || 0) === n ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-300' : 'border-gray-200 hover:border-blue-300'
+                    }`}
+                  >
+                    <span className="block font-medium text-gray-900">{n === 0 ? 'Nenhuma' : `+${n} telas`}</span>
+                    <span className="block text-gray-500">{n === 0 ? 'R$ 0' : `${brl(doohScreensMonthly(n))}/mês`}</span>
+                  </button>
+                ))}
+              </div>
+              <label className="flex items-center justify-between gap-3 text-xs text-gray-600">
+                <span>
+                  Ou digite a quantidade (R$ 15 por tela; pacotes saem mais baratos). Total:{' '}
+                  {planScreens + (addons.DOOH_SCREEN || 0)} telas • {brl(doohScreensMonthly(addons.DOOH_SCREEN || 0))}/mês
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  max={EXTRA_MAX.DOOH_SCREEN}
+                  value={addons.DOOH_SCREEN}
+                  onChange={(event) => setAddon('DOOH_SCREEN', Number(event.target.value))}
+                  className="w-20 rounded-md border border-gray-300 px-2 py-1 text-right"
+                  aria-label="Quantidade de telas DOOH avulsas"
+                />
+              </label>
+            </div>
+          </div>
+        ) : (
+          (addons.DOOH_SCREEN || 0) > 0 && (
+            <div className="text-xs text-amber-700">Telas DOOH avulsas só valem em plano com DOOH (Completo).</div>
+          )
+        )}
 
         <div className="space-y-2">
           <div className="text-xs font-medium text-gray-600">Armazenamento adicional (por mês)</div>
