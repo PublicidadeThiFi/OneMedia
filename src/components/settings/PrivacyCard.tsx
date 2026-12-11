@@ -62,7 +62,8 @@ export function PrivacyCard() {
           Vale só para <b>você</b> (o seu usuário). Baixe uma cópia dos seus dados pessoais ou exclua a sua conta: a exclusão
           apaga nome, e-mail, telefone e senha e o que você fez na empresa continua no histórico, sem o seu nome. A empresa,
           os outros usuários e a assinatura continuam funcionando. Para fechar a empresa inteira, use "Encerrar empresa"
-          (só administradores).
+          (só administradores). Se você for o único administrador, a exclusão fica bloqueada até outra pessoa receber o
+          perfil Administrativo, para a empresa nunca ficar sem dono.
         </p>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={() => void exportData()} disabled={exporting}>
