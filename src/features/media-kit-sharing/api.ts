@@ -34,6 +34,21 @@ export async function listMediaKitShareRegions(): Promise<ShareRegion[]> {
   return response.data;
 }
 
+export type SharePreviewPoint = {
+  id: string;
+  name: string;
+  addressCity: string | null;
+  addressState: string | null;
+  latitude: number | null;
+  longitude: number | null;
+};
+
+/** Pontos que o link compartilhado vai mostrar (todos do Mídia Kit da empresa). */
+export async function listMediaKitSharePreviewPoints(): Promise<SharePreviewPoint[]> {
+  const response = await apiClient.get<SharePreviewPoint[]>('/media-kit-shares/preview-points');
+  return Array.isArray(response.data) ? response.data : [];
+}
+
 export async function createMediaKitShare(
   input: CreateMediaKitShareInput,
 ): Promise<MediaKitShare & { url: string }> {

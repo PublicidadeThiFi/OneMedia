@@ -63,10 +63,6 @@ function diffInDaysInclusive(dateFrom: string, dateTo: string) {
   return Math.floor((end.getTime() - start.getTime()) / 86400000) + 1;
 }
 
-function formatMoney(value: number) {
-  return formatMoney(value || 0);
-}
-
 function formatDateBr(value?: string | Date | null) {
   if (!value) return '—';
 

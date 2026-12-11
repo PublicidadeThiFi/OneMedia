@@ -59,6 +59,7 @@ function MarketplaceSwitchCard() {
 
 export function SuperAdmin() {
   const { user } = useAuth();
+  const isPlatformAdmin = Boolean((user as { isPlatformAdmin?: boolean } | null)?.isPlatformAdmin);
 
   const {
     ownerCompanies,
@@ -153,9 +154,14 @@ export function SuperAdmin() {
 
   return (
     <div className="space-y-6">
-      <MarketplaceSwitchCard />
-      <SuperAdminUsersCard />
-      <PlatformSettingsCard />
+      {/* Só para a administração da OneMedia. O "Super Admin" do assinante é o dono do próprio negócio. */}
+      {isPlatformAdmin ? (
+        <>
+          <MarketplaceSwitchCard />
+          <SuperAdminUsersCard />
+          <PlatformSettingsCard />
+        </>
+      ) : null}
       <Card data-tour="superadmin-overview">
         <CardHeader>
           <CardTitle>Cardápio para agências (acréscimo nos preços) e horário de corte</CardTitle>

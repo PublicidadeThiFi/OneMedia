@@ -6,12 +6,13 @@ import { CompanyEntitySettings } from './settings/CompanyEntitySettings';
 import { SubscriptionSettings } from './settings/SubscriptionSettings';
 import { UserProfileSettings } from './settings/UserProfileSettings';
 import { ResellerNetworkTab } from './settings/ResellerNetworkTab';
+import { UsersSettings } from './settings/UsersSettings';
 import { usePublicPricingCatalog } from '../hooks/usePublicPricingCatalog';
 
 const getInitialTab = () => {
   if (typeof window === 'undefined') return 'company';
   const tab = new URLSearchParams(window.location.search).get('tab');
-  if (tab === 'subscription' || tab === 'company' || tab === 'profile' || tab === 'revenda') return tab;
+  if (tab === 'subscription' || tab === 'company' || tab === 'profile' || tab === 'users' || tab === 'revenda') return tab;
   return 'company';
 };
 
@@ -23,7 +24,7 @@ export function Settings() {
 
   useEffect(() => {
     const tab = new URLSearchParams(currentSearch).get('tab');
-    if (tab === 'subscription' || tab === 'company' || tab === 'profile' || tab === 'revenda') {
+    if (tab === 'subscription' || tab === 'company' || tab === 'profile' || tab === 'users' || tab === 'revenda') {
       setActiveTab(tab);
     }
   }, [currentSearch]);
@@ -56,9 +57,10 @@ export function Settings() {
         </CardHeader>
         <CardContent>
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full grid-cols-4">
+            <TabsList className="grid w-full" style={{ gridTemplateColumns: "repeat(5, minmax(0, 1fr))" }}>
               <TabsTrigger value="company" data-tour="settings-company">Empresa</TabsTrigger>
               <TabsTrigger value="subscription" data-tour="settings-subscription">Assinatura</TabsTrigger>
+              <TabsTrigger value="users" data-tour="settings-users-tab">Usuários</TabsTrigger>
               <TabsTrigger value="profile" data-tour="settings-profile">Perfil</TabsTrigger>
               <TabsTrigger value="revenda">Revenda</TabsTrigger>
             </TabsList>
@@ -78,6 +80,10 @@ export function Settings() {
                 pricingCatalogLoading={pricingCatalogLoading}
                 pricingCatalogError={pricingCatalogError}
               />
+            </TabsContent>
+
+            <TabsContent value="users" className="mt-6">
+              <UsersSettings />
             </TabsContent>
 
             <TabsContent value="profile" className="mt-6">

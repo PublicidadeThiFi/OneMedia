@@ -1093,23 +1093,23 @@ export const tutorialDefinitions: Record<TutorialModuleKey, TutorialDefinition> 
     moduleKey: 'inventory-create-point-flow',
     scopeModuleKey: 'inventory',
     title: 'Cadastro de ponto no Inventário',
-    version: 2,
+    version: 3,
     steps: [
       step({
         id: 'inventory-point-create-overview',
         order: 1,
         title: 'Comece pelo tipo de ponto',
         description:
-          'Este formulário cria um novo ponto de mídia. Você pode cadastrar OOH ou DOOH e estruturar o cadastro-base antes de criar as faces ou telas.',
+          'Este formulário cria um novo ponto de mídia e o cadastro-base dele. Depois de salvar, você cria as faces (ou as telas, se o ponto for DOOH).',
         target: '[data-tour="inventory-point-dialog"]',
         placement: 'bottom',
       }),
       step({
         id: 'inventory-point-create-type',
         order: 2,
-        title: 'Escolha entre OOH e DOOH',
+        title: 'Tipo do ponto',
         description:
-          'A aba define o tipo do ponto e influencia opções como subcategoria, futuras unidades e o contexto comercial do cadastro.',
+          'OOH é a mídia estática (outdoor, front-light, empena). A opção DOOH, para telas digitais, só aparece para quem tem o plano DOOH ou o Completo. Sem ele, o ponto é cadastrado como OOH.',
         target: '[data-tour="inventory-point-type"]',
         placement: 'bottom',
       }),
