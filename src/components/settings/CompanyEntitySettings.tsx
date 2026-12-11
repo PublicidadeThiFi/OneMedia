@@ -1,6 +1,7 @@
 import { DepositSettingsCard } from './DepositSettingsCard';
 import { RegionalSettingsCard } from './RegionalSettingsCard';
 import { MapDefaultCard } from './MapDefaultCard';
+import { CompanyClosureCard } from './CompanyClosureCard';
 import { FiscalSettingsCard } from './FiscalSettingsCard';
 import { useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
@@ -154,6 +155,7 @@ export function CompanyEntitySettings({
           <AdvancedIntegrations />
           <RegionalSettingsCard />
           <MapDefaultCard />
+          <CompanyClosureCard />
         </>
       ) : (
         <OwnerCompanyEditor
