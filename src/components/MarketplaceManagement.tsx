@@ -1,4 +1,5 @@
 import { useNavigation } from "../contexts/NavigationContext";
+import { MarketplacePlanBanner } from "./marketplace/MarketplacePlanBanner";
 import { fixPath, fixStepFor, writeFixSession, type FixSession } from "../lib/marketplaceFixes";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -28,8 +29,6 @@ import {
   Store,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useAuth } from "../contexts/AuthContext";
-import { useCompany } from "../contexts/CompanyContext";
 import { publicMarketplacePointPath } from "../lib/publicMarketplacePointLink";
 import {
   Dialog,
@@ -628,21 +627,6 @@ export function MarketplaceManagement() {
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
   const [companyEnabled, setCompanyEnabled] = useState(true);
-  const { user } = useAuth();
-  const { updateCompanyData } = useCompany() as any;
-  const [enabling, setEnabling] = useState(false);
-  const enableMarketplace = async () => {
-    setEnabling(true);
-    try {
-      await updateCompanyData({ marketplaceEnabled: true });
-      setCompanyEnabled(true);
-      toast.success("Marketplace ligado. Só os pontos com perfil publicado aparecem na vitrine.");
-    } catch {
-      toast.error("Não foi possível ligar o Marketplace agora.");
-    } finally {
-      setEnabling(false);
-    }
-  };
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState<string | null>(null);
   const [pendingAction, setPendingAction] =
@@ -720,7 +704,9 @@ export function MarketplaceManagement() {
     [profiles, selectedProfileId],
   );
 
+  const [bannerKey, setBannerKey] = useState(0);
   const saveProfile = (updated: MarketplaceModerationProfileItem) => {
+    setBannerKey((n) => n + 1);
     setProfiles((items) =>
       items.map((item) =>
         item.mediaPointId === updated.mediaPointId ? updated : item,
@@ -805,30 +791,8 @@ export function MarketplaceManagement() {
           </button>
         </header>
 
-        {!companyEnabled && tab === "profiles" ? (
-          <div className="flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
-            <div>
-              <strong>O Marketplace ainda não está ligado para a sua empresa.</strong>
-              <p className="mt-1">
-                Você já pode preparar os perfis dos pontos (fotos, descrição e preço) e publicá-los aqui.
-                Eles só aparecem na vitrine pública do Marketplace depois que a participação da empresa for ligada.
-              </p>
-              {user?.isSuperAdmin ? (
-                <button
-                  type="button"
-                  onClick={() => void enableMarketplace()}
-                  disabled={enabling}
-                  className="mt-3 inline-flex items-center gap-2 rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-60"
-                >
-                  {enabling ? <RefreshCw className="h-4 w-4 animate-spin" /> : null}
-                  Ligar Marketplace para esta empresa
-                </button>
-              ) : (
-                <p className="mt-1">Para ligar, fale com o suporte da OneMedia.</p>
-              )}
-            </div>
-          </div>
+        {tab === "profiles" ? (
+          <MarketplacePlanBanner refreshKey={refreshVersion + bannerKey} onEnabledChange={setCompanyEnabled} />
         ) : null}
 
         <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">

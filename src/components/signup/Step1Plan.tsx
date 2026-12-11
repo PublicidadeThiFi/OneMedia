@@ -10,6 +10,7 @@ import {
   formatCatalogPercentage,
   getCatalogAnnualPaymentTerms,
   getCatalogOffer,
+  marketplaceIncludedLabel,
 } from '../../lib/publicPricingCatalog';
 import type { PricingCatalogBillingPeriod, PublicPricingCatalogPlan } from '../../types/pricingCatalog';
 
@@ -61,10 +62,14 @@ function CatalogPrice({ plan, period }: { plan: PublicPricingCatalogPlan; period
 }
 
 export function Step1Plan({ data, onChange, onNext, error }: Step1PlanProps) {
-  const { plans, doohPlans, loading, error: catalogError, refetch } = usePublicPricingCatalog();
+  const { plans, doohPlans, bundlePlans, loading, error: catalogError, refetch } = usePublicPricingCatalog();
   const products = data.products?.length ? data.products : (['OOH'] as Array<'OOH' | 'DOOH'>);
   const wantsOoh = products.includes('OOH');
   const wantsDooh = products.includes('DOOH');
+  // OOH + DOOH = plano Completo do mesmo nível (uma assinatura, com desconto).
+  const wantsBundle = wantsOoh && wantsDooh;
+  const bundleFor = (plan: PublicPricingCatalogPlan) =>
+    wantsBundle ? bundlePlans.find((b) => b.code === `COMPLETO_${plan.code}`) ?? null : null;
   const toggleProduct = (product: 'OOH' | 'DOOH') => {
     const next = products.includes(product) ? products.filter((p) => p !== product) : [...products, product];
     if (next.length === 0) return; // pelo menos um
@@ -255,7 +260,12 @@ export function Step1Plan({ data, onChange, onNext, error }: Step1PlanProps) {
                       <h3 className="text-base font-bold text-gray-900">{plan.publicName}</h3>
                     </div>
 
-                    <CatalogPrice plan={plan} period={billingPeriod} />
+                    {bundleFor(plan) && (
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-blue-700">
+                        Completo: OOH + DOOH
+                      </p>
+                    )}
+                    <CatalogPrice plan={bundleFor(plan) ?? plan} period={billingPeriod} />
 
                     <hr className="border-gray-100" />
                     <p className="text-xs text-gray-500 leading-relaxed">{plan.description || 'Plano comercial OneMedia.'}</p>
@@ -275,6 +285,24 @@ export function Step1Plan({ data, onChange, onNext, error }: Step1PlanProps) {
                         <span>Proprietários/ponto</span>
                         <span className="font-semibold text-gray-900">{formatCatalogLimit(plan.entitlements.maxOwnersPerMediaPoint)}</span>
                       </div>
+                      {bundleFor(plan)?.entitlements.screensLimit != null && (
+                        <div className="flex items-center justify-between text-xs text-gray-700">
+                          <span>Telas DOOH</span>
+                          <span className="font-semibold text-gray-900">{formatCatalogLimit(bundleFor(plan)?.entitlements.screensLimit ?? null)}</span>
+                        </div>
+                      )}
+                      {plan.entitlements.marketplacePoints !== undefined && (
+                        <div className="flex items-center justify-between gap-2 text-xs text-gray-700">
+                          <span>Marketplace</span>
+                          <span className="text-right font-semibold text-gray-900">
+                            {plan.entitlements.marketplacePoints === 0
+                              ? 'à parte'
+                              : plan.entitlements.marketplacePoints === null
+                                ? 'sem limite'
+                                : `${plan.entitlements.marketplacePoints} pontos`}
+                          </span>
+                        </div>
+                      )}
                     </div>
 
                     <hr className="border-gray-100" />
@@ -297,7 +325,15 @@ export function Step1Plan({ data, onChange, onNext, error }: Step1PlanProps) {
         </>
       )}
 
-      {wantsDooh && doohPlans.length > 0 && (
+      {wantsBundle && (
+        <div className="mb-6 rounded-xl border border-blue-100 bg-white p-4 text-sm text-gray-700">
+          <b>OOH + DOOH no mesmo plano (Completo):</b> uma assinatura só, mais barata que contratar os dois separados.
+          As telas DOOH já vêm no plano (Start 3, Pro 10, Scale 30) e você pode somar telas avulsas depois.
+          {' '}{marketplaceIncludedLabel(50)} no Pro e 200 no Scale.
+        </div>
+      )}
+
+      {wantsDooh && !wantsOoh && doohPlans.length > 0 && (
         <div className="mb-6">
           <DoohPackages
             plans={doohPlans}
@@ -305,7 +341,7 @@ export function Step1Plan({ data, onChange, onNext, error }: Step1PlanProps) {
             actionLabel="Selecionar pacote"
             selectedCode={data.selectedDoohPlanCode}
             onAction={(plan) => onChange({ ...data, selectedDoohPlanCode: plan.code })}
-            subtitle="Assinatura separada do OOH. O teste grátis libera até 3 telas (DOOH Start); o pacote escolhido é cobrado ao fim do teste."
+            subtitle="O teste grátis libera até 3 telas (DOOH Start); o pacote escolhido é cobrado ao fim do teste. Quer OOH também? Marque os dois e veja o plano Completo."
           />
         </div>
       )}
@@ -325,7 +361,7 @@ export function Step1Plan({ data, onChange, onNext, error }: Step1PlanProps) {
           onClick={onNext}
           disabled={
             (wantsOoh && (!data.selectedPlanCode || !data.selectedOfferCode)) ||
-            (wantsDooh && !data.selectedDoohPlanCode) ||
+            (wantsDooh && !wantsOoh && !data.selectedDoohPlanCode) ||
             loading ||
             !!catalogError
           }

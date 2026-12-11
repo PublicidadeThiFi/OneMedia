@@ -64,7 +64,7 @@ function PlanPrice({ plan, period }: { plan: PublicPricingCatalogPlan; period: P
 
 export function Pricing() {
   const navigate = useNavigation();
-  const { plans, doohPlans, loading, error, refetch } = usePublicPricingCatalog();
+  const { plans, doohPlans, bundlePlans, loading, error, refetch } = usePublicPricingCatalog();
   const [billingPeriod, setBillingPeriod] = useState<PricingCatalogBillingPeriod>('MONTHLY');
   const monthlyTrialDays = getCatalogMonthlyTrialDays(plans);
   const [showAddonTooltip, setShowAddonTooltip] = useState(false);
@@ -210,6 +210,18 @@ export function Pricing() {
                           <span>Proprietários por ponto</span>
                           <span className="font-semibold text-gray-900">{formatCatalogLimit(plan.entitlements.maxOwnersPerMediaPoint)}</span>
                         </div>
+                        {plan.entitlements.marketplacePoints !== undefined && (
+                          <div className="flex items-center justify-between text-xs text-gray-700">
+                            <span>Marketplace</span>
+                            <span className="font-semibold text-gray-900">
+                              {plan.entitlements.marketplacePoints === 0
+                                ? 'à parte'
+                                : plan.entitlements.marketplacePoints === null
+                                  ? 'sem limite'
+                                  : `${plan.entitlements.marketplacePoints} pontos`}
+                            </span>
+                          </div>
+                        )}
                       </div>
 
                       <hr className="border-gray-100" />
@@ -228,6 +240,25 @@ export function Pricing() {
               })}
             </div>
           </>
+        )}
+
+        {bundlePlans.length > 0 && (
+          <div className="mt-4 mb-6 rounded-2xl border border-blue-100 bg-blue-50/40 p-6">
+            <DoohPackages
+              plans={bundlePlans}
+              billingPeriod={billingPeriod}
+              bundle
+              title="Completo: OOH + DOOH"
+              subtitle="Mídia fixa e telas digitais numa assinatura só, cerca de 15% mais barata que contratar os dois separados."
+              features={['Tudo do plano OOH do mesmo nível', 'Telas digitais com player, playlists e programação']}
+              actionLabel="Começar grátis"
+              onAction={(plan) =>
+                navigate(
+                  `/cadastro?products=OOH,DOOH&planCode=${encodeURIComponent(plan.code.replace(/^COMPLETO_/, ''))}&billingPeriod=${billingPeriod}`,
+                )
+              }
+            />
+          </div>
         )}
 
         {doohPlans.length > 0 && (

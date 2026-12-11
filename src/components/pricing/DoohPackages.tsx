@@ -15,6 +15,10 @@ type Props = {
   compact?: boolean;
   title?: string;
   subtitle?: string;
+  /** Lista de recursos no cartão (padrão: recursos do DOOH). */
+  features?: string[];
+  /** Plano Completo: mostra os limites do OOH junto com as telas. */
+  bundle?: boolean;
 };
 
 const DOOH_FEATURES = [
@@ -36,6 +40,8 @@ export function DoohPackages({
   compact,
   title = 'DOOH: telas digitais',
   subtitle = 'Assinatura separada do OOH. Você pode contratar só o OOH, só o DOOH ou os dois. Cada pacote libera um número de telas.',
+  features = DOOH_FEATURES,
+  bundle = false,
 }: Props) {
   if (plans.length === 0) return null;
   return (
@@ -90,7 +96,26 @@ export function DoohPackages({
                     <CheckCircle2 className="h-3.5 w-3.5 flex-shrink-0 text-green-500" />
                     Até {formatCatalogLimit(plan.entitlements.screensLimit ?? null)} telas ativas
                   </li>
-                  {DOOH_FEATURES.map((item) => (
+                  {bundle && (
+                    <>
+                      <li className="flex items-center gap-1.5">
+                        <CheckCircle2 className="h-3.5 w-3.5 flex-shrink-0 text-green-500" />
+                        {formatCatalogLimit(plan.entitlements.pointsLimit)} pontos OOH •{' '}
+                        {formatCatalogLimit(plan.entitlements.usersLimit)} usuários
+                      </li>
+                      {plan.entitlements.marketplacePoints !== undefined && (
+                        <li className="flex items-center gap-1.5">
+                          <CheckCircle2 className="h-3.5 w-3.5 flex-shrink-0 text-green-500" />
+                          {plan.entitlements.marketplacePoints === 0
+                            ? 'Marketplace: contrate à parte'
+                            : plan.entitlements.marketplacePoints === null
+                              ? 'Marketplace sem limite'
+                              : `Marketplace: ${plan.entitlements.marketplacePoints} pontos ativos`}
+                        </li>
+                      )}
+                    </>
+                  )}
+                  {features.map((item) => (
                     <li key={item} className="flex items-center gap-1.5">
                       <CheckCircle2 className="h-3.5 w-3.5 flex-shrink-0 text-green-500" />
                       {item}

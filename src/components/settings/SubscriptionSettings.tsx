@@ -271,7 +271,9 @@ export function SubscriptionSettings({
     Number(selectedOffer?.addonPrices?.[code] ?? DEFAULT_MEDIA_ADDON_MONTHLY[code]);
   const firstAddonsTotal = Math.round(
     (ADDON_CODES.reduce((sum, code) => sum + firstAddonPrice(code) * (firstAddons[code] || 0), 0) +
-      (OWNER_EXTRA_MONTHLY_TOTAL[firstAddons.OWNER_EXTRA] || 0)) *
+      (OWNER_EXTRA_MONTHLY_TOTAL[firstAddons.OWNER_EXTRA] || 0) +
+      Number(selectedOffer?.addonPrices?.USERS_5 ?? 49) * (firstAddons.USERS_5 || 0) +
+      Number(selectedOffer?.addonPrices?.MARKETPLACE_25 ?? 49) * (firstAddons.MARKETPLACE_25 || 0)) *
       firstAddonMonths *
       100,
   ) / 100;
@@ -544,6 +546,28 @@ export function SubscriptionSettings({
                           <span className="text-sm">
                             <span className="block text-gray-900">{ADDON_LABELS[code]}</span>
                             <span className="block text-xs text-gray-500">{brl(firstAddonPrice(code))}/mês cada</span>
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <Button type="button" variant="outline" size="sm" disabled={!firstAddons[code]}
+                              onClick={() => setFirstAddons((a) => ({ ...a, [code]: Math.max(0, (a[code] || 0) - 1) }))}>−</Button>
+                            <span className="w-6 text-center text-sm">{firstAddons[code] || 0}</span>
+                            <Button type="button" variant="outline" size="sm" disabled={(firstAddons[code] || 0) >= 20}
+                              onClick={() => setFirstAddons((a) => ({ ...a, [code]: Math.min(20, (a[code] || 0) + 1) }))}>+</Button>
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {([
+                        ['USERS_5', 'Usuários extras (+5 por pacote)'],
+                        ['MARKETPLACE_25', 'Pontos no Marketplace (+25 por pacote)'],
+                      ] as const).map(([code, label]) => (
+                        <div key={code} className="flex items-center justify-between gap-2 rounded-lg border border-gray-100 p-2">
+                          <span className="text-sm">
+                            <span className="block text-gray-900">{label}</span>
+                            <span className="block text-xs text-gray-500">
+                              {brl(Number(selectedOffer?.addonPrices?.[code] ?? 49))}/mês cada
+                            </span>
                           </span>
                           <span className="flex items-center gap-1">
                             <Button type="button" variant="outline" size="sm" disabled={!firstAddons[code]}
@@ -890,6 +914,46 @@ export function SubscriptionSettings({
           </Card>
         </CardContent>
       </Card>
+
+      {(pricingCatalog?.bundlePlans?.length ?? 0) > 0 && (
+        <Card id="assinatura-completo">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">Completo: OOH + DOOH</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="rounded-lg border border-blue-100 bg-blue-50/60 px-3 py-2 text-sm text-blue-950">
+              Mídia fixa e telas digitais numa assinatura só, cerca de 15% mais barata que os dois separados.
+              {oohAccess?.granted && doohAccess?.granted
+                ? ' Sua conta já usa os dois: assine aqui o plano Completo.'
+                : ' Já tem um plano OOH pago? Troque para o Completo em "Trocar plano ou contratar adicionais" acima.'}
+            </div>
+            <DoohPackages
+              plans={pricingCatalog?.bundlePlans ?? []}
+              billingPeriod={selectedBillingPeriod}
+              compact
+              bundle
+              title="Planos Completo"
+              subtitle="O pagamento é na página segura do parceiro."
+              selectedCode={chosenSignupPlanCode.startsWith('COMPLETO_') ? chosenSignupPlanCode : null}
+              actionLabel={oohAccess?.granted && doohAccess?.granted ? 'Assinar este plano' : undefined}
+              busyCode={checkoutLoading}
+              disabled={checkoutLoading != null}
+              onAction={
+                oohAccess?.granted && doohAccess?.granted
+                  ? (plan) => {
+                      const offer = getCatalogOffer(plan, selectedBillingPeriod) ?? getCatalogOffer(plan, 'MONTHLY');
+                      if (!offer) {
+                        toast.error('Este plano ainda não tem pagamento disponível.');
+                        return;
+                      }
+                      void openCheckoutForOffer(offer.code);
+                    }
+                  : undefined
+              }
+            />
+          </CardContent>
+        </Card>
+      )}
 
       {(pricingCatalog?.doohPlans?.length ?? 0) > 0 && (
         <Card id="assinatura-dooh">
