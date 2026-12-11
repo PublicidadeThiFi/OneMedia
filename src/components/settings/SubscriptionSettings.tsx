@@ -45,6 +45,7 @@ import type {
 } from '../../types/pricingCatalog';
 import { toast } from 'sonner';
 import { AutomationQuotaCard } from './AutomationQuotaCard';
+import { TrialCardCard } from './TrialCardCard';
 
 interface SubscriptionSettingsProps {
   company: Company;
@@ -407,6 +408,7 @@ export function SubscriptionSettings({
 
   return (
     <div className="space-y-6">
+      <TrialCardCard />
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">

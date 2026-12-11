@@ -6366,3 +6366,6 @@ html {
 @media (max-width: 639px) {
   .marketplace-highlight-row { grid-template-columns: 1fr; }
 }
+
+/* Teste grátis: cadastro do cartão */
+.trial-card-banner{background:#eef2ff;border-color:#c7d2fe}

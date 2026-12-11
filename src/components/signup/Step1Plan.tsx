@@ -312,7 +312,8 @@ export function Step1Plan({ data, onChange, onNext, error }: Step1PlanProps) {
 
       <div className="mb-4 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-900">
         <b>Como funciona o teste grátis:</b> você usa o OneMedia de graça por {plans[0]?.offers.find((o) => o.billingPeriod === 'MONTHLY')?.trialDays || 14} dias
-        com os limites do plano Start{wantsDooh ? ' (e até 3 telas no DOOH)' : ''}, sem cartão. Ao fim do teste, assina o plano escolhido aqui (ou o Start) para continuar.
+        com os limites do plano Start{wantsDooh ? ' (e até 3 telas no DOOH)' : ''}. Depois de criar a conta, você cadastra um cartão: nada é cobrado agora,
+        a 1ª cobrança do plano escolhido só acontece no fim do teste, avisamos por e-mail 2 dias antes e você pode cancelar a qualquer momento antes disso, sem custo.
         Se quiser mais pontos, usuários ou armazenamento antes disso, é só assinar pelo painel.
       </div>
 
