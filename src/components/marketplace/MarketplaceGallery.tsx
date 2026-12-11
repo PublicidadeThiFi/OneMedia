@@ -17,10 +17,13 @@ function GalleryMedia({
   item,
   alt,
   eager = false,
+  framed = false,
 }: {
   item: MarketplaceMediaItem;
   alt: string;
   eager?: boolean;
+  /** Na grade da página: imagem inteira (sem corte) sobre um fundo desfocado dela mesma. */
+  framed?: boolean;
 }) {
   const url = mediaUrl(item);
   if (item.kind === "video") {
@@ -32,6 +35,14 @@ function GalleryMedia({
         preload="metadata"
         aria-label={alt}
       />
+    );
+  }
+  if (framed) {
+    return (
+      <>
+        <img src={url} alt="" aria-hidden="true" className="marketplace-detail-gallery__blur" loading={eager ? "eager" : "lazy"} decoding="async" />
+        <img src={url} alt={alt} className="marketplace-detail-gallery__photo" loading={eager ? "eager" : "lazy"} decoding="async" />
+      </>
     );
   }
   return (
@@ -97,6 +108,7 @@ export function MarketplaceGallery({
               item={item}
               alt={`${pointName} — mídia ${index + 1}`}
               eager={index === 0}
+              framed
             />
           </button>
         ))}

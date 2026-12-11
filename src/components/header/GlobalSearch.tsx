@@ -111,7 +111,7 @@ export function GlobalSearch() {
         <kbd className="hidden md:inline rounded border border-gray-300 bg-white px-1 text-xs text-gray-500">Ctrl K</kbd>
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="top-[12%] translate-y-0 gap-0 p-0 sm:max-w-2xl">
+        <DialogContent className="global-search-dialog gap-0 p-0 sm:max-w-2xl">
           <DialogTitle className="sr-only">Buscar no painel</DialogTitle>
           <DialogDescription className="sr-only">Digite pelo menos 2 letras.</DialogDescription>
           <div className="flex items-center gap-3 border-b px-5 py-4">

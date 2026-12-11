@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCompany } from '../../contexts/CompanyContext';
 import { UserRoleType } from '../../types';
-import { geocodePlace, getCurrentPosition, savedMapDefault } from '../../lib/mapDefaults';
+import { geocodePlace, getCurrentPosition, osmEmbedUrl, reverseGeocode, savedMapDefault } from '../../lib/mapDefaults';
 import { Card, CardContent } from '../ui/card';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -44,7 +44,8 @@ export function MapDefaultCard() {
     setBusy('gps');
     try {
       const pos = await getCurrentPosition();
-      setPicked({ ...pos, label: 'Minha localização atual' });
+      const place = await reverseGeocode(pos.lat, pos.lng);
+      setPicked({ ...pos, label: place ? `Perto de ${place}` : `Minha localização (${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)})` });
     } catch (err: any) {
       toast.error(err?.message || 'Não foi possível obter sua localização.');
     } finally {
@@ -94,6 +95,14 @@ export function MapDefaultCard() {
                 : 'Brasília (padrão)'}
           </strong>
         </p>
+        {(picked || saved) && (
+          <iframe
+            title="Prévia do local padrão do mapa"
+            className="map-default-preview"
+            loading="lazy"
+            src={osmEmbedUrl((picked ?? saved)!.lat, (picked ?? saved)!.lng, zoom)}
+          />
+        )}
         {canEdit && (
           <>
             <div className="flex flex-wrap items-end gap-2">
@@ -129,7 +138,7 @@ export function MapDefaultCard() {
             </div>
             {picked && (
               <div className="rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-900">
-                Encontrado: {picked.label}
+                Encontrado: <strong>{picked.label}</strong>. Confira no mapa abaixo e clique em "Salvar local padrão".
               </div>
             )}
             <div className="flex flex-wrap gap-2">
