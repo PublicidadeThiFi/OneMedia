@@ -170,11 +170,22 @@ export function Campaigns() {
       {loading && <div>Carregando campanhas...</div>}
       {!loading && error && <div>Erro ao carregar campanhas.</div>}
       {/* Header */}
-      <div className="mb-8" data-tour="campaigns-overview">
-        <h1 className="text-gray-900 mb-2">Campanhas</h1>
-        <p className="text-gray-600">
-          Acompanhe campanhas em execução (Campaign + CampaignItem)
-        </p>
+      <div className="mb-8 flex flex-wrap items-start justify-between gap-4" data-tour="campaigns-overview">
+        <div>
+          <h1 className="text-gray-900 mb-2">Campanhas</h1>
+          <p className="text-gray-600">
+            Acompanhe campanhas em execução (Campaign + CampaignItem)
+          </p>
+        </div>
+        <a
+          href="/campo"
+          target="_blank"
+          rel="noreferrer"
+          title="Ordens de serviço e fotos de instalação/comprovação no celular, funcionando sem sinal. Abra no celular e instale."
+          className="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 hover:bg-gray-50"
+        >
+          App de campo (celular)
+        </a>
       </div>
 
       {/* Cards de Estatísticas */}
