@@ -5,12 +5,13 @@ import { useCompany } from '../contexts/CompanyContext';
 import { CompanyEntitySettings } from './settings/CompanyEntitySettings';
 import { SubscriptionSettings } from './settings/SubscriptionSettings';
 import { UserProfileSettings } from './settings/UserProfileSettings';
+import { ResellerNetworkTab } from './settings/ResellerNetworkTab';
 import { usePublicPricingCatalog } from '../hooks/usePublicPricingCatalog';
 
 const getInitialTab = () => {
   if (typeof window === 'undefined') return 'company';
   const tab = new URLSearchParams(window.location.search).get('tab');
-  if (tab === 'subscription' || tab === 'company' || tab === 'profile') return tab;
+  if (tab === 'subscription' || tab === 'company' || tab === 'profile' || tab === 'revenda') return tab;
   return 'company';
 };
 
@@ -22,7 +23,7 @@ export function Settings() {
 
   useEffect(() => {
     const tab = new URLSearchParams(currentSearch).get('tab');
-    if (tab === 'subscription' || tab === 'company' || tab === 'profile') {
+    if (tab === 'subscription' || tab === 'company' || tab === 'profile' || tab === 'revenda') {
       setActiveTab(tab);
     }
   }, [currentSearch]);
@@ -55,10 +56,11 @@ export function Settings() {
         </CardHeader>
         <CardContent>
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full grid-cols-3">
+            <TabsList className="grid w-full grid-cols-4">
               <TabsTrigger value="company" data-tour="settings-company">Empresa</TabsTrigger>
               <TabsTrigger value="subscription" data-tour="settings-subscription">Assinatura</TabsTrigger>
               <TabsTrigger value="profile" data-tour="settings-profile">Perfil</TabsTrigger>
+              <TabsTrigger value="revenda">Revenda</TabsTrigger>
             </TabsList>
 
             <TabsContent value="company" className="mt-6">
@@ -80,6 +82,10 @@ export function Settings() {
 
             <TabsContent value="profile" className="mt-6">
               <UserProfileSettings />
+            </TabsContent>
+
+            <TabsContent value="revenda" className="mt-6">
+              <ResellerNetworkTab />
             </TabsContent>
           </Tabs>
         </CardContent>

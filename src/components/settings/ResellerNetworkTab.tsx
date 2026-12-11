@@ -1,0 +1,497 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Handshake, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
+import apiClient from '../../lib/apiClient';
+import { formatBRL, formatDateBR } from '../../lib/format';
+import { useAuth } from '../../contexts/AuthContext';
+import { useNavigation } from '../../contexts/NavigationContext';
+import { UserRoleType } from '../../types';
+import { Card, CardContent } from '../ui/card';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+
+/**
+ * Onda 6: rede de revenda entre exibidores (parceria simples, repasse manual).
+ * Dono: convida por código, escolhe os pontos liberados e o % de repasse, aceita pedidos.
+ * Revendedor: entra com o código, vê os pontos do parceiro com o valor de repasse e manda pedidos.
+ */
+type Partnership = {
+  id: string;
+  role: 'OWNER' | 'RESELLER';
+  status: 'PENDING' | 'ACTIVE' | 'ENDED';
+  inviteCode: string | null;
+  repassePercent: number;
+  partner: { name: string; city: string | null } | null;
+  sharedPointIds?: string[];
+  sharedPointsCount: number;
+};
+type CatalogUnit = { id: string; label: string; unitType: string; repasseMonth: number | null; repassePeriod: number | null; available: boolean | null };
+type CatalogPoint = { id: string; name: string; type: string; city: string; units: CatalogUnit[] };
+type Order = {
+  id: string;
+  role: 'OWNER' | 'RESELLER';
+  partnerName: string;
+  clientLabel: string;
+  startDate: string;
+  endDate: string;
+  items: Array<{ mediaUnitId: string; label: string; unitPrice: number }>;
+  totalAmount: number;
+  status: 'SENT' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED';
+  note: string | null;
+  decisionNote: string | null;
+  ownerProposalId: string | null;
+  createdAt: string;
+};
+type MyPoint = { id: string; name: string; addressCity?: string | null };
+
+const STATUS_LABEL: Record<Order['status'], string> = {
+  SENT: 'Aguardando resposta',
+  ACCEPTED: 'Aceito',
+  REJECTED: 'Recusado',
+  CANCELLED: 'Cancelado',
+};
+
+function errorMessage(e: any, fallback: string) {
+  const m = e?.response?.data?.message;
+  return Array.isArray(m) ? m.join(' ') : typeof m === 'string' ? m : fallback;
+}
+
+export function ResellerNetworkTab() {
+  const { user } = useAuth();
+  const navigate = useNavigation();
+  const isAdmin = Boolean(user?.isSuperAdmin || (user?.roles ?? []).includes(UserRoleType.ADMINISTRATIVO));
+  const [partnerships, setPartnerships] = useState<Partnership[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [joinCode, setJoinCode] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const [p, o] = await Promise.all([apiClient.get<Partnership[]>('/reseller/partnerships'), apiClient.get<Order[]>('/reseller/orders')]);
+      setPartnerships(Array.isArray(p.data) ? p.data : []);
+      setOrders(Array.isArray(o.data) ? o.data : []);
+    } catch {
+      toast.error('Não foi possível carregar a revenda agora.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const run = async (key: string, fn: () => Promise<unknown>, ok?: string) => {
+    setBusy(key);
+    try {
+      await fn();
+      if (ok) toast.success(ok);
+      await load();
+    } catch (e) {
+      toast.error(errorMessage(e, 'Não foi possível concluir agora.'));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const owned = partnerships.filter((p) => p.role === 'OWNER');
+  const joined = partnerships.filter((p) => p.role === 'RESELLER' && p.status === 'ACTIVE');
+
+  if (loading) {
+    return (
+      <div className="py-8 text-center text-gray-500">
+        <Loader2 className="w-5 h-5 animate-spin inline mr-2" />Carregando revenda...
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardContent className="pt-6 space-y-4">
+          <div className="flex items-start gap-2">
+            <Handshake className="w-5 h-5 text-gray-500 mt-0.5" />
+            <div>
+              <p className="text-sm font-medium text-gray-900">Rede de revenda</p>
+              <p className="text-xs text-gray-500">
+                Outro exibidor vende os seus pontos (ou você vende os dele) com um percentual de repasse sobre o preço de tabela. Quando o
+                dono aceita um pedido, vira um rascunho de proposta para ele e uma conta a pagar para quem revendeu. O pagamento do
+                repasse é feito entre vocês, fora da plataforma.
+              </p>
+            </div>
+          </div>
+          {isAdmin && (
+            <div className="flex flex-wrap gap-3 items-end">
+              <Button
+                variant="outline"
+                disabled={busy === 'invite'}
+                onClick={() => void run('invite', () => apiClient.post('/reseller/invites', { repassePercent: 80 }), 'Convite criado. Envie o código ao parceiro.')}
+              >
+                Convidar revendedor
+              </Button>
+              <div className="flex gap-2 items-end">
+                <div className="space-y-1">
+                  <Label htmlFor="reseller-code">Recebeu um código?</Label>
+                  <Input id="reseller-code" placeholder="Ex.: ABCD2345" value={joinCode} onChange={(e) => setJoinCode(e.target.value)} className="w-40" />
+                </div>
+                <Button
+                  disabled={!joinCode.trim() || busy === 'join'}
+                  onClick={() =>
+                    void run('join', async () => {
+                      await apiClient.post('/reseller/join', { code: joinCode });
+                      setJoinCode('');
+                    }, 'Parceria ativa. Agora você vê os pontos que o parceiro liberar.')
+                  }
+                >
+                  Entrar
+                </Button>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {owned.length > 0 && (
+        <Card>
+          <CardContent className="pt-6 space-y-3">
+            <p className="text-sm font-medium text-gray-900">Quem revende os seus pontos</p>
+            {owned.map((p) => (
+              <OwnerPartnershipRow key={p.id} p={p} isAdmin={isAdmin} busy={busy} run={run} />
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
+      {joined.length > 0 && <ResellerOrderForm partnerships={joined} onSent={load} />}
+
+      {joined.length > 0 && isAdmin && (
+        <Card>
+          <CardContent className="pt-6 space-y-2">
+            <p className="text-sm font-medium text-gray-900">Parceiros de quem você revende</p>
+            {joined.map((p) => (
+              <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 text-sm border rounded-md p-3">
+                <span>
+                  {p.partner?.name ?? 'Parceiro'} {p.partner?.city ? <span className="text-gray-500">· {p.partner.city}</span> : null} ·{' '}
+                  {p.sharedPointsCount} ponto(s) · repasse {p.repassePercent}%
+                </span>
+                <Button size="sm" variant="ghost" disabled={busy === `end-${p.id}`} onClick={() => void run(`end-${p.id}`, () => apiClient.post(`/reseller/partnerships/${p.id}/end`), 'Parceria encerrada.')}>
+                  Encerrar
+                </Button>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
+        <CardContent className="pt-6 space-y-3">
+          <p className="text-sm font-medium text-gray-900">Pedidos de revenda</p>
+          {orders.length === 0 ? (
+            <p className="text-sm text-gray-500">Nenhum pedido ainda.</p>
+          ) : (
+            orders.map((o) => (
+              <div key={o.id} className="border rounded-md p-3 text-sm space-y-1">
+                <div className="flex flex-wrap justify-between gap-2">
+                  <span className="font-medium">
+                    {o.role === 'OWNER' ? `${o.partnerName} quer revender` : `Pedido a ${o.partnerName}`} · {o.clientLabel}
+                  </span>
+                  <span className={o.status === 'SENT' ? 'text-amber-600' : o.status === 'ACCEPTED' ? 'text-green-700' : 'text-gray-500'}>{STATUS_LABEL[o.status]}</span>
+                </div>
+                <p className="text-gray-600">
+                  {formatDateBR(o.startDate)} a {formatDateBR(o.endDate)} · {o.items.length} face(s) · repasse {formatBRL(o.totalAmount)}
+                </p>
+                <p className="text-xs text-gray-500">{o.items.map((i) => i.label).join(' · ')}</p>
+                {o.note && <p className="text-xs text-gray-500">Obs.: {o.note}</p>}
+                {o.decisionNote && <p className="text-xs text-gray-500">Resposta: {o.decisionNote}</p>}
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {o.role === 'OWNER' && o.status === 'SENT' && (
+                    <>
+                      <Button size="sm" disabled={busy === `acc-${o.id}`} onClick={() => void run(`acc-${o.id}`, () => apiClient.post(`/reseller/orders/${o.id}/accept`), 'Pedido aceito. A proposta em rascunho está em Propostas.')}>
+                        Aceitar
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={busy === `rej-${o.id}`}
+                        onClick={() => {
+                          const note = window.prompt('Motivo da recusa (opcional):') ?? '';
+                          void run(`rej-${o.id}`, () => apiClient.post(`/reseller/orders/${o.id}/reject`, { note }), 'Pedido recusado.');
+                        }}
+                      >
+                        Recusar
+                      </Button>
+                    </>
+                  )}
+                  {o.role === 'RESELLER' && o.status === 'SENT' && (
+                    <Button size="sm" variant="outline" disabled={busy === `can-${o.id}`} onClick={() => void run(`can-${o.id}`, () => apiClient.post(`/reseller/orders/${o.id}/cancel`), 'Pedido cancelado.')}>
+                      Cancelar pedido
+                    </Button>
+                  )}
+                  {o.role === 'OWNER' && o.ownerProposalId && (
+                    <Button size="sm" variant="link" onClick={() => navigate(`/app/proposals?proposalId=${o.ownerProposalId}`)}>
+                      Abrir proposta
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function OwnerPartnershipRow({
+  p,
+  isAdmin,
+  busy,
+  run,
+}: {
+  p: Partnership;
+  isAdmin: boolean;
+  busy: string | null;
+  run: (key: string, fn: () => Promise<unknown>, ok?: string) => Promise<void>;
+}) {
+  const [percent, setPercent] = useState(String(p.repassePercent));
+  const [picking, setPicking] = useState(false);
+  const [points, setPoints] = useState<MyPoint[]>([]);
+  const [selected, setSelected] = useState<Set<string>>(new Set(p.sharedPointIds ?? []));
+  const [filter, setFilter] = useState('');
+
+  const openPicker = async () => {
+    setPicking(true);
+    if (points.length) return;
+    try {
+      const res = await apiClient.get<any>('/media-points', { params: { summary: true, pageSize: 500 } });
+      const list: MyPoint[] = Array.isArray(res.data) ? res.data : Array.isArray(res.data?.data) ? res.data.data : [];
+      setPoints(list);
+    } catch {
+      toast.error('Não foi possível carregar seus pontos.');
+    }
+  };
+  const visible = useMemo(() => {
+    const f = filter.trim().toLowerCase();
+    return f ? points.filter((pt) => `${pt.name} ${pt.addressCity ?? ''}`.toLowerCase().includes(f)) : points;
+  }, [points, filter]);
+
+  if (p.status === 'PENDING') {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm border rounded-md p-3">
+        <span>
+          Convite aberto: <span className="font-mono font-semibold tracking-wider">{p.inviteCode}</span>{' '}
+          <span className="text-gray-500">· envie este código ao exibidor parceiro · repasse {p.repassePercent}%</span>
+        </span>
+        {isAdmin && (
+          <Button size="sm" variant="ghost" disabled={busy === `end-${p.id}`} onClick={() => void run(`end-${p.id}`, () => apiClient.post(`/reseller/partnerships/${p.id}/end`), 'Convite cancelado.')}>
+            Cancelar convite
+          </Button>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="border rounded-md p-3 text-sm space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span>
+          <span className="font-medium">{p.partner?.name ?? 'Parceiro'}</span>
+          {p.partner?.city ? <span className="text-gray-500"> · {p.partner.city}</span> : null} · {p.sharedPointsCount} ponto(s) liberado(s)
+        </span>
+        {isAdmin && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Label htmlFor={`pct-${p.id}`} className="text-xs">Repasse %</Label>
+            <Input id={`pct-${p.id}`} type="number" min={1} max={100} value={percent} onChange={(e) => setPercent(e.target.value)} className="w-20 h-8" />
+            <Button size="sm" variant="outline" disabled={busy === `pct-${p.id}` || Number(percent) === p.repassePercent} onClick={() => void run(`pct-${p.id}`, () => apiClient.put(`/reseller/partnerships/${p.id}/repasse`, { repassePercent: Number(percent) }), 'Repasse atualizado.')}>
+              Salvar
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => void openPicker()}>
+              Escolher pontos
+            </Button>
+            <Button size="sm" variant="ghost" disabled={busy === `end-${p.id}`} onClick={() => void run(`end-${p.id}`, () => apiClient.post(`/reseller/partnerships/${p.id}/end`), 'Parceria encerrada.')}>
+              Encerrar
+            </Button>
+          </div>
+        )}
+      </div>
+      <p className="text-xs text-gray-500">O parceiro paga {p.repassePercent}% do seu preço de tabela, proporcional aos dias.</p>
+      {picking && (
+        <div className="space-y-2">
+          <Input placeholder="Filtrar por nome ou cidade" value={filter} onChange={(e) => setFilter(e.target.value)} />
+          <div className="max-h-64 overflow-auto border rounded-md divide-y">
+            {visible.map((pt) => (
+              <label key={pt.id} className="flex items-center gap-2 px-3 py-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={selected.has(pt.id)}
+                  onChange={(e) => {
+                    const next = new Set(selected);
+                    if (e.target.checked) next.add(pt.id);
+                    else next.delete(pt.id);
+                    setSelected(next);
+                  }}
+                />
+                <span>{pt.name}</span>
+                {pt.addressCity ? <span className="text-gray-500 text-xs">{pt.addressCity}</span> : null}
+              </label>
+            ))}
+            {visible.length === 0 && <p className="px-3 py-2 text-gray-500">Nenhum ponto.</p>}
+          </div>
+          <div className="flex gap-2">
+            <Button size="sm" disabled={busy === `pts-${p.id}`} onClick={() => void run(`pts-${p.id}`, async () => {
+              await apiClient.put(`/reseller/partnerships/${p.id}/points`, { mediaPointIds: [...selected] });
+              setPicking(false);
+            }, 'Pontos liberados atualizados.')}>
+              Salvar {selected.size} ponto(s)
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setPicking(false)}>Fechar</Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ResellerOrderForm({ partnerships, onSent }: { partnerships: Partnership[]; onSent: () => Promise<void> }) {
+  const [partnershipId, setPartnershipId] = useState(partnerships[0]?.id ?? '');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [catalog, setCatalog] = useState<CatalogPoint[] | null>(null);
+  const [loadingCatalog, setLoadingCatalog] = useState(false);
+  const [chosen, setChosen] = useState<Set<string>>(new Set());
+  const [clientLabel, setClientLabel] = useState('');
+  const [note, setNote] = useState('');
+  const [sending, setSending] = useState(false);
+
+  const periodOk = !!startDate && !!endDate && endDate >= startDate;
+
+  const loadCatalog = async () => {
+    setLoadingCatalog(true);
+    setChosen(new Set());
+    try {
+      const res = await apiClient.get<{ points: CatalogPoint[] }>(`/reseller/partnerships/${partnershipId}/catalog`, {
+        params: periodOk ? { startDate, endDate } : {},
+      });
+      setCatalog(res.data?.points ?? []);
+    } catch (e) {
+      toast.error(errorMessage(e, 'Não foi possível carregar os pontos do parceiro.'));
+    } finally {
+      setLoadingCatalog(false);
+    }
+  };
+
+  const total = useMemo(() => {
+    if (!catalog) return 0;
+    let sum = 0;
+    for (const pt of catalog) for (const u of pt.units) if (chosen.has(u.id)) sum += u.repassePeriod ?? 0;
+    return Math.round(sum * 100) / 100;
+  }, [catalog, chosen]);
+
+  const send = async () => {
+    setSending(true);
+    try {
+      await apiClient.post('/reseller/orders', { partnershipId, startDate, endDate, clientLabel, note, mediaUnitIds: [...chosen] });
+      toast.success('Pedido enviado ao parceiro.');
+      setChosen(new Set());
+      setClientLabel('');
+      setNote('');
+      await onSent();
+      await loadCatalog();
+    } catch (e) {
+      toast.error(errorMessage(e, 'Não foi possível enviar o pedido.'));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardContent className="pt-6 space-y-4">
+        <p className="text-sm font-medium text-gray-900">Vender pontos de parceiro</p>
+        <div className="grid gap-3 sm:grid-cols-4 items-end">
+          <div className="space-y-1 sm:col-span-2">
+            <Label htmlFor="rs-partner">Parceiro</Label>
+            <select id="rs-partner" className="w-full h-9 rounded-md border border-gray-300 bg-white px-2 text-sm" value={partnershipId} onChange={(e) => { setPartnershipId(e.target.value); setCatalog(null); }}>
+              {partnerships.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.partner?.name ?? 'Parceiro'} · {p.sharedPointsCount} ponto(s) · repasse {p.repassePercent}%
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="rs-start">Início</Label>
+            <Input id="rs-start" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="rs-end">Fim</Label>
+            <Input id="rs-end" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+          </div>
+        </div>
+        <Button variant="outline" disabled={!partnershipId || loadingCatalog} onClick={() => void loadCatalog()}>
+          {loadingCatalog && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+          {periodOk ? 'Ver pontos livres no período' : 'Ver pontos do parceiro'}
+        </Button>
+
+        {catalog && (
+          <div className="space-y-3">
+            {catalog.length === 0 && <p className="text-sm text-gray-500">O parceiro ainda não liberou pontos.</p>}
+            <div className="max-h-80 overflow-auto border rounded-md divide-y">
+              {catalog.map((pt) => (
+                <div key={pt.id} className="px-3 py-2 text-sm">
+                  <p className="font-medium">
+                    {pt.name} <span className="text-gray-500 font-normal">· {pt.city}</span>
+                  </p>
+                  {pt.units.map((u) => (
+                    <label key={u.id} className={`flex items-center gap-2 py-1 ${u.available === false ? 'opacity-50' : 'cursor-pointer'}`}>
+                      <input
+                        type="checkbox"
+                        disabled={!periodOk || u.available === false || u.repassePeriod === null}
+                        checked={chosen.has(u.id)}
+                        onChange={(e) => {
+                          const next = new Set(chosen);
+                          if (e.target.checked) next.add(u.id);
+                          else next.delete(u.id);
+                          setChosen(next);
+                        }}
+                      />
+                      <span>{u.label}</span>
+                      <span className="text-gray-500 text-xs">
+                        {u.repasseMonth !== null ? `${formatBRL(u.repasseMonth)}/mês` : 'sem preço'}
+                        {u.repassePeriod !== null ? ` · ${formatBRL(u.repassePeriod)} no período` : ''}
+                        {u.available === false ? ' · ocupada' : ''}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              ))}
+            </div>
+            {!periodOk && <p className="text-xs text-gray-500">Escolha o período para ver a disponibilidade e montar o pedido.</p>}
+            {periodOk && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label htmlFor="rs-client">Anunciante</Label>
+                  <Input id="rs-client" placeholder="Nome do seu cliente" value={clientLabel} onChange={(e) => setClientLabel(e.target.value)} />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="rs-note">Observação para o parceiro (opcional)</Label>
+                  <Input id="rs-note" value={note} onChange={(e) => setNote(e.target.value)} />
+                </div>
+              </div>
+            )}
+            {periodOk && (
+              <div className="flex flex-wrap items-center gap-3">
+                <Button disabled={sending || chosen.size === 0 || !clientLabel.trim()} onClick={() => void send()}>
+                  {sending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}Enviar pedido ({chosen.size} face(s))
+                </Button>
+                <span className="text-sm text-gray-600">Repasse ao parceiro: {formatBRL(total)}</span>
+              </div>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
