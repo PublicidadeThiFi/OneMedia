@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, FileText, Loader2, Plus, Search, Upload } from 'lucide-react';
+import { AlertTriangle, Copy, FileText, Loader2, Mail, Plus, Search, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import apiClient from '../../lib/apiClient';
 import { Button } from '../ui/button';
@@ -58,7 +58,10 @@ type PiView = {
   extracted: Extraction | null;
   matches: Matches | null;
   proposalId: string | null;
+  sourceName?: string | null;
+  createdAt?: string;
 };
+type InboxInfo = { available: boolean; address: string | null };
 type Row = {
   include: boolean;
   description: string;
@@ -115,9 +118,11 @@ type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: (proposalId: string) => void;
+  /** Abre direto um PI já lido (ex.: recebido por e-mail). */
+  piImportId?: string | null;
 };
 
-export function PiImportDialog({ open, onOpenChange, onCreated }: Props) {
+export function PiImportDialog({ open, onOpenChange, onCreated, piImportId }: Props) {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState<'upload' | 'confirm' | 'discard' | null>(null);
   const [pi, setPi] = useState<PiView | null>(null);
@@ -127,6 +132,55 @@ export function PiImportDialog({ open, onOpenChange, onCreated }: Props) {
   const [allFaces, setAllFaces] = useState<UnitOption[]>([]);
   const [facesLoading, setFacesLoading] = useState(false);
   const [useNet, setUseNet] = useState(true);
+
+  const [inbox, setInbox] = useState<InboxInfo | null>(null);
+  const [pending, setPending] = useState<PiView[]>([]);
+
+  // Onda 5: endereço para encaminhar PIs e PIs já lidos aguardando revisão.
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    void apiClient
+      .get<InboxInfo>('/pi-imports/inbox')
+      .then((res) => !cancelled && setInbox(res.data))
+      .catch(() => undefined);
+    void apiClient
+      .get<PiView[]>('/pi-imports')
+      .then((res) => !cancelled && setPending((res.data ?? []).filter((p) => p.status === 'READY')))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || !piImportId) return;
+    let cancelled = false;
+    void apiClient
+      .get<PiView>(`/pi-imports/${piImportId}`)
+      .then((res) => {
+        if (cancelled) return;
+        if (res.data?.status === 'READY') loadReview(res.data);
+        else if (res.data?.status === 'CONFIRMED') toast.info('Este PI já foi confirmado.');
+        else if (res.data?.status === 'DISCARDED') toast.info('Este PI foi descartado.');
+        else if (res.data) setPi(res.data);
+      })
+      .catch(() => toast.error('Não foi possível abrir o PI.'));
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, piImportId]);
+
+  const copyInbox = async () => {
+    if (!inbox?.address) return;
+    try {
+      await navigator.clipboard.writeText(inbox.address);
+      toast.success('Endereço copiado.');
+    } catch {
+      toast.info(inbox.address);
+    }
+  };
 
   const reset = () => {
     setFile(null);
@@ -408,6 +462,56 @@ export function PiImportDialog({ open, onOpenChange, onCreated }: Props) {
               </Button>
             </div>
             <div className="text-xs text-gray-500">Cada leitura conta 1 na cota mensal de leituras de PI do seu plano.</div>
+            {inbox?.available && inbox.address && (
+              <div className="rounded border border-indigo-200 bg-indigo-50 p-3 text-sm text-indigo-900 space-y-2">
+                <div className="flex items-center gap-2 font-medium">
+                  <Mail className="w-4 h-4" />
+                  Receber PI por e-mail
+                </div>
+                <div>
+                  Encaminhe o e-mail da agência (com o PI em PDF ou imagem) para o endereço abaixo, ou peça para a agência mandar
+                  direto. A IA lê sozinha e você recebe um aviso para conferir e confirmar.
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <code className="rounded bg-white px-2 py-1 text-xs break-all border border-indigo-100">{inbox.address}</code>
+                  <Button type="button" size="sm" variant="outline" onClick={() => void copyInbox()}>
+                    <Copy className="w-3 h-3 mr-1" />
+                    Copiar
+                  </Button>
+                </div>
+              </div>
+            )}
+            {pending.length > 0 && (
+              <div className="space-y-2">
+                <Label>PIs lidos aguardando revisão</Label>
+                <div className="divide-y rounded border border-gray-200">
+                  {pending.slice(0, 10).map((p) => {
+                    const e = p.extracted;
+                    const who = e?.advertiser.name || e?.agency.name || 'PI';
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-gray-50"
+                        onClick={() => loadReview(p)}
+                      >
+                        <span className="min-w-0">
+                          <span className="font-medium text-gray-900">
+                            {e?.piNumber ? `PI nº ${e.piNumber} · ` : ''}
+                            {who}
+                          </span>
+                          <span className="block truncate text-xs text-gray-500">
+                            {p.sourceName || 'Arquivo enviado'}
+                            {p.createdAt ? ` · ${new Date(p.createdAt).toLocaleString('pt-BR')}` : ''}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-xs text-indigo-700">Revisar</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           <div className="space-y-6">
