@@ -10,6 +10,7 @@ import { BillingInvoiceEditDialog } from './BillingInvoiceEditDialog';
 import { InvoiceFiscalDialog } from './InvoiceFiscalDialog';
 import { nfseColor, nfseLabel } from '../../lib/fiscalView';
 import { toast } from 'sonner';
+import apiClient from '../../lib/apiClient';
 import { toNumber } from '../../lib/number';
 
 export function FinancialCharges() {
@@ -79,11 +80,26 @@ export function FinancialCharges() {
     };
   }, [billingInvoices]);
 
+  // Onda 4: se a fatura tem cobrança aberta no Asaas, leva a mudança para lá na hora
+  // (a plataforma também confere sozinha a cada 10 minutos).
+  const syncAsaas = async (invoice: BillingInvoice | null | undefined) => {
+    if (!invoice?.fiscal?.paymentId || invoice.fiscal.paymentStatus === 'DELETED') return;
+    try {
+      const res = await apiClient.post<{ action: string }>(`/billing-invoices/${invoice.id}/fiscal/sync`);
+      if (res.data.action === 'canceled') toast.info('A cobrança no Asaas também foi cancelada.');
+      if (res.data.action === 'updated') toast.info('A cobrança no Asaas foi atualizada com o novo valor/vencimento.');
+      if (res.data.action === 'paid') toast.info('O cliente já tinha pago no Asaas; a fatura ficou como paga.');
+    } catch {
+      toast.warning('Não consegui atualizar a cobrança no Asaas agora; tento de novo sozinho em alguns minutos.');
+    }
+  };
+
   const handleSaveInvoice = async (payload: Partial<BillingInvoice>) => {
     if (!editingInvoice) return;
     try {
       await updateInvoice(editingInvoice.id, payload);
       toast.success('Cobrança atualizada com sucesso');
+      await syncAsaas(editingInvoice);
       setEditingInvoice(null);
       refetch();
     } catch (err) {
@@ -123,6 +139,7 @@ export function FinancialCharges() {
     try {
       await markAsPaid(id);
       toast.success('Cobrança marcada como paga');
+      await syncAsaas(billingInvoices.find((inv: BillingInvoice) => inv.id === id));
       refetch();
     } catch (err) {
       toast.error('Falha ao marcar cobrança como paga');

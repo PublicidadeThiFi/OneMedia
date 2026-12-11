@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, FileDown, Loader2, MapPin, Send, Trash2 } from 'lucide-react';
+import { Camera, FileArchive, FileDown, Loader2, MapPin, Send, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import apiClient from '../../lib/apiClient';
 import { resolveUploadsUrl } from '../../lib/format';
@@ -17,6 +17,7 @@ import {
 } from '../ui/alert-dialog';
 import { describeDistance, describeProofSource, proofErrorMessage } from '../../lib/campaignProofs';
 import { CheckingReportDialog } from './CheckingReportDialog';
+import { CHECKING_STORAGE_KEY, checkingQuery, restoreCheckingOptions } from '../../lib/checkingReport';
 
 type Proof = {
   id: string;
@@ -62,6 +63,38 @@ export function CampaignProofsPanel({ campaignId }: { campaignId: string }) {
   const [useDeviceLocation, setUseDeviceLocation] = useState(true);
   const [toDelete, setToDelete] = useState<Proof | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
+  const [kitBusy, setKitBusy] = useState(false);
+
+  // Onda 4: kit de faturamento (proposta, assinatura, checking e NFS-e num .zip).
+  const downloadKit = async () => {
+    setKitBusy(true);
+    try {
+      let opts;
+      try {
+        opts = restoreCheckingOptions(window.localStorage.getItem(CHECKING_STORAGE_KEY));
+      } catch {
+        opts = restoreCheckingOptions(null);
+      }
+      const res = await apiClient.get<Blob>(`/campaigns/${campaignId}/billing-kit`, {
+        params: checkingQuery(opts),
+        responseType: 'blob',
+      });
+      const m = /filename="?([^";]+)"?/i.exec(res.headers['content-disposition'] || '');
+      const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/zip' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = m ? m[1] : 'kit-faturamento.zip';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success('Kit de faturamento baixado. Confira o resumo dentro do arquivo.');
+    } catch {
+      toast.error('Não foi possível montar o kit agora.');
+    } finally {
+      setKitBusy(false);
+    }
+  };
   const [sendOpen, setSendOpen] = useState(false);
   const notes = useRef<Record<string, string>>({});
 
@@ -149,6 +182,9 @@ export function CampaignProofsPanel({ campaignId }: { campaignId: string }) {
             </Button>
             <Button size="sm" variant="outline" onClick={() => setSendOpen(true)}>
               <Send className="mr-2 h-4 w-4" /> Enviar ao cliente
+            </Button>
+            <Button size="sm" variant="outline" disabled={kitBusy} onClick={downloadKit} title="Proposta, assinatura, checking e notas fiscais num arquivo só">
+              {kitBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileArchive className="mr-2 h-4 w-4" />} Kit de faturamento (.zip)
             </Button>
           </div>
         </div>
