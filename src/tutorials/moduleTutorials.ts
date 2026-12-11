@@ -73,52 +73,52 @@ export const tutorialDefinitions: Record<TutorialModuleKey, TutorialDefinition> 
   dashboard: createTutorial({
     moduleKey: 'dashboard',
     title: 'Dashboard',
-    version: 2,
+    version: 3,
     steps: [
       step({
         id: 'dashboard-overview',
         order: 1,
-        title: 'Visão geral do dashboard',
+        title: 'Resumo do dia',
         description:
-          'Aqui você acompanha um panorama consolidado da operação, com indicadores para leitura rápida do negócio.',
+          'A primeira tela mostra só o essencial do seu perfil: o que fazer agora, os números do mês e o que vem por aí.',
         target: '[data-tour="dashboard-overview"]',
         placement: 'bottom',
       }),
       step({
-        id: 'dashboard-filters',
+        id: 'dashboard-actions',
         order: 2,
-        title: 'Filtros e período',
+        title: 'O que fazer agora',
         description:
-          'Use os filtros para refinar o intervalo e analisar os dados de acordo com o contexto desejado.',
-        target: '[data-tour="dashboard-filters"]',
+          'Cada cartão é uma pendência. O botão leva direto para a tela que resolve. Vermelho é atrasado.',
+        target: '[data-tour="dashboard-actions"]',
         placement: 'bottom',
       }),
       step({
         id: 'dashboard-kpis',
         order: 3,
-        title: 'Cards e KPIs',
+        title: 'Números do mês',
         description:
-          'Os cards destacam os principais números do módulo e ajudam a identificar tendências, alertas e oportunidades.',
+          'Quatro números com a comparação com o mês anterior. Em "Trocar números" você escolhe quais quer ver.',
         target: '[data-tour="dashboard-kpis"]',
         placement: 'bottom',
       }),
       step({
-        id: 'dashboard-sections',
-        order: 4,
-        title: 'Abas e segmentos internos',
-        description:
-          'Navegue pelas abas ou blocos internos para aprofundar a leitura por área, como comercial, financeiro, operações e inventário.',
-        target: '[data-tour="dashboard-sections"]',
-        placement: 'bottom',
-      }),
-      step({
         id: 'dashboard-reading',
-        order: 5,
-        title: 'Leitura gerencial',
+        order: 4,
+        title: 'Gráfico e próximos 7 dias',
         description:
-          'Use o dashboard como uma visão executiva para acompanhar o desempenho geral e direcionar decisões.',
+          'O gráfico mostra as últimas 12 semanas. Ao lado, as campanhas que começam ou terminam nesta semana.',
         target: '[data-tour="dashboard-reading"]',
         placement: 'top',
+      }),
+      step({
+        id: 'dashboard-sections',
+        order: 5,
+        title: 'Análise detalhada',
+        description:
+          'Filtros, abas por área, visões salvas e exportações continuam aqui, em "Análise detalhada".',
+        target: '[data-tour="dashboard-sections"]',
+        placement: 'bottom',
       }),
     ],
   }),

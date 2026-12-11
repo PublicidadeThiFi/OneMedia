@@ -46,7 +46,7 @@ const HomePage = lazy(() =>
   import("./HomePage").then((m) => ({ default: m.HomePage })),
 );
 const Dashboard = lazy(() =>
-  import("./Dashboard").then((m) => ({ default: m.Dashboard })),
+  import("../dashboard/DashboardHome").then((m) => ({ default: m.DashboardHome })),
 );
 const Inventory = lazy(() =>
   import("./Inventory").then((m) => ({ default: m.Inventory })),
