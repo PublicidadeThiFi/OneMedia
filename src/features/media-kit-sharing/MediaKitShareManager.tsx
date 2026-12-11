@@ -9,6 +9,7 @@ import {
   createMediaKitShare,
   deleteMediaKitShare,
   listMediaKitShareRegions,
+  listMediaKitSharePreviewPoints,
   listMediaKitShares,
   regenerateMediaKitShare,
   revokeMediaKitShare,
@@ -198,14 +199,18 @@ export function MediaKitShareManager({ points = [] }: { points?: PreviewPoint[] 
   const [busy, setBusy] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [policyItem, setPolicyItem] = useState<MediaKitShare | null>(null);
+  // Mesmos pontos do link (sem o filtro de proprietária da tela). Enquanto carrega, usa os da tela.
+  const [sharePoints, setSharePoints] = useState<PreviewPoint[] | null>(null);
 
   const load = useCallback(async () => {
-    const [shares, available] = await Promise.all([
+    const [shares, available, previewList] = await Promise.all([
       listMediaKitShares(),
       listMediaKitShareRegions(),
+      listMediaKitSharePreviewPoints().catch(() => null),
     ]);
     setItems(shares);
     setRegions(available);
+    if (previewList) setSharePoints(previewList);
   }, []);
 
   useEffect(() => {
@@ -217,15 +222,16 @@ export function MediaKitShareManager({ points = [] }: { points?: PreviewPoint[] 
     [regions, selected],
   );
 
+  const basePoints = sharePoints ?? points;
   const previewPoints = useMemo(() => {
-    if (scope === 'ALL') return points;
+    if (scope === 'ALL') return basePoints;
     if (!chosen.length) return [];
-    return points.filter((point) => chosen.some((region) => {
+    return basePoints.filter((point) => chosen.some((region) => {
       const stateMatches = String(point.addressState || '').trim().toUpperCase() === region.state;
       if (!stateMatches) return false;
       return !region.city || String(point.addressCity || '').trim().toLocaleLowerCase('pt-BR') === region.city.toLocaleLowerCase('pt-BR');
     }));
-  }, [chosen, points, scope]);
+  }, [chosen, basePoints, scope]);
 
   const previewPointsWithCoords = useMemo(
     () => previewPoints.filter((point) => coordsOf(point) !== null),
@@ -467,9 +473,24 @@ export function MediaKitShareManager({ points = [] }: { points?: PreviewPoint[] 
                   <p className="text-[11px] text-slate-500">
                     {previewPoints.length} ponto(s) no recorte atual
                     {previewPoints.length > previewPointsWithCoords.length
-                      ? ` · ${previewPoints.length - previewPointsWithCoords.length} sem localização no mapa (complete endereço/coordenadas no Inventário)`
+                      ? ` · ${previewPoints.length - previewPointsWithCoords.length} sem localização no mapa`
                       : ''}
                   </p>
+                  {previewPoints.length > previewPointsWithCoords.length ? (
+                    <p className="mt-1 text-[11px] text-amber-700">
+                      Sem latitude/longitude salvas:{' '}
+                      {previewPoints
+                        .filter((point) => coordsOf(point) === null)
+                        .slice(0, 5)
+                        .map((point, index) => (
+                          <span key={point.id}>
+                            {index > 0 ? ', ' : ''}
+                            <a className="underline" href={`/app/inventory?pointId=${encodeURIComponent(point.id)}`}>{point.name}</a>
+                          </span>
+                        ))}
+                      . Abra o ponto, preencha e clique em Salvar.
+                    </p>
+                  ) : null}
                 </div>
               </div>
               <div className="media-kit-share-preview-map">

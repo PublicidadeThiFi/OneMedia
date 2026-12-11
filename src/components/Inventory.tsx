@@ -58,6 +58,7 @@ import {
   DialogTitle,
 } from "./ui/dialog";
 import { MediaPointImageCarousel } from "./inventory/MediaPointImageCarousel";
+import { notifyMediaPointSaved } from "../lib/marketplaceFixes";
 
 const OPEN_POINT_STORAGE_KEY = "ONE_MEDIA_OPEN_INVENTORY_POINT_ID";
 
@@ -251,6 +252,7 @@ export function Inventory() {
       }
 
       refetch();
+      if (saved?.id) notifyMediaPointSaved(saved.id);
       // Mantém o valor de pontos usados sincronizado em Configurações (Sem precisar dar F5)
       await refreshPointsUsed?.();
 

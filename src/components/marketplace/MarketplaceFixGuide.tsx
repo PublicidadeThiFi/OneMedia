@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, ListChecks, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useNavigation } from '../../contexts/NavigationContext';
 import { fetchMarketplaceModerationProfiles } from '../../lib/marketplaceModerationApi';
-import { MKT_FIX_EVENT, fixPath, readFixSession, writeFixSession, type FixSession } from '../../lib/marketplaceFixes';
+import { MEDIA_POINT_SAVED_EVENT, MKT_FIX_EVENT, fixPath, hasOpenDialog, readFixSession, writeFixSession, type FixSession } from '../../lib/marketplaceFixes';
 
 /**
  * Painel no canto da tela: mostra a pendência atual do ponto, leva até ela,
@@ -20,19 +20,39 @@ export function MarketplaceFixGuide() {
     return () => window.removeEventListener(MKT_FIX_EVENT, sync);
   }, []);
 
+  const validateRef = useRef<(opts?: { fromSave?: boolean }) => Promise<void>>(async () => {});
+  useEffect(() => {
+    // Depois de salvar o ponto no Inventário, confere sozinho.
+    const onSaved = (e: Event) => {
+      const id = (e as CustomEvent<{ pointId?: string }>).detail?.pointId;
+      const current = readFixSession();
+      if (current && id && id === current.pointId) void validateRef.current({ fromSave: true });
+    };
+    window.addEventListener(MEDIA_POINT_SAVED_EVENT, onSaved);
+    return () => window.removeEventListener(MEDIA_POINT_SAVED_EVENT, onSaved);
+  }, []);
+
   if (!session) return null;
   const done = session.index >= session.steps.length;
   const step = done ? null : session.steps[session.index];
 
-  const validate = async () => {
+  const validate = async (opts: { fromSave?: boolean } = {}) => {
     if (!step) return;
+    if (!opts.fromSave && hasOpenDialog()) {
+      toast.info('Primeiro clique em "Salvar" no formulário aberto. Assim que salvar, eu confiro sozinho.');
+      return;
+    }
     setChecking(true);
     try {
       const res = await fetchMarketplaceModerationProfiles({ q: session.pointName, pageSize: 50 });
       const item = res.items.find((i) => i.mediaPointId === session.pointId);
       const missing = item?.readiness.missing ?? [];
+      if (!item) {
+        toast.error('Não encontrei este ponto na Gestão Marketplace. Volte ao Marketplace e abra o guia de novo.');
+        return;
+      }
       if (missing.includes(step.label)) {
-        toast.error(`Ainda falta: ${step.label}. ${step.hint}`);
+        toast.error(`Ainda falta: ${step.label}. ${step.hint} Confira se você clicou em Salvar.`);
         return;
       }
       // Pula também os próximos que já foram resolvidos.
@@ -50,6 +70,8 @@ export function MarketplaceFixGuide() {
     }
   };
 
+  validateRef.current = validate;
+
   const backToMarketplace = () => {
     const { pointId, pointName } = session;
     writeFixSession(null);
@@ -57,7 +79,7 @@ export function MarketplaceFixGuide() {
   };
 
   return (
-    <div className="marketplace-fix-guide" role="dialog" aria-label="Pendências do Marketplace">
+    <div className="marketplace-fix-guide" role="complementary" aria-label="Pendências do Marketplace" data-keep-dialog-open="true">
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2 font-semibold text-gray-900">
           <ListChecks className="h-4 w-4" style={{ color: '#4f46e5' }} />
@@ -82,7 +104,7 @@ export function MarketplaceFixGuide() {
             <button type="button" className="mfg-btn mfg-primary" onClick={() => navigate(fixPath(session, step))}>
               Ir para {step.label.toLowerCase()}
             </button>
-            <button type="button" className="mfg-btn" disabled={checking} onClick={validate}>
+            <button type="button" className="mfg-btn" disabled={checking} onClick={() => void validate()}>
               {checking ? 'Conferindo…' : 'Já preenchi, conferir'}
             </button>
           </div>

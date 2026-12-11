@@ -53,3 +53,15 @@ export function fixPath(session: FixSession, step: FixStep): string {
   if (step.target === 'units') return `/app/inventory?pointId=${encodeURIComponent(session.pointId)}&open=units`;
   return `/app/marketplace-management?pointId=${encodeURIComponent(session.pointId)}&q=${encodeURIComponent(session.pointName)}`;
 }
+
+/** Disparado pelo Inventário quando um ponto é salvo (o guia confere sozinho). */
+export const MEDIA_POINT_SAVED_EVENT = 'onemedia:media-point-saved';
+
+export function notifyMediaPointSaved(pointId: string) {
+  window.dispatchEvent(new CustomEvent(MEDIA_POINT_SAVED_EVENT, { detail: { pointId } }));
+}
+
+/** Há um formulário (modal) aberto na tela? */
+export function hasOpenDialog(): boolean {
+  return Boolean(document.querySelector('[role="dialog"][data-state="open"]:not(.marketplace-fix-guide)'));
+}

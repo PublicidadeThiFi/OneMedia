@@ -165,3 +165,8 @@ export function useProductAccess() {
   }
   return context;
 }
+
+/** Igual a useProductAccess, mas devolve null fora do provedor (telas reaproveitadas fora do painel). */
+export function useOptionalProductAccess() {
+  return useContext(ProductAccessContext);
+}

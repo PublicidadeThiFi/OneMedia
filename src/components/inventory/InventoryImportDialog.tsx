@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "../ui/select";
 import { FileDropZone } from '../ui/file-dropzone';
+import { useOptionalProductAccess } from '../../contexts/ProductAccessContext';
 
 /**
  * Onda 1: importador de pontos por planilha com prévia.
@@ -87,6 +88,8 @@ const PRECISION_LABEL: Record<GeocodePrecision, string> = {
 export function InventoryImportDialog({ open, onOpenChange, onImported }: Props) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [importType, setImportType] = useState<MediaType>(MediaType.OOH);
+  const productAccess = useOptionalProductAccess();
+  const canUseDooh = !productAccess?.snapshot || productAccess.hasModule('DOOH');
   const [format, setFormat] = useState<"xlsx" | "csv">("xlsx");
   const [isBusy, setIsBusy] = useState(false);
   const [legacyErrors, setLegacyErrors] = useState<string[]>([]);
@@ -350,7 +353,7 @@ export function InventoryImportDialog({ open, onOpenChange, onImported }: Props)
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={MediaType.OOH}>OOH</SelectItem>
-                    <SelectItem value={MediaType.DOOH}>DOOH</SelectItem>
+                    {canUseDooh && <SelectItem value={MediaType.DOOH}>DOOH</SelectItem>}
                   </SelectContent>
                 </Select>
               </div>

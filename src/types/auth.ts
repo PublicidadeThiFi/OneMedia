@@ -30,6 +30,8 @@ export interface AuthUser {
   /** Optional phone, may be null. */
   phone?: string | null;
   isSuperAdmin: boolean;
+  /** Administração da OneMedia (dona da plataforma). isSuperAdmin é o dono do PRÓPRIO negócio. */
+  isPlatformAdmin?: boolean;
   status: UserStatus;
   twoFactorEnabled: boolean;
   twoFactorType: TwoFactorType | null;

@@ -28,6 +28,7 @@ import { forwardGeocodeOSM, lookupCep, reverseGeocodeOSM, type ReverseGeocodeAdd
 import { FileDropZone } from '../ui/file-dropzone';
 import { readGpsFromFiles } from '../../lib/exifGps';
 import { AudienceCalculatorDialog } from './AudienceCalculatorDialog';
+import { useOptionalProductAccess } from '../../contexts/ProductAccessContext';
 
 type LatLng = { lat: number; lng: number };
 type ExistingAssetPreview = { id?: string; src: string };
@@ -199,6 +200,9 @@ interface MediaPointFormDialogProps {
 export function MediaPointFormDialog({ open, onOpenChange, mediaPoint, initialData, initialImageFiles, onSave, onDeleteAsset, onEnqueueUploads }: MediaPointFormDialogProps) {
   const { company, entitlements, refreshEntitlements } = useCompany() as any;
   const { openModuleTutorial } = useTutorial();
+  const productAccess = useOptionalProductAccess();
+  // DOOH só aparece para quem tem o plano DOOH (ou ao editar um ponto DOOH que já existe).
+  const canUseDooh = !productAccess?.snapshot || productAccess.hasModule('DOOH') || mediaPoint?.type === MediaType.DOOH;
   const fileLimits = (entitlements as any)?.limits?.file;
   const [type, setType] = useState<MediaType>(mediaPoint?.type || MediaType.OOH);
   const [formData, setFormData] = useState<Partial<MediaPoint>>({
@@ -1180,10 +1184,19 @@ export function MediaPointFormDialog({ open, onOpenChange, mediaPoint, initialDa
   value={type}
   onValueChange={(v: string) => handleTypeChange(v as MediaType)}
 >
-          <TabsList className="grid w-full grid-cols-2" data-tour="inventory-point-type">
-            <TabsTrigger value={MediaType.OOH}>OOH</TabsTrigger>
-            <TabsTrigger value={MediaType.DOOH}>DOOH</TabsTrigger>
-          </TabsList>
+          <div data-tour="inventory-point-type">
+          {canUseDooh ? (
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value={MediaType.OOH}>OOH</TabsTrigger>
+              <TabsTrigger value={MediaType.DOOH}>DOOH</TabsTrigger>
+            </TabsList>
+          ) : (
+            <div className="rounded-lg border bg-gray-50 px-4 py-3 text-sm text-gray-700">
+              <strong>Ponto OOH (mídia estática).</strong> Telas digitais (DOOH) fazem parte do plano DOOH.{' '}
+              <a href="/app/settings?tab=subscription" className="text-indigo-600 underline">Ver planos</a>
+            </div>
+          )}
+          </div>
 
           <TabsContent value={type} className="space-y-6 mt-6">
             {/* Informações Básicas */}

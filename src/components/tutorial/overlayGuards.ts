@@ -30,6 +30,10 @@ export function isInsideTutorialOverlay(target: EventTarget | null): boolean {
   );
 }
 
+/** Painéis flutuantes (ex.: guia de pendências) que não devem fechar o formulário aberto. */
+export const KEEP_DIALOG_OPEN_ATTR = 'data-keep-dialog-open';
+
 export function shouldGuardTutorialOutsideInteraction(target: EventTarget | null): boolean {
+  if (isElement(target) && target.closest(`[${KEEP_DIALOG_OPEN_ATTR}]`)) return true;
   return isTutorialOverlayActive() && isInsideTutorialOverlay(target);
 }
