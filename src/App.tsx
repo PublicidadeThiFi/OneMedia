@@ -42,6 +42,7 @@ const PropostaPublica = lazy(() => import('./pages/proposta-publica'));
 const MidiaKitPublico = lazy(() => import('./pages/midia-kit-publico'));
 const MediaMapSharePage = lazy(() => import('./pages/media-map-share'));
 const AcompanharCampanha = lazy(() => import('./pages/acompanhar-campanha'));
+const CampoPage = lazy(() => import('./pages/campo'));
 const VerificarAssinatura = lazy(() => import('./pages/verificar-assinatura'));
 const MenuHome = lazy(() => import('./pages/menu'));
 const MenuSelectUF = lazy(() => import('./pages/menu-uf'));
@@ -247,6 +248,9 @@ export default function App() {
     }
     if (/^\/acompanhar\/[^/]+$/.test(cleanPath)) {
       return wrap('none', <Suspended><AcompanharCampanha /></Suspended>);
+    }
+    if (cleanPath === '/campo') {
+      return wrap('none', <Suspended><CampoPage /></Suspended>);
     }
     if (/^\/descadastrar\/[^/]+$/.test(cleanPath)) {
       return wrap('none', <Suspended><Descadastrar /></Suspended>);
