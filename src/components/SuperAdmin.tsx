@@ -13,6 +13,7 @@ import { apiClient } from '../lib/apiClient';
 import { useAuth } from '../contexts/AuthContext';
 import { toast } from 'sonner';
 import { useCompany } from '../contexts/CompanyContext';
+import { SuperAdminUsersCard } from './superadmin/SuperAdminUsersCard';
 
 type CompanySettingsResponse = {
   agencyMarkupPercent?: number | string | null;
@@ -152,6 +153,7 @@ export function SuperAdmin() {
   return (
     <div className="space-y-6">
       <MarketplaceSwitchCard />
+      <SuperAdminUsersCard />
       <Card data-tour="superadmin-overview">
         <CardHeader>
           <CardTitle>Cardápio para agências (acréscimo nos preços) e horário de corte</CardTitle>

@@ -23,6 +23,22 @@ export default function Login() {
   const navigate = useNavigation();
   const { login, verifyTwoFactor, requiresTwoFactor, pendingEmail } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
+  // "Sou dono do negócio" x "Sou da equipe": mesma autenticação, só muda a orientação.
+  const [audience, setAudience] = useState<'owner' | 'team'>(() => {
+    try {
+      return window.localStorage.getItem('onemedia:login-audience') === 'team' ? 'team' : 'owner';
+    } catch {
+      return 'owner';
+    }
+  });
+  const chooseAudience = (value: 'owner' | 'team') => {
+    setAudience(value);
+    try {
+      window.localStorage.setItem('onemedia:login-audience', value);
+    } catch {
+      /* sem armazenamento */
+    }
+  };
   const [error, setError] = useState<string | null>(null);
   const [lastEmailAttempt, setLastEmailAttempt] = useState<string>('');
   const [emailNotVerified, setEmailNotVerified] = useState(false);
@@ -255,7 +271,28 @@ export default function Login() {
               error={error}
             />
           ) : (
+            <>
+            <div className="mb-6 grid grid-cols-2 gap-1 rounded-xl bg-gray-100 p-1" role="tablist" aria-label="Tipo de acesso">
+              {([
+                ['owner', 'Sou dono do negócio'],
+                ['team', 'Sou da equipe'],
+              ] as const).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="tab"
+                  aria-selected={audience === value}
+                  onClick={() => chooseAudience(value)}
+                  className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                    audience === value ? 'bg-white text-blue-700 shadow-sm' : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <LoginForm
+              audience={audience}
               onSubmit={handleLogin}
               isLoading={isLoading}
               error={error}
@@ -285,9 +322,10 @@ export default function Login() {
                 ) : null
               }
             />
+            </>
           )}
 
-          {!requiresTwoFactor && (
+          {!requiresTwoFactor && audience === 'owner' && (
             <div className="space-y-3 mt-6">
               <div className="flex items-center gap-3 text-xs text-gray-400">
                 <span className="flex-1 h-px bg-gray-200" />

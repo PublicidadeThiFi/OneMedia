@@ -3,13 +3,26 @@ import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../ui/dialog';
-import { Plus, Edit } from 'lucide-react';
+import { Plus, Edit, Crown, Mail, RotateCw, X, ShieldCheck } from 'lucide-react';
+import apiClient from '../../lib/apiClient';
+import { getApiError } from '../../lib/getApiError';
+import { UserPermissionsDialog, AREA_OPTIONS, type AreaPermissions } from './UserPermissionsDialog';
+import { Input } from '../ui/input';
 import { User, UserRoleType, UserStatus, TwoFactorType } from '../../types';
 import { UserInviteDialog } from './UserInviteDialog';
 import { UserEditDialog } from './UserEditDialog';
 import { toast } from 'sonner';
 import { useUsers } from '../../hooks/useUsers';
 import { useAuth } from '../../contexts/AuthContext';
+
+type PendingInvite = {
+  id: string;
+  email: string;
+  name: string;
+  roles: string[];
+  status: 'PENDING' | 'EXPIRED' | 'ACCEPTED' | 'REVOKED';
+  expiresAt: string;
+};
 
 export function UsersSettings() {
   const { user: authUser } = useAuth();
@@ -23,6 +36,78 @@ export function UsersSettings() {
   const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [editingUserRoles, setEditingUserRoles] = useState<UserRoleType[]>([]);
+  const [invites, setInvites] = useState<PendingInvite[]>([]);
+  const [inviteBusy, setInviteBusy] = useState<string | null>(null);
+  const [permUser, setPermUser] = useState<User | null>(null);
+  const [transferUser, setTransferUser] = useState<User | null>(null);
+  const [transferPassword, setTransferPassword] = useState('');
+  const [transferBusy, setTransferBusy] = useState(false);
+  const isOwnerUser = (u: User) => Boolean(((u as unknown) as { isOwner?: boolean }).isOwner);
+  const iAmOwner = users.some((u) => u.id === currentUserId && isOwnerUser(u));
+
+  const loadInvites = async () => {
+    try {
+      const { data } = await apiClient.get<PendingInvite[]>('/users/invites');
+      setInvites(Array.isArray(data) ? data : []);
+    } catch {
+      setInvites([]);
+    }
+  };
+  useEffect(() => {
+    if (canManageUsers) void loadInvites();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canManageUsers]);
+
+  const resendInvite = async (id: string) => {
+    setInviteBusy(id);
+    try {
+      await apiClient.post(`/users/invites/${encodeURIComponent(id)}/resend`);
+      toast.success('Convite reenviado. O link anterior deixou de valer.');
+      await loadInvites();
+    } catch (e) {
+      toast.error(getApiError(e, 'Não foi possível reenviar.').message);
+    } finally {
+      setInviteBusy(null);
+    }
+  };
+  const revokeInvite = async (id: string) => {
+    setInviteBusy(id);
+    try {
+      await apiClient.delete(`/users/invites/${encodeURIComponent(id)}`);
+      toast.success('Convite cancelado.');
+      await loadInvites();
+    } catch (e) {
+      toast.error(getApiError(e, 'Não foi possível cancelar.').message);
+    } finally {
+      setInviteBusy(null);
+    }
+  };
+  const savePermissions = async (permissions: AreaPermissions) => {
+    if (!permUser) return;
+    try {
+      await apiClient.patch(`/users/${encodeURIComponent(permUser.id)}/permissions`, { permissions });
+      toast.success('Permissões salvas. Valem a partir da próxima ação da pessoa.');
+      setPermUser(null);
+      await refetch();
+    } catch (e) {
+      toast.error(getApiError(e, 'Não foi possível salvar as permissões.').message);
+    }
+  };
+  const confirmTransfer = async () => {
+    if (!transferUser) return;
+    setTransferBusy(true);
+    try {
+      await apiClient.post(`/users/${encodeURIComponent(transferUser.id)}/transfer-ownership`, { password: transferPassword });
+      toast.success(`${transferUser.name} agora é o Dono da empresa.`);
+      setTransferUser(null);
+      setTransferPassword('');
+      await refetch();
+    } catch (e) {
+      toast.error(getApiError(e, 'Não foi possível transferir a posse.').message);
+    } finally {
+      setTransferBusy(false);
+    }
+  };
 
   // Debounce search input
   useEffect(() => {
@@ -69,25 +154,21 @@ export function UsersSettings() {
   };
 
   const handleInviteSave = async (data: { user: Partial<User>; roles: UserRoleType[] }) => {
+    if (!data.user.name || !data.user.email) {
+      toast.error('Nome e e-mail são obrigatórios.');
+      return;
+    }
+    if (!data.roles || data.roles.length === 0) {
+      toast.error('Selecione pelo menos um perfil.');
+      return;
+    }
     try {
-      if (!data.user.name || !data.user.email) {
-        toast.error('Nome e email são obrigatórios');
-        return;
-      }
-      if (!data.roles || data.roles.length === 0) {
-        toast.error('Selecione pelo menos um perfil');
-        return;
-      }
-      const created = await inviteUser(data.user);
-      if (data.roles && data.roles.length > 0) {
-        await updateUserRoles(created.id, data.roles);
-      }
-      toast.success('Convite enviado com sucesso.');
+      await apiClient.post('/users/invites', { name: data.user.name, email: data.user.email, roles: data.roles });
+      toast.success(`Convite enviado para ${data.user.email}. O link vale por 72 horas.`);
       setIsInviteDialogOpen(false);
-      await refetch();
+      await loadInvites();
     } catch (e) {
-      const status = (e as any)?.response?.status;
-      toast.error(status === 403 ? 'Você não tem permissão para gerenciar usuários.' : 'Falha ao convidar usuário.');
+      toast.error(getApiError(e, 'Falha ao enviar o convite.').message);
     }
   };
 
@@ -133,8 +214,7 @@ export function UsersSettings() {
       setEditingUser(null);
       await refetch();
     } catch (e) {
-      const status = (e as any)?.response?.status;
-      toast.error(status === 403 ? 'Você não tem permissão para gerenciar usuários.' : 'Falha ao atualizar usuário.');
+      toast.error(getApiError(e, 'Falha ao atualizar usuário.').message);
     }
   };
 
@@ -149,8 +229,7 @@ export function UsersSettings() {
       toast.success(`Usuário ${newStatus === UserStatus.ACTIVE ? 'ativado' : 'desativado'}.`);
       await refetch();
     } catch (e) {
-      const status = (e as any)?.response?.status;
-      toast.error(status === 403 ? 'Você não tem permissão para gerenciar usuários.' : 'Falha ao alterar status do usuário.');
+      toast.error(getApiError(e, 'Falha ao alterar status do usuário.').message);
     }
   };
 
@@ -158,7 +237,7 @@ export function UsersSettings() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Usuários da Empresa (User + UserRole)</CardTitle>
+          <CardTitle>Usuários da empresa</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
@@ -174,17 +253,17 @@ export function UsersSettings() {
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle>Usuários da Empresa (User + UserRole)</CardTitle>
+            <CardTitle>Usuários da empresa</CardTitle>
             <Dialog open={isInviteDialogOpen} onOpenChange={setIsInviteDialogOpen}>
               <DialogTrigger asChild>
                 <Button className="gap-2">
                   <Plus className="w-4 h-4" />
-                  Novo Usuário
+                  Convidar pessoa
                 </Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>Convidar Novo Usuário</DialogTitle>
+                  <DialogTitle>Convidar pessoa para a equipe</DialogTitle>
                 </DialogHeader>
                 <UserInviteDialog open={isInviteDialogOpen} onOpenChange={setIsInviteDialogOpen} onSave={handleInviteSave} />
               </DialogContent>
@@ -192,6 +271,40 @@ export function UsersSettings() {
           </div>
         </CardHeader>
         <CardContent>
+          <p className="mb-4 text-sm text-gray-600">
+            A pessoa recebe um e-mail com um link (válido por 72 horas), completa o cadastro e cria a própria senha.
+            Convites pendentes contam no limite de usuários do plano.
+          </p>
+          {invites.length > 0 && (
+            <div className="mb-5 rounded-lg border border-blue-100 bg-blue-50/50 p-3">
+              <p className="mb-2 text-sm font-medium text-gray-800">Convites pendentes</p>
+              <div className="space-y-2">
+                {invites.map((inv) => (
+                  <div key={inv.id} className="flex flex-col gap-2 rounded-md bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <p className="flex items-center gap-2 text-sm font-medium text-gray-900">
+                        <Mail className="h-4 w-4 text-blue-600" /> {inv.name} · <span className="truncate font-normal text-gray-600">{inv.email}</span>
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        {inv.roles.map((r) => getRoleLabel(r as UserRoleType)).join(', ')} ·{' '}
+                        {inv.status === 'EXPIRED'
+                          ? 'venceu, reenvie para renovar'
+                          : `vence em ${new Date(inv.expiresAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`}
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm" disabled={inviteBusy === inv.id} onClick={() => void resendInvite(inv.id)}>
+                        <RotateCw className="mr-1 h-3.5 w-3.5" /> Reenviar
+                      </Button>
+                      <Button variant="ghost" size="sm" disabled={inviteBusy === inv.id} onClick={() => void revokeInvite(inv.id)}>
+                        <X className="mr-1 h-3.5 w-3.5" /> Cancelar
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="mb-4">
             <input
               className="w-full border rounded px-3 py-2"
@@ -220,7 +333,14 @@ export function UsersSettings() {
                             {user.name.charAt(0).toUpperCase()}
                           </div>
                           <div>
-                            <h4 className="text-gray-900">{user.name}</h4>
+                            <h4 className="flex items-center gap-2 text-gray-900">
+                              {user.name}
+                              {isOwnerUser(user) && (
+                                <Badge className="gap-1 bg-amber-100 text-amber-800">
+                                  <Crown className="h-3 w-3" /> Dono
+                                </Badge>
+                              )}
+                            </h4>
                             <p className="text-sm text-gray-600">{user.email}</p>
                             {user.phone && (
                               <p className="text-sm text-gray-500">{user.phone}</p>
@@ -239,6 +359,17 @@ export function UsersSettings() {
                             <span className="text-sm text-gray-500">Sem perfis definidos</span>
                           )}
                         </div>
+                        {(() => {
+                          const perms = (((user as unknown) as { permissions?: AreaPermissions | null }).permissions) || null;
+                          const limited = perms ? AREA_OPTIONS.filter((a) => perms[a.id]) : [];
+                          if (!limited.length) return null;
+                          return (
+                            <p className="mb-3 text-xs text-amber-800">
+                              Restrições:{' '}
+                              {limited.map((a) => `${a.label} (${perms?.[a.id] === 'view' ? 'só ver' : 'sem acesso'})`).join(' · ')}
+                            </p>
+                          );
+                        })()}
 
                         <div className="grid grid-cols-2 gap-4 text-sm mb-3">
                           <div>
@@ -287,9 +418,21 @@ export function UsersSettings() {
                         >
                           <Edit className="w-4 h-4" />
                         </Button>
-                        <Button variant="outline" size="sm" onClick={() => toggleUserStatus(user)}>
-                          {user.status === UserStatus.ACTIVE ? 'Desativar' : 'Ativar'}
-                        </Button>
+                        {!isOwnerUser(user) && user.id !== currentUserId && (
+                          <Button variant="outline" size="sm" onClick={() => setPermUser(user)} title="Permissões por área">
+                            <ShieldCheck className="w-4 h-4" />
+                          </Button>
+                        )}
+                        {!isOwnerUser(user) && (
+                          <Button variant="outline" size="sm" onClick={() => toggleUserStatus(user)}>
+                            {user.status === UserStatus.ACTIVE ? 'Desativar' : 'Ativar'}
+                          </Button>
+                        )}
+                        {iAmOwner && !isOwnerUser(user) && user.status === UserStatus.ACTIVE && roles.includes(UserRoleType.ADMINISTRATIVO) && (
+                          <Button variant="ghost" size="sm" onClick={() => { setTransferUser(user); setTransferPassword(''); }}>
+                            <Crown className="mr-1 h-3.5 w-3.5" /> Tornar Dono
+                          </Button>
+                        )}
                       </div>
                     </div>
                   </CardContent>
@@ -299,7 +442,7 @@ export function UsersSettings() {
           </div>
 
           <div className="mt-6 p-4 bg-blue-50 rounded-lg">
-            <p className="text-sm text-blue-900 mb-2">💡 Perfis de Usuário (UserRole)</p>
+            <p className="text-sm text-blue-900 mb-2">💡 Perfis de usuário</p>
             <p className="text-sm text-blue-700">
               <strong>ADMINISTRATIVO:</strong> Configura empresa, inventário, Mídia Kit, gerencia
               usuários
@@ -310,10 +453,41 @@ export function UsersSettings() {
               <strong>COMERCIAL:</strong> Propostas, Clientes, Campanhas, Mensagens, Reservas
               <br />
               <strong>TI:</strong> Integrações (API, Webhooks, WhatsApp), logs técnicos
+              <br />
+              <strong>Dono:</strong> quem cadastrou a empresa (ou recebeu a posse). Tem acesso total e não pode ser rebaixado.
+              <br />
+              Use o escudo ao lado de cada pessoa para deixar áreas só para ver ou sem acesso.
             </p>
           </div>
         </CardContent>
       </Card>
+
+      <UserPermissionsDialog
+        open={!!permUser}
+        userName={permUser?.name ?? ''}
+        initial={(((permUser as unknown) as { permissions?: AreaPermissions | null }) || {}).permissions}
+        onClose={() => setPermUser(null)}
+        onSave={savePermissions}
+      />
+
+      <Dialog open={!!transferUser} onOpenChange={(o) => !o && setTransferUser(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Transferir a posse da empresa</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-gray-600">
+            <strong>{transferUser?.name}</strong> passa a ser o Dono: não pode ser rebaixado nem desativado por outros
+            administradores. Você continua Administrativo. Digite sua senha para confirmar.
+          </p>
+          <Input type="password" value={transferPassword} onChange={(e) => setTransferPassword(e.target.value)} placeholder="Sua senha" autoComplete="current-password" />
+          <div className="mt-2 flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setTransferUser(null)} disabled={transferBusy}>Cancelar</Button>
+            <Button onClick={() => void confirmTransfer()} disabled={transferBusy || !transferPassword}>
+              {transferBusy ? 'Transferindo…' : 'Transferir posse'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Dialog de edição */}
       {editingUser && (

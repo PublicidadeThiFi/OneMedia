@@ -31,6 +31,7 @@ const Login = lazy(() => import('./pages/login'));
 const VerifyEmail = lazy(() => import('./pages/verify-email'));
 const ForgotPassword = lazy(() => import('./pages/forgot-password'));
 const ResetPassword = lazy(() => import('./pages/reset-password'));
+const Convite = lazy(() => import('./pages/convite'));
 const Dashboard = lazy(() => import('./pages/dashboard'));
 const Contato = lazy(() => import('./pages/contato'));
 const Termos = lazy(() => import('./pages/termos'));
@@ -353,6 +354,8 @@ export default function App() {
         return wrap('auth', <Suspended><Login /></Suspended>);
       case '/forgot-password':
         return wrap('auth', <Suspended><ForgotPassword /></Suspended>);
+      case '/convite':
+        return wrap('auth', <Suspended><Convite /></Suspended>);
       case '/reset-password':
         return wrap('auth', <Suspended><ResetPassword /></Suspended>);
       case '/verify-email':
