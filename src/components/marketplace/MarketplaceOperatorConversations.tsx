@@ -1,3 +1,5 @@
+import './marketplace-conversations.css';
+import { useTutorialDemo } from '../../tutorials/useTutorialDemo';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   Building2,
@@ -77,6 +79,7 @@ function OperatorMessage({ message }: { message: MarketplaceConversationMessage 
 }
 
 export function MarketplaceOperatorConversations() {
+  const tutorialDemo = useTutorialDemo('messages');
   const [conversations, setConversations] = useState<MarketplaceConversationSummary[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [messages, setMessages] = useState<MarketplaceConversationMessage[]>([]);
@@ -202,7 +205,7 @@ export function MarketplaceOperatorConversations() {
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-gray-50 p-4 md:p-6">
-      <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div className="moc-header" data-tour="messages-context">
         <div>
           <p className="text-sm font-medium text-indigo-600">Marketplace OneMedia</p>
           <h2 className="mt-1 text-2xl font-semibold text-gray-950">Conversas com anunciantes</h2>
@@ -214,15 +217,15 @@ export function MarketplaceOperatorConversations() {
           type="button"
           onClick={() => setVersion((value) => value + 1)}
           disabled={loadingList}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+          className="moc-refresh"
         >
           <RefreshCw className={`h-4 w-4 ${loadingList ? 'animate-spin' : ''}`} />
           Atualizar
         </button>
       </div>
 
-      <div className="grid min-h-0 flex-1 gap-5 lg:grid-cols-[360px_minmax(0,1fr)]">
-        <aside className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+      <div className="moc-grid">
+        <aside className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm" data-tour="messages-list">
           <div className="border-b border-gray-200 p-4">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
@@ -290,7 +293,7 @@ export function MarketplaceOperatorConversations() {
           </div>
         </aside>
 
-        <section className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+        <section className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm" data-tour="messages-thread">
           {selected ? (
             <>
               <header className="flex flex-col gap-3 border-b border-gray-200 p-5 md:flex-row md:items-center md:justify-between">
@@ -336,6 +339,7 @@ export function MarketplaceOperatorConversations() {
               </div>
 
               <form
+                data-tour="messages-send"
                 onSubmit={send}
                 className="border-t border-gray-200 p-4 pr-[5.75rem] pb-[calc(1rem+env(safe-area-inset-bottom))]"
               >
@@ -375,6 +379,15 @@ export function MarketplaceOperatorConversations() {
             <div className="flex h-full flex-col items-center justify-center p-6 text-center">
               <MessageSquareText className="h-10 w-10 text-gray-300" />
               <p className="mt-3 text-sm text-gray-500">Selecione uma conversa.</p>
+              {tutorialDemo ? (
+                <div className="moc-demo-composer" data-tour="messages-send">
+                  <span className="moc-demo-badge">Exemplo do tutorial</span>
+                  <textarea disabled rows={2} placeholder="Aqui você escreve a resposta ao anunciante…" />
+                  <button type="button" disabled aria-label="Enviar mensagem (exemplo)">
+                    <Send className="h-5 w-5" />
+                  </button>
+                </div>
+              ) : null}
             </div>
           )}
         </section>

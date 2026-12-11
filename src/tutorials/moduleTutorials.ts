@@ -877,6 +877,162 @@ export const tutorialDefinitions: Record<TutorialModuleKey, TutorialDefinition> 
       }),
     ],
   }),
+  'marketplace-inquiries': createTutorial({
+    moduleKey: 'marketplace-inquiries',
+    title: 'Solicitações do Marketplace',
+    version: 1,
+    steps: [
+      step({
+        id: 'inquiries-overview',
+        order: 1,
+        title: 'Pedidos dos anunciantes',
+        description:
+          'Aqui chegam os pedidos que anunciantes fazem pelos seus pontos publicados no Marketplace. Use Atualizar para ver os mais novos.',
+        target: '[data-tour="inquiries-overview"]',
+        placement: 'bottom',
+      }),
+      step({
+        id: 'inquiries-filters',
+        order: 2,
+        title: 'Buscar e filtrar',
+        description:
+          'Procure por cliente, e-mail, ponto ou cidade e filtre pelo andamento (novo, em análise, contatado, convertido, recusado).',
+        target: '[data-tour="inquiries-filters"]',
+        placement: 'bottom',
+      }),
+      step({
+        id: 'inquiries-list',
+        order: 3,
+        title: 'Lista de solicitações',
+        description:
+          'Cada linha mostra o ponto, quem pediu, o período e a situação. Clique numa solicitação para abrir os detalhes ao lado.',
+        target: '[data-tour="inquiries-list"]',
+        placement: 'right',
+      }),
+      step({
+        id: 'inquiries-details',
+        order: 4,
+        title: 'Detalhes do pedido',
+        description:
+          'Veja período, tipo de campanha, contato do anunciante e as observações que ele deixou.',
+        target: '[data-tour="inquiries-details"]',
+        placement: 'left',
+      }),
+      step({
+        id: 'inquiries-actions',
+        order: 5,
+        title: 'Atender e converter',
+        description:
+          'Abra a conversa, marque o andamento e, quando fechar negócio, clique em Converter em proposta: o cliente e a proposta em rascunho são criados para você revisar.',
+        target: '[data-tour="inquiries-actions"]',
+        placement: 'left',
+      }),
+    ],
+  }),
+  'marketplace-management': createTutorial({
+    moduleKey: 'marketplace-management',
+    title: 'Gestão do Marketplace',
+    version: 1,
+    steps: [
+      step({
+        id: 'mm-overview',
+        order: 1,
+        title: 'Seus pontos no Marketplace',
+        description:
+          'Esta página controla o que aparece publicamente no Marketplace da OneMedia: quais pontos, com quais textos e em que ordem.',
+        target: '[data-tour="mm-overview"]',
+        placement: 'bottom',
+      }),
+      step({
+        id: 'mm-tabs',
+        order: 2,
+        title: 'Pontos e denúncias',
+        description:
+          'Alterne entre os pontos publicáveis e as denúncias recebidas. Use a busca para achar um ponto pelo nome.',
+        target: '[data-tour="mm-tabs"]',
+        placement: 'bottom',
+      }),
+      step({
+        id: 'mm-points',
+        order: 3,
+        title: 'Escolha um ponto',
+        description:
+          'Cada cartão mostra se o ponto está em rascunho ou publicado e se está pronto ou com pendências. Clique para editar.',
+        target: '[data-tour="mm-points"]',
+        placement: 'right',
+      }),
+      step({
+        id: 'mm-editor',
+        order: 4,
+        title: 'Pendências e textos públicos',
+        description:
+          'Se faltar algo (coordenadas, face ativa, preço, foto, descrição), clique no item ou em "Resolver tudo passo a passo": um guia leva você a cada dado e confere depois que você salvar.',
+        target: '[data-tour="mm-editor"]',
+        placement: 'left',
+      }),
+      step({
+        id: 'mm-status',
+        order: 5,
+        title: 'Publicar',
+        description:
+          'Com tudo preenchido, mude o status para Publicado e salve. A prioridade define a ordem nos destaques (maior aparece antes).',
+        target: '[data-tour="mm-status"]',
+        placement: 'top',
+      }),
+    ],
+  }),
+  assistant: createTutorial({
+    moduleKey: 'assistant',
+    title: 'Assistente OneMedia',
+    version: 1,
+    steps: [
+      step({
+        id: 'assistant-header',
+        order: 1,
+        title: 'Seu assistente',
+        description:
+          'O assistente conhece os dados da sua empresa e a tela em que você está. Ele responde dúvidas, faz resumos e executa tarefas por você.',
+        target: '[data-tour="assistant-header"]',
+        placement: 'left',
+      }),
+      step({
+        id: 'assistant-messages',
+        order: 2,
+        title: 'O que dá para pedir',
+        description:
+          'Exemplos: "quais faturas estão vencidas?", "monte uma proposta para a Padaria com 3 outdoors em janeiro", "quais pontos estão livres em março?", "resuma as campanhas desta semana". As respostas e os cartões aparecem aqui.',
+        target: '[data-tour="assistant-messages"]',
+        placement: 'left',
+      }),
+      step({
+        id: 'assistant-composer',
+        order: 3,
+        title: 'Escreva ou fale',
+        description:
+          'Digite o pedido e aperte Enter (Shift+Enter quebra a linha). Quanto mais detalhe (cliente, pontos, datas), melhor o resultado.',
+        target: '[data-tour="assistant-composer"]',
+        placement: 'top',
+      }),
+      step({
+        id: 'assistant-tools',
+        order: 4,
+        title: 'Anexo, voz e nova conversa',
+        description:
+          'O clipe anexa arquivos (planilha de pontos, PDF de PI, fotos). O microfone dita o pedido por voz. "Nova" começa uma conversa do zero.',
+        target: '[data-tour="assistant-tools"]',
+        placement: 'top',
+      }),
+      step({
+        id: 'assistant-confirm',
+        order: 5,
+        title: 'Nada muda sem você confirmar',
+        description:
+          'Consultas são feitas na hora. Tudo que cria ou altera dados (proposta, cliente, reserva) aparece primeiro para você revisar e confirmar. Para rever este passo a passo, clique no "?" no topo do chat.',
+        target: '[data-tour="assistant-confirm"]',
+        placement: 'top',
+      }),
+    ],
+  }),
   'proposals-create-flow': createTutorial({
     moduleKey: 'proposals-create-flow',
     scopeModuleKey: 'proposals',
@@ -1437,6 +1593,9 @@ const activeTutorialModuleKeys = new Set<TutorialModuleKey>([
   'activities',
   'settings',
   'superadmin',
+  'marketplace-inquiries',
+  'marketplace-management',
+  'assistant',
   'proposals-create-flow',
   'mediamap-move-flow',
   'mediamap-create-flow',

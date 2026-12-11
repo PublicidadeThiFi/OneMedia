@@ -12,14 +12,31 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from './ui/alert-dialog';
-import { Product, ProductType, ProductWritePayload } from '../types';
+import { Product, ProductType, ProductWritePayload, PriceType } from '../types';
 import { useProducts } from '../hooks/useProducts';
 import { ProductFiltersBar } from './products/ProductFiltersBar';
 import { ProductsGrid } from './products/ProductsGrid';
+import { useTutorialDemo } from '../tutorials/useTutorialDemo';
 import { ProductFormDialog } from './products/ProductFormDialog';
 import { toast } from 'sonner';
 
 const PAGE_SIZE = 40;
+
+const DEMO_PRODUCTS: Product[] = [
+  {
+    id: 'tutorial-demo-product',
+    companyId: '',
+    name: 'Instalação de lona (exemplo)',
+    description: 'Exemplo do tutorial. Não é salvo.',
+    category: 'Produção',
+    type: ProductType.SERVICO,
+    priceType: PriceType.UNITARIO,
+    basePrice: 450,
+    isAdditional: true,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  },
+];
 
 export function Products() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -46,6 +63,8 @@ export function Products() {
     totalPages,
     stats,
   } = useProducts(params);
+  const tutorialDemo = useTutorialDemo('products');
+  const showProductsDemo = tutorialDemo && !loading && products.length === 0;
 
   // Dialogs
   const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
@@ -191,7 +210,11 @@ export function Products() {
       )}
 
       {/* Grade de Produtos */}
-      <ProductsGrid products={products} onEditProduct={handleEditProduct} onDeleteProduct={handleDeleteProduct} />
+      {showProductsDemo ? (
+        <ProductsGrid products={DEMO_PRODUCTS} onEditProduct={() => undefined} onDeleteProduct={() => undefined} demo />
+      ) : (
+        <ProductsGrid products={products} onEditProduct={handleEditProduct} onDeleteProduct={handleDeleteProduct} />
+      )}
 
       {/* Paginação */}
       {totalPages > 1 && (
