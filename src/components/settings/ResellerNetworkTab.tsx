@@ -28,7 +28,16 @@ type Partnership = {
   sharedPointsCount: number;
   acceptedAt?: string | null;
 };
-type CatalogUnit = { id: string; label: string; unitType: string; repasseMonth: number | null; repassePeriod: number | null; available: boolean | null };
+type CatalogUnit = {
+  id: string;
+  label: string;
+  unitType: string;
+  repasseMonth: number | null;
+  repassePeriod: number | null;
+  tablePeriod?: number | null;
+  priced?: boolean;
+  available: boolean | null;
+};
 type CatalogPoint = { id: string; name: string; type: string; city: string; units: CatalogUnit[] };
 type Order = {
   id: string;
@@ -39,7 +48,16 @@ type Order = {
   endDate: string;
   items: Array<{ mediaUnitId: string; label: string; unitPrice: number }>;
   totalAmount: number;
-  status: 'SENT' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED';
+  /** Só o revendedor recebe: preço de venda ao cliente dele e a margem. */
+  saleAmount?: number | null;
+  margin?: number | null;
+  holdUntil?: string | null;
+  progress?: {
+    stage: string;
+    proposalStatus: string | null;
+    campaign: { id: string; status: string; startDate: string; endDate: string; faces: number; checkInPhotos: number } | null;
+  } | null;
+  status: 'SENT' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED' | 'EXPIRED';
   note: string | null;
   decisionNote: string | null;
   ownerProposalId: string | null;
@@ -52,7 +70,19 @@ const STATUS_LABEL: Record<Order['status'], string> = {
   ACCEPTED: 'Aceito',
   REJECTED: 'Recusado',
   CANCELLED: 'Cancelado',
+  EXPIRED: 'Vencido (sem resposta no prazo)',
 };
+
+function formatHold(iso?: string | null) {
+  if (!iso) return '';
+  return new Date(iso).toLocaleString('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 
 function errorMessage(e: any, fallback: string) {
   const m = e?.response?.data?.message;
@@ -131,8 +161,8 @@ export function ResellerNetworkTab() {
               { text: 'Quem é dono dos pontos define o repasse (%) combinado com o parceiro, clica em "Convidar revendedor" e envia o código gerado (por WhatsApp ou e-mail). O percentual não é fixo nem definido por lei: é um acordo entre vocês e pode ser mudado depois.' },
               { text: 'O parceiro precisa ter conta no OneMedia (qualquer plano). Ele digita o código em "Recebeu um código?" e clica em Entrar. A parceria fica ativa e aparece o nome da empresa dele aqui.' },
               { text: 'O dono escolhe quais pontos libera para esse parceiro e o percentual de repasse. Exemplo: com 80%, um ponto de R$ 1.000 por mês custa R$ 800 para o parceiro, que pode vender pelo preço que quiser.' },
-              { text: 'O parceiro escolhe o período, vê só os pontos livres e envia o pedido.' },
-              { text: 'Quando o dono aceita, o pedido vira um rascunho de proposta na conta dele, e na conta do parceiro aparece uma conta a pagar no Financeiro com o valor do repasse.' },
+              { text: 'O parceiro escolhe o período, vê só os pontos livres com o preço de tabela e o repasse, informa o preço de venda (para ver a margem) e envia o pedido. As faces ficam pré-reservadas (48 horas, salvo outro prazo da plataforma) esperando o dono responder.' },
+              { text: 'Quando o dono aceita, o pedido vira um rascunho de proposta na conta dele, e na conta do parceiro aparece uma conta a pagar no Financeiro com o valor do repasse. Os dois acompanham a campanha aqui, e o parceiro copia o link com as fotos de checking para o cliente dele.' },
               { text: 'O pagamento entre vocês é combinado e feito fora da plataforma (Pix, boleto etc.). Depois, o parceiro marca a conta como paga.' },
             ]}
             footer="Ninguém vê os seus clientes, preços internos ou pontos que você não liberou. Você pode encerrar a parceria quando quiser."
@@ -233,6 +263,31 @@ export function ResellerNetworkTab() {
                   {formatDateBR(o.startDate)} a {formatDateBR(o.endDate)} · {o.items.length} face(s) · repasse {formatBRL(o.totalAmount)}
                 </p>
                 <p className="text-xs text-gray-500">{o.items.map((i) => i.label).join(' · ')}</p>
+                {o.role === 'RESELLER' && o.saleAmount != null && (
+                  <p className="text-xs text-gray-700">
+                    Venda ao cliente {formatBRL(o.saleAmount)} · sua margem{' '}
+                    <span style={{ color: (o.margin ?? 0) >= 0 ? '#15803d' : '#b91c1c', fontWeight: 600 }}>{formatBRL(o.margin ?? 0)}</span>
+                  </p>
+                )}
+                {o.status === 'SENT' && o.holdUntil && (
+                  <p className="text-xs text-amber-700">
+                    Faces pré-reservadas até {formatHold(o.holdUntil)}.{' '}
+                    {o.role === 'OWNER' ? 'Sem resposta até lá, o pedido vence e as faces ficam livres.' : 'Se o parceiro não responder até lá, o pedido vence.'}
+                  </p>
+                )}
+                {o.status === 'ACCEPTED' && o.progress && (
+                  <div className="rounded-md bg-gray-50 p-2 text-xs text-gray-700 space-y-0.5">
+                    <p>
+                      <span className="font-medium">Andamento:</span> {o.progress.stage}
+                    </p>
+                    {o.progress.campaign && (
+                      <p>
+                        Campanha de {formatDateBR(o.progress.campaign.startDate)} a {formatDateBR(o.progress.campaign.endDate)} · checking{' '}
+                        {o.progress.campaign.checkInPhotos} de {o.progress.campaign.faces} foto(s)
+                      </p>
+                    )}
+                  </div>
+                )}
                 {o.note && <p className="text-xs text-gray-500">Obs.: {o.note}</p>}
                 {o.decisionNote && <p className="text-xs text-gray-500">Resposta: {o.decisionNote}</p>}
                 <div className="flex flex-wrap gap-2 pt-1">
@@ -257,6 +312,28 @@ export function ResellerNetworkTab() {
                   {o.role === 'RESELLER' && o.status === 'SENT' && (
                     <Button size="sm" variant="outline" disabled={busy === `can-${o.id}`} onClick={() => void run(`can-${o.id}`, () => apiClient.post(`/reseller/orders/${o.id}/cancel`), 'Pedido cancelado.')}>
                       Cancelar pedido
+                    </Button>
+                  )}
+                  {o.status === 'ACCEPTED' && o.progress?.campaign && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy === `trk-${o.id}`}
+                      onClick={() =>
+                        void run(`trk-${o.id}`, async () => {
+                          const res = await apiClient.get<{ url: string | null }>(`/reseller/orders/${o.id}/tracking-link`);
+                          const url = res.data?.url;
+                          if (!url) throw new Error('Link indisponível.');
+                          try {
+                            await navigator.clipboard.writeText(url);
+                            toast.success('Link de acompanhamento copiado. Ele mostra o andamento e as fotos, sem valores.');
+                          } catch {
+                            window.open(url, '_blank', 'noopener');
+                          }
+                        })
+                      }
+                    >
+                      Copiar link de acompanhamento
                     </Button>
                   )}
                   {o.role === 'OWNER' && o.ownerProposalId && (
@@ -397,6 +474,8 @@ function ResellerOrderForm({ partnerships, onSent }: { partnerships: Partnership
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [catalog, setCatalog] = useState<CatalogPoint[] | null>(null);
+  const [holdHours, setHoldHours] = useState<number>(48);
+  const [salePrice, setSalePrice] = useState('');
   const [loadingCatalog, setLoadingCatalog] = useState(false);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [clientLabel, setClientLabel] = useState('');
@@ -409,10 +488,11 @@ function ResellerOrderForm({ partnerships, onSent }: { partnerships: Partnership
     setLoadingCatalog(true);
     setChosen(new Set());
     try {
-      const res = await apiClient.get<{ points: CatalogPoint[] }>(`/reseller/partnerships/${partnershipId}/catalog`, {
+      const res = await apiClient.get<{ points: CatalogPoint[]; holdHours?: number }>(`/reseller/partnerships/${partnershipId}/catalog`, {
         params: periodOk ? { startDate, endDate } : {},
       });
       setCatalog(res.data?.points ?? []);
+      if (res.data?.holdHours) setHoldHours(res.data.holdHours);
     } catch (e) {
       toast.error(errorMessage(e, 'Não foi possível carregar os pontos do parceiro.'));
     } finally {
@@ -420,21 +500,39 @@ function ResellerOrderForm({ partnerships, onSent }: { partnerships: Partnership
     }
   };
 
-  const total = useMemo(() => {
-    if (!catalog) return 0;
+  const { total, table } = useMemo(() => {
+    if (!catalog) return { total: 0, table: 0 };
     let sum = 0;
-    for (const pt of catalog) for (const u of pt.units) if (chosen.has(u.id)) sum += u.repassePeriod ?? 0;
-    return Math.round(sum * 100) / 100;
+    let tab = 0;
+    for (const pt of catalog)
+      for (const u of pt.units)
+        if (chosen.has(u.id)) {
+          sum += u.repassePeriod ?? 0;
+          tab += u.tablePeriod ?? 0;
+        }
+    return { total: Math.round(sum * 100) / 100, table: Math.round(tab * 100) / 100 };
   }, [catalog, chosen]);
+  const saleValue = salePrice.trim() ? Number(salePrice.replace(/\./g, '').replace(',', '.')) : null;
+  const saleOk = saleValue === null || (Number.isFinite(saleValue) && saleValue >= 0);
+  const margin = saleValue !== null && Number.isFinite(saleValue) ? Math.round((saleValue - total) * 100) / 100 : null;
 
   const send = async () => {
     setSending(true);
     try {
-      await apiClient.post('/reseller/orders', { partnershipId, startDate, endDate, clientLabel, note, mediaUnitIds: [...chosen] });
-      toast.success('Pedido enviado ao parceiro.');
+      await apiClient.post('/reseller/orders', {
+        partnershipId,
+        startDate,
+        endDate,
+        clientLabel,
+        note,
+        mediaUnitIds: [...chosen],
+        saleAmount: saleValue,
+      });
+      toast.success(`Pedido enviado. As faces ficam reservadas por ${holdHours} horas esperando o parceiro.`);
       setChosen(new Set());
       setClientLabel('');
       setNote('');
+      setSalePrice('');
       await onSent();
       await loadCatalog();
     } catch (e) {
@@ -486,7 +584,7 @@ function ResellerOrderForm({ partnerships, onSent }: { partnerships: Partnership
                     <label key={u.id} className={`flex items-center gap-2 py-1 ${u.available === false ? 'opacity-50' : 'cursor-pointer'}`}>
                       <input
                         type="checkbox"
-                        disabled={!periodOk || u.available === false || u.repassePeriod === null}
+                        disabled={!periodOk || u.available === false || u.repasseMonth === null}
                         checked={chosen.has(u.id)}
                         onChange={(e) => {
                           const next = new Set(chosen);
@@ -497,8 +595,11 @@ function ResellerOrderForm({ partnerships, onSent }: { partnerships: Partnership
                       />
                       <span>{u.label}</span>
                       <span className="text-gray-500 text-xs">
-                        {u.repasseMonth !== null ? `${formatBRL(u.repasseMonth)}/mês` : 'sem preço'}
-                        {u.repassePeriod !== null ? ` · ${formatBRL(u.repassePeriod)} no período` : ''}
+                        {u.repasseMonth === null
+                          ? 'sob consulta (peça o valor ao parceiro)'
+                          : u.repassePeriod !== null
+                            ? `tabela ${formatBRL(u.tablePeriod ?? 0)} · repasse ${formatBRL(u.repassePeriod)} no período`
+                            : `repasse ${formatBRL(u.repasseMonth)}/mês`}
                         {u.available === false ? ' · ocupada' : ''}
                       </span>
                     </label>
@@ -514,17 +615,47 @@ function ResellerOrderForm({ partnerships, onSent }: { partnerships: Partnership
                   <Input id="rs-client" placeholder="Nome do seu cliente" value={clientLabel} onChange={(e) => setClientLabel(e.target.value)} />
                 </div>
                 <div className="space-y-1">
+                  <Label htmlFor="rs-sale">Preço de venda ao seu cliente (opcional)</Label>
+                  <Input
+                    id="rs-sale"
+                    inputMode="decimal"
+                    placeholder="Ex.: 5000"
+                    value={salePrice}
+                    onChange={(e) => setSalePrice(e.target.value)}
+                  />
+                  <p className="text-xs text-gray-500">Só você vê. Serve para calcular sua margem.</p>
+                </div>
+                <div className="space-y-1">
                   <Label htmlFor="rs-note">Observação para o parceiro (opcional)</Label>
                   <Input id="rs-note" value={note} onChange={(e) => setNote(e.target.value)} />
                 </div>
               </div>
             )}
             {periodOk && (
-              <div className="flex flex-wrap items-center gap-3">
-                <Button disabled={sending || chosen.size === 0 || !clientLabel.trim()} onClick={() => void send()}>
-                  {sending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}Enviar pedido ({chosen.size} face(s))
-                </Button>
-                <span className="text-sm text-gray-600">Repasse ao parceiro: {formatBRL(total)}</span>
+              <div className="space-y-2">
+                <div className="rounded-md border p-3 text-sm grid gap-1" style={{ gridTemplateColumns: '1fr auto' }}>
+                  <span className="text-gray-600">Tabela do parceiro no período</span>
+                  <span className="font-medium" style={{ textAlign: 'right' }}>{formatBRL(table)}</span>
+                  <span className="text-gray-600">Você paga ao parceiro (repasse)</span>
+                  <span className="font-medium" style={{ textAlign: 'right' }}>{formatBRL(total)}</span>
+                  {margin !== null && (
+                    <>
+                      <span className="text-gray-600">Sua margem</span>
+                      <span className="font-semibold" style={{ textAlign: 'right', color: margin >= 0 ? '#15803d' : '#b91c1c' }}>
+                        {formatBRL(margin)}
+                        {saleValue ? ` (${Math.round((margin / saleValue) * 100)}%)` : ''}
+                      </span>
+                    </>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button disabled={sending || chosen.size === 0 || !clientLabel.trim() || !saleOk} onClick={() => void send()}>
+                    {sending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}Enviar pedido ({chosen.size} face(s))
+                  </Button>
+                  <span className="text-xs text-gray-500">
+                    Ao enviar, as faces ficam reservadas para você por {holdHours} horas enquanto o parceiro responde.
+                  </span>
+                </div>
               </div>
             )}
           </div>
