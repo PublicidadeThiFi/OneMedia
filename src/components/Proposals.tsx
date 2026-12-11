@@ -137,6 +137,23 @@ export function Proposals({ onNavigate }: ProposalsProps) {
     setIsPiImportOpen(true);
   }, []);
 
+  // Aviso "Ofereça renovação": /app/proposals?renewFrom=<proposalId> cria a cópia em rascunho e abre.
+  useEffect(() => {
+    const readRenew = () => {
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get('renewFrom');
+      if (!id) return;
+      params.delete('renewFrom');
+      const next = params.toString();
+      window.history.replaceState({}, '', `${window.location.pathname}${next ? `?${next}` : ''}`);
+      void handleDuplicateProposal({ id } as Proposal);
+    };
+    readRenew();
+    window.addEventListener('onemedia:navigate', readRenew);
+    return () => window.removeEventListener('onemedia:navigate', readRenew);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Deep-link: /app/proposals?new=1&mediaPointId=... ou seleção do Mídia Map (Etapa 4)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
