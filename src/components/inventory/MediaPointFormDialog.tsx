@@ -188,12 +188,14 @@ interface MediaPointFormDialogProps {
   onOpenChange: (open: boolean) => void;
   mediaPoint?: MediaPoint | null;
   initialData?: Partial<MediaPoint> | null;
+  /** Ponto por foto: fotos já escolhidas, que entram na galeria e dão a localização. */
+  initialImageFiles?: File[] | null;
   onSave: (data: Partial<MediaPoint>, imageFile?: File | null, videoFile?: File | null) => Promise<any> | void;
   onDeleteAsset?: (mediaPointId: string, assetId: string) => Promise<any> | void;
   onEnqueueUploads?: (args: { pointId: string; pointName: string; imageFiles: File[]; videoFiles: File[] }) => Promise<any> | void;
 }
 
-export function MediaPointFormDialog({ open, onOpenChange, mediaPoint, initialData, onSave, onDeleteAsset, onEnqueueUploads }: MediaPointFormDialogProps) {
+export function MediaPointFormDialog({ open, onOpenChange, mediaPoint, initialData, initialImageFiles, onSave, onDeleteAsset, onEnqueueUploads }: MediaPointFormDialogProps) {
   const { company, entitlements, refreshEntitlements } = useCompany() as any;
   const { openModuleTutorial } = useTutorial();
   const fileLimits = (entitlements as any)?.limits?.file;
@@ -449,11 +451,16 @@ export function MediaPointFormDialog({ open, onOpenChange, mediaPoint, initialDa
         ...sanitizeMediaPointPayload(initialData ?? {}),
       };
       setFormData(merged);
+      formDataRef.current = merged;
       setPointSnapshot(merged);
       setType((merged.type as MediaType) || MediaType.OOH);
-      setImageFiles([]);
-      setImagePreviews([]);
+      const startFiles = open && initialImageFiles?.length ? initialImageFiles : [];
+      setImageFiles(startFiles);
+      setImagePreviews(startFiles.map((file) => URL.createObjectURL(file)));
       setExistingImageAssets([]);
+      if (startFiles.length) {
+        window.setTimeout(() => void applyLocationFromPhotos(startFiles, { offerCurrentLocation: true }), 60);
+      }
 
       setVideoFiles([]);
       setVideoPreviews([]);
@@ -468,7 +475,7 @@ export function MediaPointFormDialog({ open, onOpenChange, mediaPoint, initialDa
     lastAutoRef.current = null;
     setGeoError(null);
     setGeoLoading(false);
-  }, [mediaPoint, open, initialData]);
+  }, [mediaPoint, open, initialData, initialImageFiles]);
 
   useEffect(() => {
     formDataRef.current = formData;
@@ -607,14 +614,23 @@ export function MediaPointFormDialog({ open, onOpenChange, mediaPoint, initialDa
   };
 
   // Ponto por foto: a localização gravada pela câmera preenche o mapa e o endereço.
-  const applyLocationFromPhotos = async (files: File[]) => {
+  const applyLocationFromPhotos = async (files: File[], opts?: { offerCurrentLocation?: boolean }) => {
     let gps: { lat: number; lng: number } | null = null;
     try {
       gps = await readGpsFromFiles(files);
     } catch {
       gps = null;
     }
-    if (!gps) return;
+    if (!gps) {
+      // Celular costuma tirar o GPS da foto ao enviar: oferece a localização de agora.
+      if (opts?.offerCurrentLocation) {
+        toast.info('A foto não trouxe a localização. Está no ponto agora?', {
+          duration: 12000,
+          action: { label: 'Usar minha localização', onClick: () => useCurrentLocation() },
+        });
+      }
+      return;
+    }
     const point = gps;
     const current = formDataRef.current;
     const filled = (v: unknown) => v !== null && v !== undefined && v !== '';
