@@ -8,6 +8,7 @@ import { Checkbox } from '../ui/checkbox';
 import { Calendar } from '../ui/calendar';
 import apiClient from '../../lib/apiClient';
 import { ProposalItem, ProposalItemDiscountApplyTo } from '../../types';
+import { formatMoney } from '../../lib/format';
 
 interface ProposalItemEditDialogProps {
   open: boolean;
@@ -22,7 +23,7 @@ type OccupationMode = '15' | '30' | 'custom';
 
 function formatPrice(value: number): string {
   const n = Number.isFinite(value) ? value : 0;
-  return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  return formatMoney(n);
 }
 
 function parseLocalDate(yyyyMmDd: string) {

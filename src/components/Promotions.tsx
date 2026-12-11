@@ -23,12 +23,13 @@ import {
   type PromotionScope,
   type PromotionsMeta,
 } from '../lib/promotionsApi';
+import { formatMoney } from '../lib/format';
 
 type CheckedState = boolean | 'indeterminate';
 
 function toMoney(value?: number | null) {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
-  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  return formatMoney(value);
 }
 
 function formatPromotion(p: PromotionRecord) {
