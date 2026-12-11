@@ -1,0 +1,44 @@
+/* Dashboard resumo: o CSS do Tailwind é pré-gerado, então as classes novas ficam aqui. */
+.dh-actions { display: grid; gap: 12px; grid-template-columns: 1fr; }
+@media (min-width: 640px) { .dh-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .dh-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1280px) { .dh-actions { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+
+.dh-action { display: flex; flex-direction: column; justify-content: space-between; border-radius: 12px; border: 1px solid #fde68a; background: #fffbeb; padding: 16px; }
+.dh-action--urgent { border-color: #fecaca; background: #fef2f2; }
+.dh-action__count { font-size: 24px; line-height: 32px; font-weight: 600; color: #92400e; }
+.dh-action--urgent .dh-action__count { color: #b91c1c; }
+
+.dh-metrics { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 1024px) { .dh-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.dh-metric { text-align: left; border-radius: 12px; border: 1px solid #e5e7eb; background: #fff; padding: 16px; transition: border-color .15s, box-shadow .15s; }
+.dh-metric:hover { border-color: #c7d2fe; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+@media (min-width: 768px) { .dh-metric { padding: 20px; } }
+.dh-metric__value { margin-top: 8px; font-size: 24px; line-height: 32px; font-weight: 600; color: #111827; font-variant-numeric: tabular-nums; }
+@media (min-width: 768px) { .dh-metric__value { font-size: 30px; line-height: 36px; } }
+.dh-pill { white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; border-radius: 9999px; padding: 2px 6px; font-weight: 500; font-size: 12px; }
+.dh-pill--good { background: #f0fdf4; color: #15803d; }
+.dh-pill--warn { background: #fffbeb; color: #b45309; }
+.dh-pill--neutral { background: #f3f4f6; color: #374151; }
+
+.dh-skeleton { border-radius: 12px; border: 1px solid #f3f4f6; background: #f9fafb; animation: dh-pulse 1.6s ease-in-out infinite; }
+@keyframes dh-pulse { 50% { opacity: .5; } }
+
+.dh-bottom { display: grid; gap: 16px; grid-template-columns: 1fr; }
+@media (min-width: 1024px) {
+  .dh-bottom { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .dh-bottom__chart { grid-column: span 3 / span 3; }
+  .dh-bottom__list { grid-column: span 2 / span 2; }
+}
+
+.dh-chart { margin-top: 16px; display: flex; height: 160px; align-items: flex-end; gap: 6px; }
+.dh-chart__col { position: relative; display: flex; height: 100%; flex: 1 1 0%; flex-direction: column; justify-content: flex-end; }
+.dh-chart__bar { width: 100%; border-radius: 4px 4px 0 0; background: #a5b4fc; }
+.dh-chart__bar--last { background: #4f46e5; }
+.dh-chart__tip { pointer-events: none; position: absolute; top: -28px; left: 50%; transform: translateX(-50%); white-space: nowrap; border-radius: 4px; background: #111827; padding: 2px 6px; font-size: 11px; color: #fff; opacity: 0; transition: opacity .1s; z-index: 1; }
+.dh-chart__col:hover .dh-chart__tip { opacity: 1; }
+.dh-chart__axis { margin-top: 4px; display: flex; justify-content: space-between; font-size: 11px; color: #9ca3af; }
+
+.dh-list > li + li { border-top: 1px solid #f3f4f6; }
+.dh-picker { width: 288px; }
+.dh-picker__list { max-height: 288px; overflow-y: auto; }

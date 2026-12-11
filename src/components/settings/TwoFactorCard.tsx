@@ -47,7 +47,7 @@ function downloadCodes(codes: string[]) {
 function RecoveryCodes({ codes }: { codes: string[] }) {
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 font-mono text-sm">
+      <div className="grid grid-cols-2 gap-2 rounded-lg border bg-amber-50 p-3 font-mono text-sm" style={{ borderColor: '#fde68a' }}>
         {codes.map((c) => (
           <span key={c} className="text-center">{c}</span>
         ))}
@@ -132,7 +132,7 @@ export function TwoFactorSetupFlow({ onDone, onCancel }: { onDone: () => void; o
 
   return (
     <div className="space-y-4">
-      <ol className="space-y-1 text-sm text-gray-700 list-decimal pl-5">
+      <ol className="space-y-1 text-sm text-gray-700 pl-5" style={{ listStyleType: 'decimal' }}>
         <li>Instale no celular um aplicativo autenticador (Google Authenticator, Microsoft Authenticator ou outro).</li>
         <li>No aplicativo, toque em “adicionar” e leia o QR code abaixo.</li>
         <li>Digite o código de 6 dígitos que aparecer.</li>
@@ -143,10 +143,11 @@ export function TwoFactorSetupFlow({ onDone, onCancel }: { onDone: () => void; o
           <img
             src={`data:image/svg+xml;utf8,${encodeURIComponent(setup.qrSvg)}`}
             alt="QR code para o aplicativo autenticador"
-            className="w-48 h-48 rounded-lg border border-gray-200 bg-white p-2"
+            className="rounded-lg border border-gray-200 bg-white p-2"
+            style={{ width: 192, height: 192 }}
           />
         ) : (
-          <div className="w-48 h-48 rounded-lg border border-gray-200 bg-gray-50 animate-pulse" />
+          <div className="rounded-lg border border-gray-200 bg-gray-50" style={{ width: 192, height: 192 }} />
         )}
         {setup && (
           <button type="button" className="text-xs text-blue-600 hover:underline" onClick={() => setShowSecret((v) => !v)}>
