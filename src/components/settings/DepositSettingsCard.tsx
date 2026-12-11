@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { UserRoleType } from '../../types';
 import { Card, CardContent } from '../ui/card';
 import { isWalletId, type PaymentSettings } from '../../lib/proposalDepositView';
+import { PAYMENT_SETTINGS_CHANGED, SetupGuide, scrollToSettingsCard } from './SetupGuide';
 
 /**
  * Onda 6: sinal por Pix. Ligado, a página da proposta aprovada oferece o Pix do
@@ -23,18 +24,22 @@ export function DepositSettingsCard() {
 
   useEffect(() => {
     let alive = true;
-    apiClient
-      .get<PaymentSettings>('/payment-settings')
-      .then((res) => {
-        if (!alive) return;
-        setSettings(res.data);
-        setEnabled(res.data.enabled);
-        setPercent(res.data.percent);
-        setWallet(res.data.walletId ?? '');
-      })
-      .catch(() => undefined);
+    const load = () =>
+      apiClient
+        .get<PaymentSettings>('/payment-settings')
+        .then((res) => {
+          if (!alive) return;
+          setSettings(res.data);
+          setEnabled(res.data.enabled);
+          setPercent(res.data.percent);
+          setWallet(res.data.walletId ?? '');
+        })
+        .catch(() => undefined);
+    load();
+    window.addEventListener(PAYMENT_SETTINGS_CHANGED, load);
     return () => {
       alive = false;
+      window.removeEventListener(PAYMENT_SETTINGS_CHANGED, load);
     };
   }, []);
 
@@ -78,6 +83,20 @@ export function DepositSettingsCard() {
           </div>
         </div>
 
+        <SetupGuide
+          steps={[
+            {
+              text: 'Conecte a conta Asaas da sua empresa no cartão "Nota fiscal (NFS-e) e cobrança pelo Asaas", logo acima. Ao conectar, o código da sua conta (Wallet ID) aparece aqui sozinho.',
+              action: { label: 'Ir para a conexão do Asaas', onClick: () => scrollToSettingsCard('settings-asaas') },
+            },
+            { text: 'Marque "Oferecer sinal por Pix", escolha o percentual do sinal (por exemplo, 30%) e clique em Salvar.' },
+            {
+              text: 'Pronto. Na próxima proposta que o cliente aprovar pelo link, ele vê o Pix do sinal. Quando ele paga, a proposta mostra o sinal como pago.',
+            },
+          ]}
+          footer="O que muda: você recebe uma parte do valor antes de colocar a campanha no ar. Desligado, a proposta é aprovada normalmente, sem pagamento. O Asaas não aceita cobranças abaixo de R$ 5."
+        />
+
         <label className="flex items-center gap-3 text-sm">
           <input type="checkbox" checked={enabled} disabled={!canEdit} onChange={(e) => setEnabled(e.target.checked)} />
           Oferecer sinal por Pix nas propostas aprovadas
@@ -105,7 +124,11 @@ export function DepositSettingsCard() {
               placeholder="00000000-0000-0000-0000-000000000000"
               className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2"
             />
-            <span className="block text-xs text-gray-500 mt-1">No Asaas, abra o menu Integrações e copie o Wallet ID.</span>
+            <span className="block text-xs text-gray-500 mt-1">
+              {wallet
+                ? 'Código da conta Asaas que recebe o sinal.'
+                : 'Preenchido sozinho ao conectar o Asaas no cartão acima. Se preferir, copie no Asaas, no menu Integrações.'}
+            </span>
           </label>
         </div>
 
