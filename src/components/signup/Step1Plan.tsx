@@ -1,25 +1,9 @@
-import { CheckCircle2, ChevronLeft, ChevronRight, MapPin, Star, Users } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { sharedFeatures, SHARED_FEATURES_TITLE, marketplaceLabel } from '../landing/pricingFeatures';
+import { useEffect, useMemo, useState } from 'react';
 import { SignupPlanStep } from '../../types/signup';
 import { usePublicPricingCatalog } from '../../hooks/usePublicPricingCatalog';
-import { DoohPackages } from '../pricing/DoohPackages';
-import {
-  formatCatalogLimit,
-  formatCatalogMoney,
-  formatCatalogPercentage,
-  getCatalogAnnualPaymentTerms,
-  getCatalogOffer,
-  marketplaceIncludedLabel,
-} from '../../lib/publicPricingCatalog';
+import { PlanCard, PlanGrid } from '../pricing/PlanCard';
+import { getCatalogOffer, marketplaceIncludedLabel } from '../../lib/publicPricingCatalog';
 import type { PricingCatalogBillingPeriod, PublicPricingCatalogPlan } from '../../types/pricingCatalog';
-
-const CARD_W = 300;
-const CARD_STYLE: React.CSSProperties = {
-  width: 'min(300px, calc(100vw - 48px))',
-  minWidth: 'min(300px, calc(100vw - 48px))',
-  maxWidth: CARD_W,
-};
 
 type Step1PlanProps = {
   data: SignupPlanStep;
@@ -28,39 +12,6 @@ type Step1PlanProps = {
   error: string | null;
 };
 
-function CatalogPrice({ plan, period }: { plan: PublicPricingCatalogPlan; period: PricingCatalogBillingPeriod }) {
-  const offer = getCatalogOffer(plan, period);
-
-  if (!offer) {
-    return (
-      <div>
-        <p className="text-2xl font-extrabold text-gray-900">Sob consulta</p>
-        <p className="text-xs text-gray-400 mt-1">Fale com a gente para contratar.</p>
-      </div>
-    );
-  }
-
-  const annualTerms = getCatalogAnnualPaymentTerms(offer);
-
-  return (
-    <div>
-      <p className="text-3xl font-extrabold text-gray-900">{formatCatalogMoney(offer.amount, offer.currency)}</p>
-      <p className="text-sm text-gray-600">
-        {period === 'MONTHLY' ? 'por mês' : 'pagamento integral à vista'}
-      </p>
-      <p className="text-xs text-gray-400 mt-1">
-        {period === 'MONTHLY'
-          ? offer.trialDays > 0
-            ? `${offer.trialDays} dias de teste`
-            : `${offer.billingCycleMonths} mês de acesso`
-          : annualTerms
-            ? `${annualTerms.monthsAccess} meses pelo valor de ${annualTerms.monthsCharged} mensalidades • economia efetiva de ${formatCatalogPercentage(annualTerms.effectiveDiscountPercent)}`
-            : `${offer.billingCycleMonths} meses de acesso • condições anuais no checkout`}
-      </p>
-    </div>
-  );
-}
-
 export function Step1Plan({ data, onChange, onNext, error }: Step1PlanProps) {
   const { plans, doohPlans, bundlePlans, loading, error: catalogError, refetch } = usePublicPricingCatalog();
   const products = data.products?.length ? data.products : (['OOH'] as Array<'OOH' | 'DOOH'>);
@@ -68,8 +19,6 @@ export function Step1Plan({ data, onChange, onNext, error }: Step1PlanProps) {
   const wantsDooh = products.includes('DOOH');
   // OOH + DOOH = plano Completo do mesmo nível (uma assinatura, com desconto).
   const wantsBundle = wantsOoh && wantsDooh;
-  const bundleFor = (plan: PublicPricingCatalogPlan) =>
-    wantsBundle ? bundlePlans.find((b) => b.code === `COMPLETO_${plan.code}`) ?? null : null;
   const toggleProduct = (product: 'OOH' | 'DOOH') => {
     const next = products.includes(product) ? products.filter((p) => p !== product) : [...products, product];
     if (next.length === 0) return; // pelo menos um
@@ -80,7 +29,6 @@ export function Step1Plan({ data, onChange, onNext, error }: Step1PlanProps) {
         next.includes('DOOH') ? data.selectedDoohPlanCode || doohPlans[0]?.code || null : null,
     });
   };
-  const scrollRef = useRef<HTMLDivElement | null>(null);
   const [billingPeriod, setBillingPeriod] = useState<PricingCatalogBillingPeriod>(
     data.selectedBillingPeriod || 'MONTHLY',
   );
@@ -115,27 +63,6 @@ export function Step1Plan({ data, onChange, onNext, error }: Step1PlanProps) {
       selectedBillingPeriod: billingPeriod,
     });
   };
-
-  const scroll = (dir: 'left' | 'right') => {
-    scrollRef.current?.scrollBy({
-      left: dir === 'left' ? -(CARD_W + 20) : CARD_W + 20,
-      behavior: 'smooth',
-    });
-  };
-
-  const featureList = () => (
-    <>
-      <p className="text-xs font-semibold text-gray-700">{SHARED_FEATURES_TITLE}</p>
-      <ul className="space-y-1.5 text-xs text-gray-600 flex-1">
-        {sharedFeatures.map((item) => (
-          <li key={item} className="flex items-center gap-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5 text-green-500 flex-shrink-0" />
-            {item}
-          </li>
-        ))}
-      </ul>
-    </>
-  );
 
   return (
     <div>
@@ -189,7 +116,7 @@ export function Step1Plan({ data, onChange, onNext, error }: Step1PlanProps) {
         </div>
       </div>
 
-      {!wantsOoh ? null : loading ? (
+      {loading ? (
         <div className="grid gap-4 md:grid-cols-3 mb-6">
           {[0, 1, 2].map((item) => (
             <div key={item} className="h-[420px] animate-pulse rounded-2xl border border-gray-200 bg-white" />
@@ -208,145 +135,74 @@ export function Step1Plan({ data, onChange, onNext, error }: Step1PlanProps) {
           </button>
         </div>
       ) : (
-        <>
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-sm text-gray-500">Arraste ou use as setas para ver os planos</span>
-            <div className="flex gap-2">
-              <button type="button" aria-label="Plano anterior" onClick={() => scroll('left')} className="p-2 rounded-full border border-gray-200 bg-white hover:border-blue-500 hover:text-blue-600 transition-colors">
-                <ChevronLeft className="h-5 w-5" />
-              </button>
-              <button type="button" aria-label="Próximo plano" onClick={() => scroll('right')} className="p-2 rounded-full border border-gray-200 bg-white hover:border-blue-500 hover:text-blue-600 transition-colors">
-                <ChevronRight className="h-5 w-5" />
-              </button>
-            </div>
-          </div>
-
-          <div ref={scrollRef} className="flex gap-5 overflow-x-auto snap-x snap-mandatory pb-6" style={{ scrollbarWidth: 'none' }}>
-            {plans.map((plan) => {
-              const offer = getCatalogOffer(plan, billingPeriod);
-              const isEnterprise = plan.offers.length === 0;
-              const isSelected = data.selectedPlanCode === plan.code && data.selectedOfferCode === offer?.code;
-              const isFeatured = plan.code === 'PRO';
-
-              return (
-                <button
-                  key={plan.code}
-                  type="button"
-                  onClick={() => selectPlan(plan)}
-                  disabled={!offer}
-                  style={CARD_STYLE}
-                  className={`relative text-left flex-shrink-0 snap-start bg-white rounded-2xl flex flex-col transition-all duration-200 disabled:cursor-not-allowed ${
-                    isSelected
-                      ? 'border-2 border-blue-600 shadow-lg'
-                      : isFeatured
-                        ? 'border-2 border-blue-200 shadow-sm hover:border-blue-400 hover:shadow-md'
-                        : 'border border-gray-200 shadow-sm hover:border-blue-300 hover:shadow-md'
-                  } ${isEnterprise ? 'opacity-80' : ''}`}
-                >
-                  {isFeatured && (
-                    <div className="absolute top-3 right-3">
-                      <span className="inline-flex items-center gap-1 bg-blue-600 text-white text-[11px] font-semibold px-2 py-0.5 rounded-full">
-                        <Star className="w-2.5 h-2.5" />Destaque
-                      </span>
-                    </div>
-                  )}
-
-                  <div className="p-5 flex flex-col flex-1 gap-3">
-                    <div className="flex items-center gap-2">
-                      <div
-                        className="w-4 h-4 rounded-full flex-shrink-0 bg-white"
-                        style={{ border: isSelected ? '5px solid #2563eb' : '2px solid #d1d5db' }}
-                      />
-                      <h3 className="text-base font-bold text-gray-900">{plan.publicName}</h3>
-                    </div>
-
-                    {bundleFor(plan) && (
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-blue-700">
-                        Completo: OOH + DOOH
-                      </p>
-                    )}
-                    <CatalogPrice plan={bundleFor(plan) ?? plan} period={billingPeriod} />
-
-                    <hr className="border-gray-100" />
-                    <p className="text-xs text-gray-500 leading-relaxed">{plan.description || 'Plano comercial OneMedia.'}</p>
-                    <hr className="border-gray-100" />
-
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Limites</p>
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-xs text-gray-700">
-                        <span className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-gray-400" />Pontos</span>
-                        <span className="font-semibold text-gray-900">{formatCatalogLimit(plan.entitlements.pointsLimit)}</span>
-                      </div>
-                      <div className="flex items-center justify-between text-xs text-gray-700">
-                        <span className="flex items-center gap-1.5"><Users className="w-3.5 h-3.5 text-gray-400" />Usuários</span>
-                        <span className="font-semibold text-gray-900">{formatCatalogLimit(plan.entitlements.usersLimit)}</span>
-                      </div>
-                      <div className="flex items-center justify-between text-xs text-gray-700">
-                        <span>Proprietários/ponto</span>
-                        <span className="font-semibold text-gray-900">{formatCatalogLimit(plan.entitlements.maxOwnersPerMediaPoint)}</span>
-                      </div>
-                      {bundleFor(plan)?.entitlements.screensLimit != null && (
-                        <div className="flex items-center justify-between text-xs text-gray-700">
-                          <span>Telas DOOH</span>
-                          <span className="font-semibold text-gray-900">{formatCatalogLimit(bundleFor(plan)?.entitlements.screensLimit ?? null)}</span>
-                        </div>
-                      )}
-                      {plan.entitlements.storageLimitGb !== undefined && (
-                        <div className="flex items-center justify-between text-xs text-gray-700">
-                          <span>Armazenamento</span>
-                          <span className="font-semibold text-gray-900">
-                            {plan.entitlements.storageLimitGb === null ? 'Sem limite' : `${plan.entitlements.storageLimitGb} GB`}
-                          </span>
-                        </div>
-                      )}
-                      {plan.entitlements.marketplacePoints !== undefined && (
-                        <div className="flex items-center justify-between gap-2 text-xs text-gray-700">
-                          <span>Marketplace</span>
-                          <span className="text-right font-semibold text-gray-900">
-                            {marketplaceLabel(plan.entitlements.marketplacePoints)}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-
-                    <hr className="border-gray-100" />
-                    {featureList()}
-
-                    <div className={`mt-auto w-full py-2.5 rounded-xl text-center text-sm font-semibold transition-colors ${
-                      isEnterprise
-                        ? 'bg-gray-100 text-gray-500'
-                        : isSelected
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-gray-100 text-gray-600'
-                    }`}>
-                      {isEnterprise ? 'Sob consulta' : isSelected ? 'Selecionado ✓' : 'Selecionar plano'}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </>
-      )}
-
-      {wantsBundle && (
-        <div className="mb-6 rounded-xl border border-blue-100 bg-white p-4 text-sm text-gray-700">
-          <b>OOH + DOOH no mesmo plano (Completo):</b> uma assinatura só, mais barata que contratar os dois separados.
-          As telas DOOH já vêm no plano (Start 3, Pro 10, Scale 30) e você pode somar telas avulsas depois.
-          {' '}{marketplaceIncludedLabel(50)} no Pro e 200 no Scale.
-        </div>
-      )}
-
-      {wantsDooh && !wantsOoh && doohPlans.length > 0 && (
         <div className="mb-6">
-          <DoohPackages
-            plans={doohPlans}
-            billingPeriod={billingPeriod}
-            actionLabel="Selecionar pacote"
-            selectedCode={data.selectedDoohPlanCode}
-            onAction={(plan) => onChange({ ...data, selectedDoohPlanCode: plan.code })}
-            subtitle="O teste grátis libera até 3 telas (DOOH Start); o pacote escolhido é cobrado ao fim do teste. Quer OOH também? Marque os dois e veja o plano Completo."
-          />
+          <p className="mb-3 text-sm font-semibold text-gray-700">
+            {wantsBundle
+              ? 'Completo (OOH + DOOH): uma assinatura só, cerca de 15% mais barata que os dois separados.'
+              : wantsOoh
+                ? 'Mídia fixa (OOH)'
+                : 'Telas digitais (DOOH): pacotes por número de telas'}
+          </p>
+          <PlanGrid>
+            {wantsBundle
+              ? bundlePlans.map((bundle) => {
+                  const base = plans.find((p) => p.code === bundle.code.replace(/^COMPLETO_/, '')) ?? null;
+                  const baseOffer = base ? getCatalogOffer(base, billingPeriod) : null;
+                  const isSelected =
+                    !!base && data.selectedPlanCode === base.code && data.selectedOfferCode === baseOffer?.code;
+                  return (
+                    <PlanCard
+                      key={bundle.code}
+                      plan={bundle}
+                      kind="BUNDLE"
+                      billingPeriod={billingPeriod}
+                      selected={isSelected}
+                      onSelect={() => base && selectPlan(base)}
+                      actionLabel="Selecionar plano"
+                      onAction={() => base && selectPlan(base)}
+                    />
+                  );
+                })
+              : wantsOoh
+                ? plans.map((plan) => {
+                    const offer = getCatalogOffer(plan, billingPeriod);
+                    const isSelected = data.selectedPlanCode === plan.code && data.selectedOfferCode === offer?.code;
+                    return (
+                      <PlanCard
+                        key={plan.code}
+                        plan={plan}
+                        kind="OOH"
+                        billingPeriod={billingPeriod}
+                        selected={isSelected}
+                        onSelect={selectPlan}
+                        actionLabel="Selecionar plano"
+                        onAction={selectPlan}
+                      />
+                    );
+                  })
+                : doohPlans.map((plan) => (
+                    <PlanCard
+                      key={plan.code}
+                      plan={plan}
+                      kind="DOOH"
+                      billingPeriod={billingPeriod}
+                      selected={data.selectedDoohPlanCode === plan.code}
+                      onSelect={(p) => onChange({ ...data, selectedDoohPlanCode: p.code })}
+                      actionLabel="Selecionar pacote"
+                      onAction={(p) => onChange({ ...data, selectedDoohPlanCode: p.code })}
+                    />
+                  ))}
+          </PlanGrid>
+          {wantsDooh && !wantsOoh && (
+            <p className="mt-3 text-xs text-gray-500">
+              O teste grátis libera até 3 telas (DOOH Start); o pacote escolhido é cobrado ao fim do teste. Quer OOH também? Marque os dois e veja o plano Completo.
+            </p>
+          )}
+          {wantsBundle && (
+            <p className="mt-3 text-xs text-gray-500">
+              As telas DOOH já vêm no plano e você pode somar telas avulsas depois. {marketplaceIncludedLabel(50)} no Pro e 200 no Scale.
+            </p>
+          )}
         </div>
       )}
 

@@ -1,6 +1,6 @@
 import { CalendarClock, ListVideo, MonitorPlay, BarChart3 } from 'lucide-react';
 import { usePublicPricingCatalog } from '../hooks/usePublicPricingCatalog';
-import { DoohPackages } from './pricing/DoohPackages';
+import { PlanCard, PlanGrid } from './pricing/PlanCard';
 
 type Props = { onContract: () => void };
 
@@ -34,13 +34,12 @@ export function DoohIntroPage({ onContract }: Props) {
         ))}
       </div>
       <div className="rounded-2xl border border-purple-100 bg-purple-50 p-4 md:p-6">
-        <DoohPackages
-          plans={doohPlans}
-          billingPeriod="MONTHLY"
-          subtitle="Cada pacote libera um número de telas. Dá para somar telas avulsas depois."
-          actionLabel="Contratar"
-          onAction={() => onContract()}
-        />
+        <p className="mb-3 text-sm text-purple-950">Cada pacote libera um número de telas. Dá para somar telas avulsas depois.</p>
+        <PlanGrid>
+          {doohPlans.map((plan) => (
+            <PlanCard key={plan.code} plan={plan} kind="DOOH" billingPeriod="MONTHLY" showDescription={false} actionLabel="Contratar" onAction={() => onContract()} />
+          ))}
+        </PlanGrid>
       </div>
       <button
         type="button"
