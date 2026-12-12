@@ -122,7 +122,7 @@ export function MarketplacePlanBanner({
       <div className="min-w-0 flex-1">
         <div className="font-semibold">
           {data.limit === null
-            ? `${data.published} pontos no ar no Marketplace (sem limite${data.legacy ? ` até ${brDate(data.legacyUntil)}` : ''})`
+            ? `${data.published} ${data.published === 1 ? 'ponto' : 'pontos'} no ar no Marketplace (sem limite${data.legacy ? ` até ${brDate(data.legacyUntil)}` : ''})`
             : `${data.published} de ${data.limit} pontos no ar no Marketplace`}
         </div>
         {data.limit !== null && (
@@ -135,13 +135,18 @@ export function MarketplacePlanBanner({
         )}
         {data.legacy && (
           <p className="mt-1 text-xs text-indigo-800">
-            Sua empresa já usava o Marketplace: até {brDate(data.legacyUntil)} não há limite. Depois vale o limite do plano
-            ({data.included === null ? 'sem limite' : `${(data.included ?? 0) + data.extraPoints} pontos`}). Avisaremos 30, 15 e 7 dias antes.
+            Sua empresa já usava o Marketplace: até {brDate(data.legacyUntil)} não há limite.{' '}
+            {data.included === null
+              ? 'Depois disso continua sem limite no seu plano.'
+              : (data.included ?? 0) + data.extraPoints > 0
+                ? `Depois vale o limite do seu plano: ${(data.included ?? 0) + data.extraPoints} pontos.`
+                : 'Depois disso, o Marketplace precisa do plano Pro ou do pacote +25 pontos por R$ 49.'}{' '}
+            Avisaremos 30, 15 e 7 dias antes.
           </p>
         )}
         {data.overBy > 0 && (
           <p className="mt-1 text-xs text-amber-800">
-            Há {data.overBy} ponto(s) acima do limite: tire alguns do ar ou contrate mais pontos.
+            Há {data.overBy} {data.overBy === 1 ? 'ponto' : 'pontos'} acima do limite: tire alguns do ar ou contrate mais pontos.
           </p>
         )}
       </div>

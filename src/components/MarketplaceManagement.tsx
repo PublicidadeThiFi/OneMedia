@@ -869,7 +869,7 @@ export function MarketplaceManagement() {
                   <option value="DISMISSED">Descartadas</option>
                 </select>
               )}
-              <span className="text-sm text-gray-500">{total} registros</span>
+              <span className="text-sm text-gray-500">{total} {total === 1 ? 'ponto' : 'pontos'}</span>
             </div>
           </div>
         </section>

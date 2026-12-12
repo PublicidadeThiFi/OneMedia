@@ -99,7 +99,7 @@ export function Pricing() {
             {monthlyTrialDays ? `Planos com ${monthlyTrialDays} dias de teste na oferta mensal` : 'Planos para cada fase da operação'}
           </h2>
           <p className="text-base text-gray-500 max-w-xl mx-auto">
-            OOH (mídia fixa) e DOOH (telas digitais) são assinaturas separadas: contrate só um, só o outro ou os dois.
+            Contrate só a mídia fixa (OOH), só as telas digitais (DOOH) ou o Completo, com os dois juntos e cerca de 15% de desconto.
             O teste grátis usa os limites do plano de entrada.
           </p>
         </div>

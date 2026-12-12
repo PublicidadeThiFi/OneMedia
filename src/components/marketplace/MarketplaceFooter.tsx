@@ -1,10 +1,12 @@
 import { useNavigation } from '../../contexts/NavigationContext';
+import { useMarketplaceAuth } from '../../contexts/MarketplaceAuthContext';
 
 const logoSrc = '/figma-assets/4e6db870c03dccede5d3c65f6e7438ecda23a8e5.png';
 
 export function MarketplaceFooter() {
   const navigate = useNavigation();
   const currentYear = new Date().getFullYear();
+  const { account, logout } = useMarketplaceAuth();
 
   return (
     <footer className="marketplace-footer">
@@ -32,9 +34,18 @@ export function MarketplaceFooter() {
 
         <div className="marketplace-footer__links" aria-label="Conta do anunciante">
           <strong>Sua conta</strong>
-          <button type="button" onClick={() => navigate('/marketplace/entrar')}>Entrar</button>
-          <button type="button" onClick={() => navigate('/marketplace/cadastro')}>Criar conta</button>
-          <button type="button" onClick={() => navigate('/marketplace/solicitacoes')}>Solicitações</button>
+          {account ? (
+            <>
+              <button type="button" onClick={() => navigate('/marketplace/solicitacoes')}>Solicitações</button>
+              <button type="button" onClick={() => navigate('/marketplace/perfil')}>Meu perfil</button>
+              <button type="button" onClick={() => { void logout().then(() => navigate('/')); }}>Sair</button>
+            </>
+          ) : (
+            <>
+              <button type="button" onClick={() => navigate('/marketplace/entrar')}>Entrar</button>
+              <button type="button" onClick={() => navigate('/marketplace/cadastro')}>Criar conta</button>
+            </>
+          )}
         </div>
       </div>
 

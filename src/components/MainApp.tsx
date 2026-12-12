@@ -13,7 +13,8 @@ import {
   Component,
   type ReactNode,
 } from "react";
-import { Bot, Menu, Sparkles, X } from "lucide-react";
+import { Bot, LogOut, Menu, MoreVertical, Sparkles, X } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { Sidebar } from "./Sidebar";
 import { useAuth } from "../contexts/AuthContext";
 import { useCompany } from "../contexts/CompanyContext";
@@ -42,6 +43,7 @@ import {
 } from "../lib/productNavigation";
 import { DoohFoundationPage } from "./DoohFoundationPage";
 import { reportError } from "../lib/sentry";
+import { DoohIntroPage } from "./DoohIntroPage";
 
 const HomePage = lazy(() =>
   import("./HomePage").then((m) => ({ default: m.HomePage })),
@@ -162,6 +164,17 @@ class AppErrorBoundary extends Component<
 
 export function MainApp({ initialPage = "home" }: MainAppProps) {
   const [currentPage, setCurrentPage] = useState<Page>(initialPage);
+  // Celular: a barra de cima não cabe tudo; Tutorial e Sair vão para o menu "⋮".
+  const [isNarrow, setIsNarrow] = useState(
+    () => typeof window !== "undefined" && !!window.matchMedia?.("(max-width: 639px)").matches,
+  );
+  useEffect(() => {
+    const mq = typeof window !== "undefined" ? window.matchMedia?.("(max-width: 639px)") : null;
+    if (!mq) return;
+    const on = () => setIsNarrow(mq.matches);
+    mq.addEventListener?.("change", on);
+    return () => mq.removeEventListener?.("change", on);
+  }, []);
 
   // Sync with URL-based navigation (e.g. /app/settings?tab=subscription)
   useEffect(() => {
@@ -204,7 +217,7 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
   const cardBound = trialCard?.status === "BOUND";
 
   useEffect(() => {
-    if (requestedModule !== "OOH") return;
+    if (requestedModule !== "OOH" || currentPage === "dooh-intro") return;
     setCurrentModule(currentPage);
   }, [currentPage, requestedModule, setCurrentModule]);
 
@@ -420,6 +433,14 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
     navigate(module === "DOOH" ? "/app/settings?tab=subscription&need=dooh" : "/app/settings?tab=subscription");
   };
 
+  // Sem DOOH contratado: mostra primeiro o que é o módulo e os preços.
+  const openContractModule = (module?: string) => {
+    if (module !== "DOOH") return goToSubscriptionSettings(module);
+    setCurrentPage("dooh-intro");
+    setIsMobileMenuOpen(false);
+    navigate("/app/dooh-intro");
+  };
+
   const handleOpenCurrentTutorial = () => {
     if (!hasTutorialForModule(currentPage)) return;
     openModuleTutorial(currentPage, {
@@ -512,6 +533,9 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
       case "settings":
         return <Settings />;
 
+      case "dooh-intro":
+        return <DoohIntroPage onContract={() => goToSubscriptionSettings("DOOH")} />;
+
       case "superadmin":
         // A página Super Admin foi incorporada a Configurações › Empresa.
         return <Settings />;
@@ -535,7 +559,7 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
             onModuleChange={handleModuleChange}
             currentDoohSection={currentDoohSection}
             onDoohNavigate={handleDoohNavigate}
-            onContractModule={(module) => goToSubscriptionSettings(module)}
+            onContractModule={(module) => openContractModule(module)}
           />
         </div>
 
@@ -572,7 +596,7 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
               onModuleChange={handleModuleChange}
               currentDoohSection={currentDoohSection}
               onDoohNavigate={handleDoohNavigate}
-              onContractModule={(module) => goToSubscriptionSettings(module)}
+              onContractModule={(module) => openContractModule(module)}
             />
           </div>
         </div>
@@ -619,26 +643,51 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
                     aria-label="Abrir chat da plataforma"
                   >
                     <Bot className="h-4 w-4" />
-                    <span>Chat</span>
+                    {!isNarrow && <span>Chat</span>}
                   </button>
                 ) : null}
-                {currentPageHasTutorial ? (
-                  <button
-                    type="button"
-                    onClick={handleOpenCurrentTutorial}
-                    className="inline-flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-700 transition-colors hover:bg-indigo-100"
-                  >
-                    <Sparkles className="h-4 w-4" />
-                    <span className="hidden sm:inline">Ver tutorial</span>
-                    <span className="sm:hidden">Tutorial</span>
-                  </button>
-                ) : null}
-                <button
-                  onClick={logout}
-                  className="px-3 md:px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
-                >
-                  Sair
-                </button>
+                {isNarrow ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label="Mais opções"
+                        className="inline-flex items-center rounded-lg p-2 text-gray-700 hover:bg-gray-100"
+                      >
+                        <MoreVertical className="h-5 w-5" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {currentPageHasTutorial ? (
+                        <DropdownMenuItem onSelect={() => handleOpenCurrentTutorial()}>
+                          <Sparkles className="h-4 w-4" /> Ver tutorial
+                        </DropdownMenuItem>
+                      ) : null}
+                      <DropdownMenuItem onSelect={() => logout()}>
+                        <LogOut className="h-4 w-4" /> Sair
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ) : (
+                  <>
+                    {currentPageHasTutorial ? (
+                      <button
+                        type="button"
+                        onClick={handleOpenCurrentTutorial}
+                        className="inline-flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-700 transition-colors hover:bg-indigo-100"
+                      >
+                        <Sparkles className="h-4 w-4" />
+                        <span>Ver tutorial</span>
+                      </button>
+                    ) : null}
+                    <button
+                      onClick={logout}
+                      className="px-3 md:px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+                    >
+                      Sair
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           </header>

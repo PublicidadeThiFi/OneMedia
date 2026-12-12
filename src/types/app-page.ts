@@ -16,4 +16,5 @@ export type Page =
   | "promotions"
   | "activities"
   | "settings"
-  | "superadmin";
+  | "superadmin"
+  | "dooh-intro";

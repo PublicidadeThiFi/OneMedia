@@ -521,10 +521,15 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
 
         setLoginBriefing(briefing);
 
-        const messageContent = [briefing.headline, briefing.summary]
-          .filter(Boolean)
-          .join("\n\n")
-          .trim();
+        // Cada aviso aparece uma vez só: com cartões de pendência, o texto vira só uma chamada
+        // e os destaques numéricos (que repetiam os cartões) saem.
+        const hasExceptions = briefing.exceptions.length > 0;
+        const messageContent = (hasExceptions
+          ? briefing.exceptions.length === 1
+            ? "Separei uma coisa que pede sua atenção:"
+            : `Separei ${briefing.exceptions.length} coisas que pedem sua atenção:`
+          : [briefing.headline, briefing.summary].filter(Boolean).join("\n\n")
+        ).trim();
         if (messageContent) {
           // Marca no localStorage antes de empurrar — garante que re-renders/remounts não dupliquem
           writeAssistantLocalState(dailyShownKey, true);
@@ -534,7 +539,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
             role: "assistant",
             content: messageContent,
             createdAt: new Date().toISOString(),
-            dataPoints: toAssistantDataPoints(briefing.dataPoints),
+            dataPoints: hasExceptions ? [] : toAssistantDataPoints(briefing.dataPoints),
             operationalExceptions: briefing.exceptions,
           };
           setMessages((prev) => [...prev, pushMsg]);
@@ -547,11 +552,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
             setProactivePrompts(briefing.suggestedPrompts.slice(0, 5));
           }
 
-          // Auto-abrir o chat na primeira visita do dia (só no computador;
-          // no celular ele cobriria a tela inteira, então fica só o selo).
-          const isSmallScreen =
-            typeof window !== 'undefined' && window.matchMedia?.('(max-width: 767px)').matches;
-          if (!isSmallScreen) setTimeout(() => setIsOpenState(true), 1500);
+          // O chat não abre sozinho (cobria a tela): o botão mostra o selo de avisos não lidos.
         }
       } catch {
         if (!cancelled) setLoginBriefing(null);

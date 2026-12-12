@@ -3,6 +3,7 @@ import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
 import { Client, ClientStatus } from '../../types';
 import { useClientOwners } from '../../hooks/useClientOwners';
+import { clientOriginLabel } from '../../lib/clientOrigin';
 
 interface ClientsTableProps {
   clients: Client[];
@@ -132,7 +133,7 @@ export function ClientsTable({
                   {owner?.name || '—'}
                 </td>
                 <td className="px-6 py-4 text-gray-600">
-                  {client.origin || '—'}
+                  {clientOriginLabel(client.origin) || '—'}
                 </td>
                 <td className="px-6 py-4 text-gray-900">{proposalCount}</td>
                 <td className="px-6 py-4">

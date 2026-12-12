@@ -353,7 +353,7 @@ export function CompanySettings({ company, onUpdateCompany, onRefreshCompany }: 
         {/* Observações padrão */}
         <div className="space-y-2 border-t pt-4">
           <Label htmlFor="proposalNotes">
-            Observações Padrão para Propostas (defaultProposalNotes)
+            Observações padrão das propostas
           </Label>
           <Textarea
             id="proposalNotes"

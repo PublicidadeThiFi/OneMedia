@@ -502,7 +502,7 @@ export default function PropostaPublica() {
                   {activeItems.map((it) => {
                     const title = it.product?.name || it.mediaUnit?.label || it.description || 'Item';
                     const subtitle =
-                      it.description && (it.product?.name || it.mediaUnit?.label) ? it.description : null;
+                      it.description && (it.product?.name || it.mediaUnit?.label) && it.description.trim() !== String(it.product?.name || it.mediaUnit?.label).trim() ? it.description : null;
                     return (
                       <div key={it.id} className="p-3 flex items-start justify-between gap-4">
                         <div className="min-w-0">

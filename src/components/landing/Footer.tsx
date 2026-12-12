@@ -1,4 +1,4 @@
-import { Linkedin, Instagram, Mail, MessageCircle } from 'lucide-react';
+import { Instagram, Mail, MessageCircle } from 'lucide-react';
 import { useNavigation } from '../../contexts/NavigationContext';
 
 export function Footer() {
@@ -6,17 +6,10 @@ export function Footer() {
 
   const footerSections = [
     {
-      title: 'Soluções',
+      title: 'Ajuda',
       links: [
-        { label: 'Para veículos OOH/DOOH', href: '#' },
-        { label: 'Para redes digitais', href: '#' },
-      ],
-    },
-    {
-      title: 'Recursos',
-      links: [
-        { label: 'API (em breve)', href: '#' },
-        { label: 'Integrações', href: '#' },
+        { label: 'Suporte (WhatsApp)', href: 'https://wa.me/5561982541672' },
+        { label: 'Contato', href: '/contato', isRoute: true },
       ],
     },
     {
@@ -81,14 +74,6 @@ export function Footer() {
           </p>
 
           <div className="flex items-center gap-4">
-            <a
-              href="https://linkedin.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-gray-600 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
-            >
-              <Linkedin className="w-5 h-5" />
-            </a>
             <a
               href="https://instagram.com/thifi.agency"
               target="_blank"

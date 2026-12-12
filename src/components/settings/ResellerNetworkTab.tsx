@@ -744,7 +744,7 @@ function HoldHoursCard({ isAdmin }: { isAdmin: boolean }) {
           <p className="text-xs text-gray-500">Só o perfil Administrativo pode mudar esse prazo.</p>
         )}
         <p className="text-xs text-gray-500">
-          O dia em que a campanha começa segue o horário de corte em Configurações › Empresa › Cardápio para agências.
+          O dia em que a campanha começa segue o horário de corte em Configurações › Empresa › Cardápio e agências.
         </p>
       </CardContent>
     </Card>
