@@ -228,7 +228,7 @@ export default function MarketplaceAccountPage({ section }: MarketplaceAccountPa
           <div className="marketplace-container">
             <header className="marketplace-account-header">
               <div><span>Área do anunciante</span><h1>{titles[section]}</h1><p>Olá, {account?.name?.split(' ')[0] || 'anunciante'}. Acompanhe seus contatos com os responsáveis pelos pontos.</p></div>
-              <div className="marketplace-account-header__counts"><strong>{account?.counts?.inquiries || 0}</strong><span>solicitações</span></div>
+              <div className="marketplace-account-header__counts"><strong>{account?.counts?.inquiries || 0}</strong><span>{(account?.counts?.inquiries || 0) === 1 ? 'solicitação' : 'solicitações'}</span></div>
             </header>
             <AccountNavigation section={section} />
             <div className="marketplace-account-content">

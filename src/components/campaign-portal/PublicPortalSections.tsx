@@ -133,6 +133,14 @@ export function PublicPortalSections({ token, onFinancial }: { token: string; on
     }
   };
 
+  // Venda de revendedor: documentos e pedidos ficam com quem vendeu a campanha.
+  if ((extras as { resale?: boolean }).resale) {
+    return (
+      <section className="rounded-lg bg-white border border-gray-200 p-5 text-sm text-gray-700">
+        Para enviar a arte, pedir renovação ou receber documentos, fale com quem vendeu esta campanha para você.
+      </section>
+    );
+  }
   const { documents, financial, requests } = extras;
 
   return (

@@ -1,6 +1,6 @@
 import { CheckCircle2, ChevronLeft, ChevronRight, MapPin, Star, Users } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { sharedFeatures } from '../landing/pricingFeatures';
+import { sharedFeatures, SHARED_FEATURES_TITLE, marketplaceLabel } from '../landing/pricingFeatures';
 import { SignupPlanStep } from '../../types/signup';
 import { usePublicPricingCatalog } from '../../hooks/usePublicPricingCatalog';
 import { DoohPackages } from '../pricing/DoohPackages';
@@ -125,7 +125,7 @@ export function Step1Plan({ data, onChange, onNext, error }: Step1PlanProps) {
 
   const featureList = () => (
     <>
-      <p className="text-xs font-semibold text-gray-700">Todos os Recursos no Marketplace e mais:</p>
+      <p className="text-xs font-semibold text-gray-700">{SHARED_FEATURES_TITLE}</p>
       <ul className="space-y-1.5 text-xs text-gray-600 flex-1">
         {sharedFeatures.map((item) => (
           <li key={item} className="flex items-center gap-1.5">
@@ -291,15 +291,19 @@ export function Step1Plan({ data, onChange, onNext, error }: Step1PlanProps) {
                           <span className="font-semibold text-gray-900">{formatCatalogLimit(bundleFor(plan)?.entitlements.screensLimit ?? null)}</span>
                         </div>
                       )}
+                      {plan.entitlements.storageLimitGb !== undefined && (
+                        <div className="flex items-center justify-between text-xs text-gray-700">
+                          <span>Armazenamento</span>
+                          <span className="font-semibold text-gray-900">
+                            {plan.entitlements.storageLimitGb === null ? 'Sem limite' : `${plan.entitlements.storageLimitGb} GB`}
+                          </span>
+                        </div>
+                      )}
                       {plan.entitlements.marketplacePoints !== undefined && (
                         <div className="flex items-center justify-between gap-2 text-xs text-gray-700">
                           <span>Marketplace</span>
                           <span className="text-right font-semibold text-gray-900">
-                            {plan.entitlements.marketplacePoints === 0
-                              ? 'à parte'
-                              : plan.entitlements.marketplacePoints === null
-                                ? 'sem limite'
-                                : `${plan.entitlements.marketplacePoints} pontos`}
+                            {marketplaceLabel(plan.entitlements.marketplacePoints)}
                           </span>
                         </div>
                       )}

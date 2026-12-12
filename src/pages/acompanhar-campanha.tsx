@@ -57,7 +57,8 @@ const markerIcon = new L.Icon({
 
 const STATUS: Record<string, string> = {
   RASCUNHO: 'Em preparação',
-  APROVADA: 'Aprovada',
+  // Aprovada = aguardando a instalação (igual ao painel).
+  APROVADA: 'Em instalação',
   AGUARDANDO_MATERIAL: 'Aguardando material',
   EM_INSTALACAO: 'Em instalação',
   ATIVA: 'No ar',
