@@ -519,7 +519,7 @@ export function SubscriptionSettings({
           {planTab === 'OOH' && (
             <div id="assinatura-ooh">
           {planChange?.canChange && planChange.current ? (
-            <PlanChangeCard overview={planChange} onChanged={handlePlanChanged} />
+            <PlanChangeCard overview={planChange} onChanged={handlePlanChanged} billingPeriod={selectedBillingPeriod} />
           ) : (
           <Card className="border-blue-100 bg-blue-50/40">
             <CardContent className="p-4 space-y-4">

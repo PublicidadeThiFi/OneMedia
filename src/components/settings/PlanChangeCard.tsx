@@ -4,6 +4,9 @@ import { ExternalLink, Loader2, RefreshCw, X } from 'lucide-react';
 import { Card, CardContent } from '../ui/card';
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
+import { PlanCard, PlanGrid } from '../pricing/PlanCard';
+import { usePublicPricingCatalog } from '../../hooks/usePublicPricingCatalog';
+import type { PricingCatalogBillingPeriod, PublicPricingCatalogPlan } from '../../types/pricingCatalog';
 import { openCheckoutTab } from '../../lib/billingCheckout';
 import {
   ADDON_CODES,
@@ -49,11 +52,17 @@ function errorMessage(error: any, fallback: string) {
 export function PlanChangeCard({
   overview,
   onChanged,
+  billingPeriod,
 }: {
   overview: PlanChangeOverview;
   onChanged: () => Promise<void> | void;
+  /** Período escolhido no topo da aba (Mensal/Anual). */
+  billingPeriod?: PricingCatalogBillingPeriod;
 }) {
   const current = overview.current!;
+  const { plans: catalogOoh, bundlePlans: catalogBundle } = usePublicPricingCatalog();
+  const catalogPlanOf = (code: string): PublicPricingCatalogPlan | null =>
+    [...catalogOoh, ...catalogBundle].find((plan) => plan.offers.some((o) => o.code === code)) ?? null;
   const [offerCode, setOfferCode] = useState(current.offer.code);
   const [addons, setAddons] = useState<Addons>(normalizeAddons(current.addons));
   const [preview, setPreview] = useState<PlanChangePreview | null>(null);
@@ -227,11 +236,45 @@ export function PlanChangeCard({
           </div>
         )}
 
-        {groups.map((group) => (
+        {groups.map((group) => {
+          const isTestGroup = group.offers.some((o) => o.test);
+          const shown = isTestGroup || !billingPeriod
+            ? group.offers
+            : group.offers.filter((o) => o.billingPeriod === billingPeriod || o.code === current.offer.code);
+          const cards = shown.map((o) => ({ o, plan: isTestGroup ? null : catalogPlanOf(o.code) }));
+          if (!isTestGroup && cards.length > 0 && cards.every((c) => c.plan)) {
+            const isBundle = group.offers.some((o) => o.hasDooh);
+            const salesOnly = (isBundle ? catalogBundle : catalogOoh).filter((plan) => plan.offers.length === 0);
+            return (
+              <div key={group.title} className="space-y-2">
+                <div className="text-xs font-medium text-gray-600">{group.title}</div>
+                <PlanGrid>
+                  {cards.map(({ o, plan }) => (
+                    <PlanCard
+                      key={o.code}
+                      plan={plan!}
+                      kind={isBundle ? 'BUNDLE' : 'OOH'}
+                      billingPeriod={o.billingPeriod === 'ANNUAL' ? 'ANNUAL' : 'MONTHLY'}
+                      showDescription={false}
+                      selected={o.code === offerCode}
+                      current={o.code === current.offer.code}
+                      onSelect={() => setOfferCode(o.code)}
+                      actionLabel="Escolher este"
+                      onAction={() => setOfferCode(o.code)}
+                    />
+                  ))}
+                  {salesOnly.map((plan) => (
+                    <PlanCard key={plan.code} plan={plan} kind={isBundle ? 'BUNDLE' : 'OOH'} billingPeriod="MONTHLY" showDescription={false} />
+                  ))}
+                </PlanGrid>
+              </div>
+            );
+          }
+          return (
           <div key={group.title} className="space-y-2">
             <div className="text-xs font-medium text-gray-600">{group.title}</div>
             <div className="grid gap-2 md:grid-cols-2">
-              {group.offers.map((o) => {
+              {shown.map((o) => {
                 const selected = o.code === offerCode;
                 const isCurrent = o.code === current.offer.code;
                 return (
@@ -272,7 +315,8 @@ export function PlanChangeCard({
               })}
             </div>
           </div>
-        ))}
+          );
+        })}
 
         <div className="space-y-2">
           <div className="text-xs font-medium text-gray-600">Proprietários por ponto</div>
