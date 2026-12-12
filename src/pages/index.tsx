@@ -987,9 +987,7 @@ export default function Home() {
             <div>
               <h4 className="font-semibold text-gray-900 mb-4">Recursos</h4>
               <div className="space-y-2 text-gray-600">
-                <a href="#recursos" className="block cursor-pointer hover:text-blue-600 transition-colors">Blog</a>
-                <a href="#recursos" className="block cursor-pointer hover:text-blue-600 transition-colors">Documentação</a>
-                <a href="#recursos" className="block cursor-pointer hover:text-blue-600 transition-colors">Suporte</a>
+                <a href="https://wa.me/5561982541672" target="_blank" rel="noopener noreferrer" className="block cursor-pointer hover:text-blue-600 transition-colors">Suporte (WhatsApp)</a>
                 <p onClick={() => navigate('/contato')} className="cursor-pointer hover:text-blue-600 transition-colors">Contato</p>
               </div>
             </div>

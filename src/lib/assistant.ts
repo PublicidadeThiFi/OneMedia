@@ -3,7 +3,7 @@ import type { AssistantActionKind, AssistantActionSuggestion } from '../types/as
 
 export const ASSISTANT_MODULE_LABELS: Record<Page, string> = {
   home: 'Página Inicial',
-  dashboard: 'Dashboard',
+  dashboard: 'Painel',
   inventory: 'Inventário',
   mediamap: 'Mídia Map',
   clients: 'Clientes',
@@ -18,6 +18,7 @@ export const ASSISTANT_MODULE_LABELS: Record<Page, string> = {
   activities: 'Atividades',
   settings: 'Configurações',
   superadmin: 'Configurações',
+  'dooh-intro': 'Telas digitais',
 };
 
 export const ASSISTANT_MODULE_ROUTES: Record<Page, string> = {

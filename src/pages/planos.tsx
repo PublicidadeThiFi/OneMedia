@@ -106,7 +106,7 @@ export default function Planos() {
                   Como funciona o período de teste?
                 </h3>
                 <p className="text-gray-700">
-                  Nas ofertas mensais elegíveis, o período de teste dura {trialDuration} e respeita os limites do plano selecionado. Ofertas anuais podem não incluir período de teste.
+                  O teste dura {trialDuration}. O teste grátis usa os limites do plano Start; no fim do teste é cobrado o plano que você escolheu, e dá para cancelar sem custo até o último dia.
                 </p>
               </div>
 
@@ -116,8 +116,8 @@ export default function Planos() {
                 </h3>
                 <p className="text-gray-700">
                   {annualTerms
-                    ? `O pagamento é concluído no checkout hospedado da Cakto. Na oferta anual, a cobrança é integral à vista para os ${annualTerms.monthsAccess} meses contratados.`
-                    : 'O pagamento é concluído no checkout hospedado da Cakto, que exibe as condições da oferta antes da confirmação.'}
+                    ? `O pagamento é feito na página segura do Asaas, por Pix, boleto ou cartão. Na oferta anual, a cobrança é integral à vista para os ${annualTerms.monthsAccess} meses contratados.`
+                    : 'O pagamento é feito na página segura do Asaas, por Pix, boleto ou cartão, que mostra as condições antes da confirmação.'}
                 </p>
               </div>
 
@@ -158,7 +158,7 @@ export default function Planos() {
                 <p onClick={() => goToHomeSection('solucoes')} className="cursor-pointer hover:text-blue-600 transition-colors">Campanhas</p>
                 <p onClick={() => goToHomeSection('solucoes')} className="cursor-pointer hover:text-blue-600 transition-colors">Financeiro</p>
                 <p onClick={() => goToHomeSection('solucoes')} className="cursor-pointer hover:text-blue-600 transition-colors">Mídia Kit</p>
-                <p onClick={() => goToHomeSection('solucoes')} className="cursor-pointer hover:text-blue-600 transition-colors">Dashboard</p>
+                <p onClick={() => goToHomeSection('solucoes')} className="cursor-pointer hover:text-blue-600 transition-colors">Painel</p>
               </div>
             </div>
 
@@ -176,9 +176,7 @@ export default function Planos() {
             <div>
               <h4 className="font-semibold text-gray-900 mb-4">Recursos</h4>
               <div className="space-y-2 text-gray-600">
-                <p onClick={() => navigate('/home')} className="cursor-pointer hover:text-blue-600 transition-colors">Blog</p>
-                <p onClick={() => navigate('/home')} className="cursor-pointer hover:text-blue-600 transition-colors">Documentação</p>
-                <p onClick={() => navigate('/home')} className="cursor-pointer hover:text-blue-600 transition-colors">Suporte</p>
+                <a href="https://wa.me/5561982541672" target="_blank" rel="noopener noreferrer" className="block cursor-pointer hover:text-blue-600 transition-colors">Suporte (WhatsApp)</a>
                 <p onClick={() => navigate('/contato')} className="cursor-pointer hover:text-blue-600 transition-colors">Contato</p>
               </div>
             </div>

@@ -48,7 +48,7 @@ interface SidebarProps {
 
 const oohMenuItems = [
   { id: "home", label: "Página Inicial", icon: House },
-  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { id: "dashboard", label: "Painel", icon: LayoutDashboard },
   { id: "inventory", label: "Inventário", icon: MapPin },
   { id: "mediamap", label: "Mídia Map", icon: Map },
   { id: "clients", label: "Clientes", icon: Users },

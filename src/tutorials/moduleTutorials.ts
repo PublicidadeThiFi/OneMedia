@@ -72,7 +72,7 @@ export const tutorialDefinitions: Record<TutorialModuleKey, TutorialDefinition> 
   }),
   dashboard: createTutorial({
     moduleKey: 'dashboard',
-    title: 'Dashboard',
+    title: 'Painel',
     version: 3,
     steps: [
       step({

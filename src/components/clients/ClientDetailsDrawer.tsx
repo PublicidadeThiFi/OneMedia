@@ -25,6 +25,7 @@ import {
   FileText,
   Calendar,
 } from "lucide-react";
+import { clientOriginLabel } from '../../lib/clientOrigin';
 
 interface ClientDetailsDrawerProps {
   open: boolean;
@@ -258,7 +259,7 @@ function ClientDetailsDrawerInner({
                       <FileText className="w-4 h-4" />
                       <div className="text-sm">
                         <span className="text-gray-500">Origem: </span>
-                        <span>{client.origin}</span>
+                        <span>{clientOriginLabel(client.origin)}</span>
                       </div>
                     </div>
                   )}

@@ -577,7 +577,7 @@ export function SubscriptionSettings({
                                   : `${catalogPlan.entitlements.maxOwnersPerMediaPoint} proprietário(s)/ponto`}
                               </div>
                             </div>
-                            <Badge variant="outline">{catalogPlan.code}</Badge>
+
                           </div>
                           <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
                             <div className="rounded-lg bg-gray-50 p-2">
@@ -920,7 +920,7 @@ export function SubscriptionSettings({
             <CardContent className="space-y-3">
               <div className="space-y-2 text-sm">
                 <div className="flex items-center justify-between"><span>Plano</span><span>{formatCurrency(normalizedPlanMonthlyPrice)}</span></div>
-                <div className="flex items-center justify-between"><span>Multi-proprietários</span><span>{formatCurrency(normalizedMultiOwnerPrice)}</span></div>
+                <div className="flex items-center justify-between"><span>Proprietários extras</span><span>{formatCurrency(normalizedMultiOwnerPrice)}</span></div>
                 <div className="flex items-center justify-between"><span>Mídia extra</span><span>{formatCurrency(addonMonthlyTotal)}</span></div>
                 <div className="border-t pt-2 flex items-center justify-between font-semibold text-base"><span>Total mensal</span><span>{formatCurrency(totalMonthlyEstimate)}</span></div>
               </div>
@@ -949,7 +949,7 @@ export function SubscriptionSettings({
             <CardContent className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-gray-300 bg-gray-50 p-4">
                 <div>
-                  <div className="text-sm font-medium text-gray-900">Gateway de cobrança</div>
+                  <div className="text-sm font-medium text-gray-900">Forma de cobrança</div>
                   <div className="text-sm text-gray-600 mt-1">{gatewayStatusLabel}</div>
                   <div className="text-xs text-gray-500 mt-2">
                     {gatewayProvider === 'ASAAS' ? 'Cobrança pelo Asaas.' : gatewayProvider === 'CAKTO' ? 'Cobrança pela Cakto.' : 'Definido após o primeiro pagamento.'}

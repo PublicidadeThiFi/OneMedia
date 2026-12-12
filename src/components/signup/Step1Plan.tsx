@@ -35,7 +35,7 @@ function CatalogPrice({ plan, period }: { plan: PublicPricingCatalogPlan; period
     return (
       <div>
         <p className="text-2xl font-extrabold text-gray-900">Sob consulta</p>
-        <p className="text-xs text-gray-400 mt-1">Não disponível no cadastro self-service.</p>
+        <p className="text-xs text-gray-400 mt-1">Fale com a gente para contratar.</p>
       </div>
     );
   }
