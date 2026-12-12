@@ -179,6 +179,15 @@ export function SubscriptionSettings({
     return 'OOH';
   });
   const [planTabTouched, setPlanTabTouched] = useState(false);
+  // Vindo do botão DOOH (conta sem DOOH): abre direto em Telas digitais.
+  const currentSearch = typeof window === 'undefined' ? '' : window.location.search;
+  const needDooh = new URLSearchParams(currentSearch).get('need') === 'dooh';
+  useEffect(() => {
+    if (needDooh) {
+      setPlanTab('DOOH');
+      setPlanTabTouched(true);
+    }
+  }, [needDooh, currentSearch]);
   const [awaitingPayment, setAwaitingPayment] = useState(false);
 
   const [planChange, setPlanChange] = useState<PlanChangeOverview | null>(null);
@@ -528,7 +537,7 @@ export function SubscriptionSettings({
               </div>
 
               {pricingCatalogLoading ? (
-                <div className="text-sm text-gray-500">Carregando catálogo oficial...</div>
+                <div className="text-sm text-gray-500">Carregando planos...</div>
               ) : pricingCatalogError || !pricingCatalog ? (
                 <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
                   Catálogo oficial indisponível. O checkout fica bloqueado para evitar contratação com informação comercial desatualizada.
@@ -736,7 +745,9 @@ export function SubscriptionSettings({
                 ? `DOOH liberado${doohAccess.reason === 'TRIAL_ACTIVE' ? ' no teste grátis' : ''}${doohScreensLimit ? `: até ${doohScreensLimit} telas` : ''}.`
                 : doohAccess?.granted
                   ? 'Seu DOOH está só para consulta (teste encerrado ou pagamento pendente). Assine um pacote para voltar a usar.'
-                  : 'Você ainda não tem o DOOH. Ele é uma assinatura separada do OOH: contrate só o pacote de telas que precisar.'}
+                  : needDooh
+                    ? 'Para usar as telas digitais, escolha um pacote DOOH ou o Completo (OOH + DOOH com desconto).'
+                    : 'Você ainda não tem o DOOH. Ele é uma assinatura separada do OOH: contrate só o pacote de telas que precisar.'}
               {oohAccess && !oohAccess.granted
                 ? ' Sua conta está só com o DOOH; para usar pontos de mídia fixa (OOH), contrate um plano na opção Mídia fixa (OOH).'
                 : ''}

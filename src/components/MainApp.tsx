@@ -414,10 +414,10 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
     );
   }
 
-  const goToSubscriptionSettings = () => {
+  const goToSubscriptionSettings = (module?: string) => {
     setCurrentPage("settings");
     setIsMobileMenuOpen(false);
-    navigate("/app/settings?tab=subscription");
+    navigate(module === "DOOH" ? "/app/settings?tab=subscription&need=dooh" : "/app/settings?tab=subscription");
   };
 
   const handleOpenCurrentTutorial = () => {
@@ -535,7 +535,7 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
             onModuleChange={handleModuleChange}
             currentDoohSection={currentDoohSection}
             onDoohNavigate={handleDoohNavigate}
-            onContractModule={() => goToSubscriptionSettings()}
+            onContractModule={(module) => goToSubscriptionSettings(module)}
           />
         </div>
 
@@ -572,7 +572,7 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
               onModuleChange={handleModuleChange}
               currentDoohSection={currentDoohSection}
               onDoohNavigate={handleDoohNavigate}
-              onContractModule={() => goToSubscriptionSettings()}
+              onContractModule={(module) => goToSubscriptionSettings(module)}
             />
           </div>
         </div>
@@ -685,7 +685,7 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={goToSubscriptionSettings}
+                    onClick={() => goToSubscriptionSettings()}
                     className={
                       "px-3 py-2 rounded-lg text-sm font-medium transition-colors " +
                       (isBlocked

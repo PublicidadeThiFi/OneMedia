@@ -39,7 +39,7 @@ export function CampaignInstallationsView({ campaigns, onViewDetails, onCheckIn 
         <div className="text-center py-12 text-gray-500">
           <MapPin className="w-12 h-12 mx-auto mb-4 text-gray-400" />
           <p className="text-lg font-medium">Nenhuma instalação em andamento</p>
-          <p className="text-sm">Quando uma campanha estiver em EM_INSTALACAO, ela aparecerá aqui.</p>
+          <p className="text-sm">Quando uma campanha estiver em instalação, ela aparecerá aqui.</p>
         </div>
       ) : (
         <div className="space-y-4">

@@ -645,7 +645,7 @@ export const tutorialDefinitions: Record<TutorialModuleKey, TutorialDefinition> 
         order: 2,
         title: 'Compartilhar o Mídia Kit completo',
         description:
-          'O botão Compartilhar gera o link geral do Mídia Kit e o link do cardápio para agências (com o acréscimo definido no Super Admin).',
+          'O botão Compartilhar gera o link geral do Mídia Kit e o link do cardápio para agências (com o acréscimo definido em Configurações › Empresa).',
         target: '[data-tour="mediakit-sharing"]',
         placement: 'left',
       }),
@@ -836,8 +836,8 @@ export const tutorialDefinitions: Record<TutorialModuleKey, TutorialDefinition> 
   }),
   superadmin: createTutorial({
     moduleKey: 'superadmin',
-    title: 'Super Admin',
-    version: 3,
+    title: 'Configurações › Empresa: cardápio e proprietárias',
+    version: 4,
     steps: [
       step({
         id: 'superadmin-overview',

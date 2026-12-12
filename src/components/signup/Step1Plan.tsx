@@ -141,7 +141,7 @@ export function Step1Plan({ data, onChange, onNext, error }: Step1PlanProps) {
     <div>
       <div className="text-center mb-8">
         <h2 className="text-3xl font-semibold text-gray-900 mb-3">Escolha seu plano em 3 passos</h2>
-        <p className="text-gray-600">Escolha um plano publicado no catálogo oficial da OneMedia.</p>
+        <p className="text-gray-600">Escolha o plano que combina com a sua operação. Você pode trocar depois.</p>
       </div>
 
       {doohPlans.length > 0 && (

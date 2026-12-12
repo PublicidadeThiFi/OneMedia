@@ -195,7 +195,7 @@ export function Campaigns() {
         <div>
           <h1 className="text-gray-900 mb-2">Campanhas</h1>
           <p className="text-gray-600">
-            Acompanhe campanhas em execução (Campaign + CampaignItem)
+            Acompanhe suas campanhas, da instalação ao fim da veiculação
           </p>
         </div>
         <a
@@ -300,9 +300,9 @@ export function Campaigns() {
           <div>
             <p className="text-sm text-blue-900 mb-2" data-tour="campaigns-create">💡 Fluxo de Campanhas</p>
             <p className="text-sm text-blue-700" data-tour="campaigns-reports">
-              Campanha é criada automaticamente quando Proposta é aprovada. Status:{' '}
-              <strong>EM_INSTALACAO</strong> (OOH sendo instalado) → <strong>EM_VEICULACAO</strong> (no
-              ar) → <strong>FINALIZADA</strong> (ou <strong>CANCELADA</strong> por inadimplência)
+              A campanha é criada sozinha quando a proposta é aprovada. Ela passa por:{' '}
+              <strong>Em instalação</strong> → <strong>Em veiculação</strong> (no ar) →{' '}
+              <strong>Finalizada</strong> (ou <strong>Cancelada</strong>, por exemplo por falta de pagamento)
             </p>
           </div>
           <Button

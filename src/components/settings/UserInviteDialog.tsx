@@ -88,7 +88,7 @@ export function UserInviteDialog({ open, onOpenChange, onSave }: UserInviteDialo
       </div>
 
       <div className="space-y-2">
-        <Label>Perfis (UserRole) * - Selecione um ou mais</Label>
+        <Label>Perfis * (escolha um ou mais)</Label>
         <div className="space-y-2">
           {allRoles.map((role) => (
             <div key={role.value} className="flex items-center gap-2">

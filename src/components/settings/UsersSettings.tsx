@@ -349,7 +349,7 @@ export function UsersSettings() {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2 mb-3">
-                          <span className="text-sm text-gray-600">Perfis (UserRole):</span>
+                          <span className="text-sm text-gray-600">Perfis:</span>
                           {roles.map((role) => (
                             <Badge key={role} className={getRoleColor(role)}>
                               {getRoleLabel(role)}

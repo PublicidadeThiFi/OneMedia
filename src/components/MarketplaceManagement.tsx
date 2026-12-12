@@ -829,7 +829,7 @@ export function MarketplaceManagement() {
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder={
                     tab === "profiles"
-                      ? "Buscar ponto, cidade ou slug"
+                      ? "Buscar ponto ou cidade"
                       : "Buscar denúncia ou ponto"
                   }
                   className="w-full rounded-xl border border-gray-300 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-indigo-500"

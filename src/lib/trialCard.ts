@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import apiClient from './apiClient';
+import { getAccessToken } from './authStorage';
 import { clearAccessState, getAccessState } from './accessControl';
 
 export type TrialCardStatus = 'NOT_REQUIRED' | 'REQUIRED' | 'PENDING' | 'BOUND' | 'CANCELED';
@@ -28,6 +29,8 @@ function publish(info: TrialCardInfo | null) {
 export async function loadTrialCard(force = false): Promise<TrialCardInfo | null> {
   if (cache && !force) return cache;
   if (inflight) return inflight;
+  // Sem login ainda: não chama (evita 401 silencioso antes de entrar).
+  if (!getAccessToken()) return null;
   inflight = apiClient
     .get<TrialCardInfo>('/billing/trial-card')
     .then((res) => {
@@ -65,7 +68,17 @@ export function useTrialCard() {
     const onChange = () => setInfo(cache);
     window.addEventListener(EVENT, onChange);
     void loadTrialCard();
-    return () => window.removeEventListener(EVENT, onChange);
+    // Login ainda sendo restaurado: tenta de novo por alguns segundos.
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      tries += 1;
+      if (cache || tries > 10) return window.clearInterval(timer);
+      if (getAccessToken()) void loadTrialCard();
+    }, 2000);
+    return () => {
+      window.removeEventListener(EVENT, onChange);
+      window.clearInterval(timer);
+    };
   }, []);
   const refresh = useCallback(() => loadTrialCard(true), []);
   return { info, refresh };

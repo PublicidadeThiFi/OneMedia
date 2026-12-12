@@ -84,7 +84,7 @@ export function HomePage() {
               </div>
               <div>
                 <CardTitle className="text-xl text-gray-900">Últimas matérias publicadas</CardTitle>
-                <p className="mt-1 text-sm text-gray-500">Conteúdos publicados no admin já disponíveis para leitura no app.</p>
+                <p className="mt-1 text-sm text-gray-500">Novidades e conteúdos da OneMedia para você.</p>
               </div>
             </div>
 
@@ -97,7 +97,7 @@ export function HomePage() {
                     setPage(1);
                     setSearch(event.target.value);
                   }}
-                  placeholder="Buscar por título, slug ou resumo"
+                  placeholder="Buscar por título ou resumo"
                   className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm text-slate-700 outline-none transition focus:border-indigo-300 focus:ring-2 focus:ring-indigo-200"
                 />
               </label>

@@ -29,6 +29,28 @@ const humanizeEnumLike = (s: string) => {
   // If it's already a human phrase (contains spaces or accents), keep.
   if (/\s/.test(raw) || /[áàâãéêíóôõúç]/i.test(raw)) return raw;
 
+  // Traduz as palavras mais comuns (ex.: MEDIA_UNIT_UPDATE → "Alteração: face").
+  const words: Record<string, string> = {
+    MEDIA: '', POINT: 'ponto', UNIT: 'face', CLIENT: 'cliente', CAMPAIGN: 'campanha', PROPOSAL: 'proposta',
+    RESERVATION: 'reserva', BILLING: 'cobrança', INVOICE: 'fatura', SUBSCRIPTION: 'assinatura', MARKETPLACE: 'Marketplace',
+    MESSAGE: 'mensagem', INQUIRY: 'pedido', PROFILE: 'perfil', REPORT: 'denúncia', EMAIL: 'e-mail', DOCUMENT: 'documento',
+    IMAGE: 'imagem', VIDEO: 'vídeo', PHOTO: 'foto', PROOF: 'comprovação', CHECKIN: 'check-in', ASSET: 'arquivo',
+    ASSISTANT: 'assistente', CHAT: 'conversa', API: 'API', KEY: 'chave', WEBHOOK: 'webhook', USER: 'usuário',
+    CASH: '', TRANSACTION: 'lançamento', STATUS: 'status', SETTINGS: 'configurações', ACCOUNT: 'conta', COMPANY: 'empresa',
+    CREATE: '@Criação', CREATED: '@Criação', UPDATE: '@Alteração', UPDATED: '@Alteração', DELETE: '@Exclusão',
+    DELETED: '@Exclusão', UPLOAD: '@Envio', SENT: '@Envio', CANCEL: '@Cancelamento', CANCELED: '@Cancelamento',
+    REVOKED: '@Revogação', CONFIRM: '@Confirmação', CONFIRMED: '@Confirmação', SUBMITTED: '@Recebimento',
+    CONVERTED: '@Conversão', DOWNLOAD: '@Download', EXPORTED: '@Exportação', ANONYMIZED: '@Anonimização',
+    RENEWED: '@Renovação', DUPLICATE: '@Duplicação', IMPORT: '@Importação', MARK: '@Marcação', PAID: 'paga',
+  };
+  const parts = raw.toUpperCase().split('_').filter(Boolean);
+  if (parts.length && parts.every((w) => w in words)) {
+    const verbs = parts.filter((w) => words[w].startsWith('@')).map((w) => words[w].slice(1));
+    const nouns = parts.filter((w) => !words[w].startsWith('@')).map((w) => words[w]).filter(Boolean);
+    const phrase = verbs.length ? `${verbs.join(' e ')}: ${nouns.join(' › ')}` : nouns.join(' ');
+    if (phrase.trim()) return phrase.charAt(0).toUpperCase() + phrase.slice(1);
+  }
+
   const spaced = raw
     .replace(/_/g, ' ')
     .toLowerCase()
@@ -62,6 +84,16 @@ const actionMeta = (action: string): { label: string; group: string } => {
     PUBLIC_PROPOSAL_APPROVE: 'Proposta aprovada (portal público)',
     PUBLIC_PROPOSAL_REJECT: 'Proposta recusada (portal público)',
     PUBLIC_PROPOSAL_MESSAGE: 'Mensagem recebida (portal público)',
+    CREATE_SUPER_ADMIN: 'Conta do dono criada',
+    CREATE_SUBSCRIPTION: 'Assinatura criada',
+    COMPLETE_OAUTH_ONBOARDING: 'Cadastro com Google concluído',
+    LGPD_ACCOUNT_DELETED: 'Conta excluída (LGPD)',
+    LGPD_CLIENT_EXPORTED: 'Dados do cliente exportados (LGPD)',
+    LGPD_CLIENT_ANONYMIZED: 'Dados do cliente apagados (LGPD)',
+    CAMPAIGN_CANCEL_INADIMPLENCIA: 'Campanha cancelada por falta de pagamento',
+    NFSE_EMIT_REQUEST: 'Nota fiscal solicitada',
+    NFSE_CANCEL_REQUEST: 'Cancelamento de nota fiscal solicitado',
+    COMPANY_CLOSURE_PURGED: 'Dados da empresa apagados após encerramento',
   };
 
   const label = direct[upper] ?? humanizeEnumLike(a);
