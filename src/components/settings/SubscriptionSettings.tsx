@@ -36,7 +36,7 @@ import { brl, fetchPlanChangeOverview, type PlanChangeOverview } from '../../lib
 import { ADDON_CODES, ADDON_LABELS, OWNER_EXTRA_MONTHLY_TOTAL, emptyAddons, type AddonCode, type Addons } from '../../lib/planChangeMath';
 
 import { PlanChangeCard } from './PlanChangeCard';
-import { DoohPackages } from '../pricing/DoohPackages';
+import { PlanCard, PlanGrid } from '../pricing/PlanCard';
 import { useProductAccess } from '../../contexts/ProductAccessContext';
 import type {
   PricingCatalogBillingPeriod,
@@ -544,64 +544,22 @@ export function SubscriptionSettings({
                 </div>
               ) : (
                 <>
-                  <div className="grid gap-3 md:grid-cols-2">
-                    {pricingCatalog.plans.map((catalogPlan) => {
-                      const monthly = getCatalogOffer(catalogPlan, 'MONTHLY');
-                      const annual = getCatalogOffer(catalogPlan, 'ANNUAL');
-                      const annualTerms = getCatalogAnnualPaymentTerms(annual);
-                      const selected = catalogPlan.code === selectedPlanCode;
-
-                      return (
-                        <button
-                          key={catalogPlan.code}
-                          type="button"
-                          onClick={() => setSelectedPlanCode(catalogPlan.code)}
-                          className={`text-left rounded-xl border p-3 transition-colors ${
-                            selected ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-300' : 'border-blue-100 bg-white hover:border-blue-300'
-                          }`}
-                        >
-                          <div className="flex items-start justify-between gap-3">
-                            <div>
-                              <div className="font-semibold text-gray-900">{catalogPlan.publicName}</div>
-                              <div className="text-xs text-gray-500 mt-1">
-                                {catalogPlan.entitlements.pointsLimit == null
-                                  ? 'Pontos sob consulta'
-                                  : `${catalogPlan.entitlements.pointsLimit.toLocaleString('pt-BR')} pontos`}
-                                {' • '}
-                                {catalogPlan.entitlements.usersLimit == null
-                                  ? 'usuários sob consulta'
-                                  : `${catalogPlan.entitlements.usersLimit} usuários`}
-                                {' • '}
-                                {catalogPlan.entitlements.maxOwnersPerMediaPoint == null
-                                  ? 'proprietários sob consulta'
-                                  : `${catalogPlan.entitlements.maxOwnersPerMediaPoint} proprietário(s)/ponto`}
-                              </div>
-                            </div>
-
-                          </div>
-                          <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                            <div className="rounded-lg bg-gray-50 p-2">
-                              <div className="text-gray-500">Mensal</div>
-                              <div className="font-semibold text-gray-900 mt-1">
-                                {monthly ? formatCatalogMoney(monthly.amount, monthly.currency) : 'Sob consulta'}
-                              </div>
-                            </div>
-                            <div className="rounded-lg bg-gray-50 p-2">
-                              <div className="text-gray-500">Anual</div>
-                              <div className="font-semibold text-gray-900 mt-1">
-                                {annual ? formatCatalogMoney(annual.amount, annual.currency) : 'Sob consulta'}
-                              </div>
-                              {annualTerms && (
-                                <div className="mt-1 text-[11px] leading-tight text-gray-500">
-                                  {annualTerms.monthsAccess} meses pelo valor de {annualTerms.monthsCharged}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <PlanGrid>
+                    {pricingCatalog.plans.map((catalogPlan) => (
+                      <PlanCard
+                        key={catalogPlan.code}
+                        plan={catalogPlan}
+                        kind="OOH"
+                        billingPeriod={selectedBillingPeriod}
+                        selected={catalogPlan.code === selectedPlanCode}
+                        current={isActive && String(subscription.status) !== 'TESTE' && catalogPlan.code === currentCatalogPlan?.code}
+                        showDescription={false}
+                        onSelect={(p) => setSelectedPlanCode(p.code)}
+                        actionLabel="Escolher este"
+                        onAction={(p) => setSelectedPlanCode(p.code)}
+                      />
+                    ))}
+                  </PlanGrid>
 
                   <div className="rounded-xl border border-blue-100 bg-white p-3 space-y-3">
                     <div>
@@ -752,29 +710,34 @@ export function SubscriptionSettings({
                 ? ' Sua conta está só com o DOOH; para usar pontos de mídia fixa (OOH), contrate um plano na opção Mídia fixa (OOH).'
                 : ''}
             </div>
-            <DoohPackages
-              plans={pricingCatalog?.doohPlans ?? []}
-              billingPeriod={selectedBillingPeriod}
-              compact
-              title="Pacotes por número de telas"
-              subtitle={
-                chosenDoohPlanCode
-                  ? 'O pacote que você escolheu no cadastro está marcado. O pagamento é na página segura do parceiro.'
-                  : 'O pagamento é na página segura do parceiro. Para trocar um pacote já pago, fale com o suporte.'
-              }
-              selectedCode={chosenDoohPlanCode || null}
-              actionLabel="Assinar este pacote"
-              busyCode={checkoutLoading}
-              disabled={checkoutLoading != null || (doohAccess?.reason === 'ACTIVE_SUBSCRIPTION')}
-              onAction={(plan) => {
-                const offer = getCatalogOffer(plan, selectedBillingPeriod) ?? getCatalogOffer(plan, 'MONTHLY');
-                if (!offer) {
-                  toast.error('Este pacote ainda não tem pagamento disponível.');
-                  return;
-                }
-                void openCheckoutForOffer(offer.code);
-              }}
-            />
+            <PlanGrid>
+              {(pricingCatalog?.doohPlans ?? []).map((plan) => (
+                <PlanCard
+                  key={plan.code}
+                  plan={plan}
+                  kind="DOOH"
+                  billingPeriod={selectedBillingPeriod}
+                  showDescription={false}
+                  selected={!!chosenDoohPlanCode && chosenDoohPlanCode === plan.code}
+                  actionLabel="Assinar este pacote"
+                  busy={checkoutLoading != null && checkoutLoading === (getCatalogOffer(plan, selectedBillingPeriod) ?? getCatalogOffer(plan, 'MONTHLY'))?.code}
+                  disabled={checkoutLoading != null || doohAccess?.reason === 'ACTIVE_SUBSCRIPTION'}
+                  onAction={(p) => {
+                    const offer = getCatalogOffer(p, selectedBillingPeriod) ?? getCatalogOffer(p, 'MONTHLY');
+                    if (!offer) {
+                      toast.error('Este pacote ainda não tem pagamento disponível.');
+                      return;
+                    }
+                    void openCheckoutForOffer(offer.code);
+                  }}
+                />
+              ))}
+            </PlanGrid>
+            <p className="text-xs text-gray-500">
+              {chosenDoohPlanCode
+                ? 'O pacote que você escolheu no cadastro está marcado. O pagamento é na página segura do parceiro.'
+                : 'O pagamento é na página segura do parceiro. Para trocar um pacote já pago, fale com o suporte.'}
+            </p>
             </div>
           )}
 
@@ -784,26 +747,29 @@ export function SubscriptionSettings({
               Mídia fixa e telas digitais numa assinatura só, cerca de 15% mais barata que os dois separados.
               {' Se você já paga um plano OOH, use "Trocar plano" na opção Mídia fixa (OOH) para pagar só a diferença.'}
             </div>
-            <DoohPackages
-              plans={pricingCatalog?.bundlePlans ?? []}
-              billingPeriod={selectedBillingPeriod}
-              compact
-              bundle
-              title="Planos Completo (OOH + DOOH)"
-              subtitle="O pagamento é na página segura do parceiro."
-              selectedCode={chosenSignupPlanCode.startsWith('COMPLETO_') ? chosenSignupPlanCode : null}
-              actionLabel="Assinar este plano"
-              busyCode={checkoutLoading}
-              disabled={checkoutLoading != null}
-              onAction={(plan) => {
-                      const offer = getCatalogOffer(plan, selectedBillingPeriod) ?? getCatalogOffer(plan, 'MONTHLY');
-                      if (!offer) {
-                        toast.error('Este plano ainda não tem pagamento disponível.');
-                        return;
-                      }
-                      void openCheckoutForOffer(offer.code);
-                    }}
-            />
+            <PlanGrid>
+              {(pricingCatalog?.bundlePlans ?? []).map((plan) => (
+                <PlanCard
+                  key={plan.code}
+                  plan={plan}
+                  kind="BUNDLE"
+                  billingPeriod={selectedBillingPeriod}
+                  showDescription={false}
+                  selected={chosenSignupPlanCode === plan.code}
+                  actionLabel="Assinar este plano"
+                  busy={checkoutLoading != null && checkoutLoading === (getCatalogOffer(plan, selectedBillingPeriod) ?? getCatalogOffer(plan, 'MONTHLY'))?.code}
+                  disabled={checkoutLoading != null}
+                  onAction={(p) => {
+                    const offer = getCatalogOffer(p, selectedBillingPeriod) ?? getCatalogOffer(p, 'MONTHLY');
+                    if (!offer) {
+                      toast.error('Este plano ainda não tem pagamento disponível.');
+                      return;
+                    }
+                    void openCheckoutForOffer(offer.code);
+                  }}
+                />
+              ))}
+            </PlanGrid>
             </div>
           )}
         </CardContent>
