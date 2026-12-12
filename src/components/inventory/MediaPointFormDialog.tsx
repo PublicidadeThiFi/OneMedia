@@ -1161,7 +1161,7 @@ export function MediaPointFormDialog({ open, onOpenChange, mediaPoint, initialDa
           <div className="flex items-start justify-between gap-3">
             <div>
               <DialogTitle>
-                {mediaPoint ? 'Editar Ponto de Mídia' : 'Cadastrar Novo Ponto de Mídia (MediaPoint)'}
+                {mediaPoint ? 'Editar Ponto de Mídia' : 'Cadastrar novo ponto de mídia'}
               </DialogTitle>
               <DialogDescription>
                 {mediaPoint ? 'Atualize os detalhes do ponto de mídia.' : 'Preencha os campos para cadastrar um novo ponto de mídia.'}
@@ -2071,7 +2071,7 @@ export function MediaPointFormDialog({ open, onOpenChange, mediaPoint, initialDa
             <div className="p-4 bg-blue-50 rounded-lg">
               <p className="text-sm text-blue-900 mb-2">💡 Próximo passo</p>
               <p className="text-sm text-blue-700">
-                Após criar o ponto, você poderá adicionar <strong>unidades (MediaUnit)</strong> - 
+                Após criar o ponto, você poderá adicionar <strong>faces</strong> - 
                 faces para OOH ou telas para DOOH - com preços e características específicas através da opção 
                 "Gerenciar unidades" no menu do ponto.
               </p>

@@ -122,7 +122,7 @@ export function Clients() {
       <div className="flex items-center justify-between mb-8" data-tour="clients-overview">
         <div>
           <h1 className="text-gray-900 mb-2">Clientes</h1>
-          <p className="text-gray-600">Gerencie clientes e anunciantes (Client)</p>
+          <p className="text-gray-600">Seus clientes e anunciantes</p>
         </div>
         
         <div className="flex items-center gap-2">

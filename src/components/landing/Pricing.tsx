@@ -131,7 +131,7 @@ export function Pricing() {
           <div className="rounded-2xl border border-amber-200 bg-amber-50 px-6 py-8 text-center">
             <p className="font-semibold text-amber-950">Não foi possível carregar os preços atualizados.</p>
             <p className="mt-2 text-sm text-amber-800">
-              Para evitar exibir valores antigos, os planos ficam indisponíveis até o catálogo oficial responder.
+              Não foi possível carregar os planos agora. Tente de novo em instantes.
             </p>
             <div className="mt-5 flex flex-wrap justify-center gap-3">
               <button

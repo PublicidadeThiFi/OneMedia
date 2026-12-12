@@ -17,7 +17,7 @@ export const ASSISTANT_MODULE_LABELS: Record<Page, string> = {
   promotions: 'Promoções',
   activities: 'Atividades',
   settings: 'Configurações',
-  superadmin: 'Super Admin',
+  superadmin: 'Configurações',
 };
 
 export const ASSISTANT_MODULE_ROUTES: Record<Page, string> = {
@@ -36,7 +36,7 @@ export const ASSISTANT_MODULE_ROUTES: Record<Page, string> = {
   promotions: '/app/promotions',
   activities: '/app/activities',
   settings: '/app/settings',
-  superadmin: '/app/superadmin',
+  superadmin: '/app/settings',
 };
 
 export function getAssistantModuleLabel(module?: Page | string | null): string {

@@ -495,7 +495,7 @@ export function Inventory() {
         <div>
           <h1 className="text-gray-900 mb-2">Inventário</h1>
           <p className="text-gray-600">
-            Gerencie pontos de mídia (MediaPoint) e unidades (MediaUnit)
+            Seus pontos de mídia e as faces de cada um
           </p>
         </div>
 

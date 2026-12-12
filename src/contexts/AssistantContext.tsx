@@ -547,8 +547,11 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
             setProactivePrompts(briefing.suggestedPrompts.slice(0, 5));
           }
 
-          // Auto-abrir o chat na primeira visita do dia
-          setTimeout(() => setIsOpenState(true), 1500);
+          // Auto-abrir o chat na primeira visita do dia (só no computador;
+          // no celular ele cobriria a tela inteira, então fica só o selo).
+          const isSmallScreen =
+            typeof window !== 'undefined' && window.matchMedia?.('(max-width: 767px)').matches;
+          if (!isSmallScreen) setTimeout(() => setIsOpenState(true), 1500);
         }
       } catch {
         if (!cancelled) setLoginBriefing(null);

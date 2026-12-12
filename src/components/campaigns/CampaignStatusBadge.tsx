@@ -12,10 +12,11 @@ export function CampaignStatusBadge({ status }: CampaignStatusBadgeProps) {
         return 'bg-red-100 text-red-800';
       case CampaignStatus.EM_VEICULACAO:
         return 'bg-green-100 text-green-800';
+      // Aprovada = aguardando instalação; aparece igual ao contador "Em instalação".
       case CampaignStatus.EM_INSTALACAO:
+      case CampaignStatus.APROVADA:
         return 'bg-yellow-100 text-yellow-800';
       case CampaignStatus.ATIVA:
-      case CampaignStatus.APROVADA:
         return 'bg-blue-100 text-blue-800';
       case CampaignStatus.AGUARDANDO_MATERIAL:
         return 'bg-orange-100 text-orange-800';
@@ -34,11 +35,10 @@ export function CampaignStatusBadge({ status }: CampaignStatusBadgeProps) {
       case CampaignStatus.EM_VEICULACAO:
         return 'Em veiculação';
       case CampaignStatus.EM_INSTALACAO:
+      case CampaignStatus.APROVADA:
         return 'Em instalação';
       case CampaignStatus.ATIVA:
         return 'Ativa';
-      case CampaignStatus.APROVADA:
-        return 'Aprovada';
       case CampaignStatus.AGUARDANDO_MATERIAL:
         return 'Aguardando material';
       case CampaignStatus.FINALIZADA:

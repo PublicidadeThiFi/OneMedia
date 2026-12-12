@@ -62,8 +62,29 @@ export function Step2Company({ data, onChange, onNext, onBack, errors }: Step2Co
     setStateQuery(data.state);
   }, [data.state]);
 
+  // Cobrança vem preenchida com os dados da empresa: enquanto o campo de
+  // cobrança estiver vazio ou igual ao da empresa, ele acompanha; se a pessoa
+  // mudar, passa a valer o que ela digitou.
+  const MIRROR: Partial<Record<keyof SignupCompanyStep, keyof SignupCompanyStep>> = {
+    legalName: 'billingLegalName',
+    phone: 'billingPhone',
+    city: 'billingAddressCity',
+    state: 'billingAddressState',
+    country: 'billingAddressCountry',
+  };
   const handleChange = (field: keyof SignupCompanyStep, value: string) => {
-    onChange({ ...data, [field]: value });
+    const next: SignupCompanyStep = { ...data, [field]: value };
+    const target = MIRROR[field];
+    if (target) {
+      const current = String((data as any)[target] ?? '');
+      if (!current || current === String((data as any)[field] ?? '')) (next as any)[target] = value;
+    }
+    if (field === 'cnpj') {
+      const digits = onlyDigits(value);
+      const current = onlyDigits(String(data.billingDocument ?? ''));
+      if (!current || current === onlyDigits(String(data.cnpj ?? ''))) next.billingDocument = digits.slice(0, 14);
+    }
+    onChange(next);
   };
 
   const handleCNPJChange = (value: string) => {
@@ -304,7 +325,7 @@ export function Step2Company({ data, onChange, onNext, onBack, errors }: Step2Co
         <div className="pt-2 border-t border-gray-100">
           <h3 className="text-lg font-semibold text-gray-900 mb-2">Dados financeiros</h3>
           <p className="text-sm text-gray-600 mb-5">
-            Nesta etapa coletamos apenas o perfil do pagador e o endereço de cobrança.
+            Já preenchemos com os dados da empresa. Altere só o que for diferente para a cobrança.
             O pagamento é concluído depois, por Pix, boleto ou cartão, na página segura do nosso parceiro; o OneMedia não recebe dados de cartão.
           </p>
 

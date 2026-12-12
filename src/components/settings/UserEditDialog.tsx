@@ -109,7 +109,7 @@ export function UserEditDialog({ open, onOpenChange, user, currentRoles, onSave 
 
           {/* Perfis */}
           <div className="space-y-2">
-            <Label>Perfis (UserRole) * - Selecione um ou mais</Label>
+            <Label>Perfis * (escolha um ou mais)</Label>
             <div className="space-y-2">
               {allRoleOptions.map((role) => (
                 <div key={role.value} className="flex items-center gap-2">

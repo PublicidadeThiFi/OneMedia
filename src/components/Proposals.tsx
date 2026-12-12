@@ -408,7 +408,7 @@ const handleViewDetails = async (proposal: Proposal) => {
         <div>
           <h1 className="text-gray-900 mb-2">Propostas</h1>
           <p className="text-gray-600">
-            Gerencie propostas comerciais (Proposal + ProposalItem)
+            Suas propostas comerciais
           </p>
         </div>
 

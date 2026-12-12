@@ -136,7 +136,7 @@ export function Products() {
       <div className="flex items-center justify-between mb-8" data-tour="products-overview">
         <div>
           <h1 className="text-gray-900 mb-2">Produtos e Serviços</h1>
-          <p className="text-gray-600">Gerencie produtos e serviços adicionais (Product)</p>
+          <p className="text-gray-600">Produtos e serviços que você vende junto com a mídia</p>
         </div>
 
         <Button className="gap-2" onClick={handleNewProduct} data-tour="products-create">
