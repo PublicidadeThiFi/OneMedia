@@ -81,6 +81,11 @@ export function planIncludes(plan: PublicPricingCatalogPlan, kind: PlanKind): st
   if (kind !== 'DOOH') items.push(...sharedFeatures);
   if (kind !== 'OOH') items.push(...DOOH_FEATURES);
   items.push('Assistente no painel');
+  const tier = plan.code.toUpperCase().replace(/^(COMPLETO|DOOH)_/, '');
+  if (tier === 'PRO') items.push('Assistente no WhatsApp: 300 mensagens por mês por nossa conta (em breve)');
+  else if (tier === 'SCALE') items.push('Assistente no WhatsApp: 1.000 mensagens por mês por nossa conta (em breve)');
+  else if (tier === 'ENTERPRISE') items.push('Assistente no WhatsApp sem limite, com áudio (em breve)');
+  else if (tier === 'START') items.push('Assistente no WhatsApp: a partir do Pro');
   if (isSalesOnlyPlan(plan)) items.push('Condições e atendimento prioritário combinados com o time comercial');
   return items;
 }
