@@ -12,7 +12,7 @@ import {
   getCatalogOffer,
 } from '../../lib/publicPricingCatalog';
 import type { PricingCatalogBillingPeriod, PublicPricingCatalogPlan } from '../../types/pricingCatalog';
-import { sharedFeatures } from './pricingFeatures';
+import { sharedFeatures, SHARED_FEATURES_TITLE, marketplaceLabel } from './pricingFeatures';
 
 const CARD_W = 340;
 
@@ -78,7 +78,7 @@ export function Pricing() {
 
   const featureList = () => (
     <>
-      <p className="text-xs font-semibold text-gray-700">Todos os Recursos no Marketplace e mais:</p>
+      <p className="text-xs font-semibold text-gray-700">{SHARED_FEATURES_TITLE}</p>
       <ul className="space-y-1.5 text-xs text-gray-600 flex-1">
         {sharedFeatures.map((item) => (
           <li key={item} className="flex items-center gap-1.5">
@@ -210,15 +210,19 @@ export function Pricing() {
                           <span>Proprietários por ponto</span>
                           <span className="font-semibold text-gray-900">{formatCatalogLimit(plan.entitlements.maxOwnersPerMediaPoint)}</span>
                         </div>
+                        {plan.entitlements.storageLimitGb !== undefined && (
+                          <div className="flex items-center justify-between text-xs text-gray-700">
+                            <span>Armazenamento</span>
+                            <span className="font-semibold text-gray-900">
+                              {plan.entitlements.storageLimitGb === null ? 'Sem limite' : `${plan.entitlements.storageLimitGb} GB`}
+                            </span>
+                          </div>
+                        )}
                         {plan.entitlements.marketplacePoints !== undefined && (
                           <div className="flex items-center justify-between text-xs text-gray-700">
                             <span>Marketplace</span>
                             <span className="font-semibold text-gray-900">
-                              {plan.entitlements.marketplacePoints === 0
-                                ? 'à parte'
-                                : plan.entitlements.marketplacePoints === null
-                                  ? 'sem limite'
-                                  : `${plan.entitlements.marketplacePoints} pontos`}
+                              {marketplaceLabel(plan.entitlements.marketplacePoints)}
                             </span>
                           </div>
                         )}
@@ -277,8 +281,8 @@ export function Pricing() {
         <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm mt-2">
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1">
-              <h3 className="text-base font-bold text-gray-900 mb-1">Multi-Proprietários</h3>
-              <p className="text-xs text-gray-500 mb-4">Os limites por plano acima vêm do catálogo oficial. As condições comerciais adicionais serão consolidadas nas próximas etapas da migração.</p>
+              <h3 className="text-base font-bold text-gray-900 mb-1">Mais de um dono por ponto</h3>
+              <p className="text-xs text-gray-500 mb-4">Divida um ponto entre sócios ou parceiros: até 2 proprietários por ponto no Pro e até 4 no Scale. Precisa de mais? Adicione proprietários extras em Plano e pagamento.</p>
             </div>
             <div className="relative">
               <button
@@ -291,8 +295,8 @@ export function Pricing() {
               </button>
               {showAddonTooltip && (
                 <div className="absolute right-0 top-10 w-72 bg-white rounded-xl shadow-xl p-4 border border-gray-200 z-10 text-xs text-gray-600">
-                  <p className="font-semibold text-gray-900 mb-1">Fonte dos limites</p>
-                  Pontos, usuários e proprietários por ponto são carregados do Pricing Catalog V2 publicado pelo backend.
+                  <p className="font-semibold text-gray-900 mb-1">Como funciona</p>
+                  Cada proprietário fica registrado no ponto e aparece nas propostas e contratos daquele ponto.
                 </div>
               )}
             </div>

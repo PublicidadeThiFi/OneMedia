@@ -198,7 +198,7 @@ function OperationalScreensForContext({ initialMediaId, contentOnly, attentionOn
       navigate(`/app/marketplace-management?pointId=${encodeURIComponent(pointId)}&q=${encodeURIComponent(screen.name)}`);
     } catch (err: unknown) {
       const status = (err as { response?: { status?: number; data?: { message?: unknown } } })?.response;
-      const text = typeof status?.data?.message === 'string' && status?.status === 400 ? status.data.message : '';
+      const text = typeof status?.data?.message === 'string' && (status?.status === 400 || status?.status === 409) ? status.data.message : '';
       setError(text || friendlyOperationalScreenError(err));
     }
     finally { setBusy(false); }
