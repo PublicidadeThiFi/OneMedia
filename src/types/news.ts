@@ -1,12 +1,3 @@
-import type {
-  AdminNewsLoginPayload,
-  AdminNewsLoginResponse,
-  AdminNewsMeResponse,
-  AdminNewsUser,
-} from './admin-news-auth';
-
-export type { AdminNewsLoginPayload, AdminNewsLoginResponse, AdminNewsMeResponse, AdminNewsUser };
-
 export const NEWS_ARTICLE_STATUSES = ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const;
 export type NewsArticleStatus = (typeof NEWS_ARTICLE_STATUSES)[number];
 

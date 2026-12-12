@@ -20,6 +20,7 @@ import { useCompany } from "../contexts/CompanyContext";
 import { useNavigation } from "../contexts/NavigationContext";
 import { GlobalSearch } from "./header/GlobalSearch";
 import { TrialCardBanner } from "./billing/TrialCardBanner";
+import { PlatformAnnouncementsBanner } from "./announcements/PlatformAnnouncementsBanner";
 import { TwoFactorDeadlineBanner, TwoFactorRequiredScreen, needsTwoFactorSetup } from "./security/TwoFactorGate";
 import { MarketplaceFixGuide } from "./marketplace/MarketplaceFixGuide";
 import { useTrialCard } from "../lib/trialCard";
@@ -644,6 +645,7 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
 
           <TrialCardBanner />
           <TwoFactorDeadlineBanner />
+          <PlatformAnnouncementsBanner />
 
           {requestedModule === "OOH" &&
             !cardGate &&

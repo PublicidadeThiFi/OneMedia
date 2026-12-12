@@ -7,7 +7,6 @@ import { WaitlistProvider } from './contexts/WaitlistContext';
 import { NavigationContext, NavigateFunction, useNavigation } from './contexts/NavigationContext';
 import { UploadQueueProvider } from './contexts/UploadQueueContext';
 import { TutorialProvider } from './contexts/TutorialContext';
-import { AdminAuthProvider } from './contexts/AdminAuthContext';
 import { AssistantProvider } from './contexts/AssistantContext';
 import { MarketplaceAuthProvider } from './contexts/MarketplaceAuthContext';
 import { isEnterpriseSignupEnabled } from './lib/enterpriseSignup';
@@ -61,9 +60,6 @@ const MenuDonoEnviada = lazy(() => import('./pages/menu-dono-enviada'));
 const MenuDonoRevisao = lazy(() => import('./pages/menu-dono-revisao'));
 const MenuDonoAprovada = lazy(() => import('./pages/menu-dono-aprovada'));
 const OAuthCallback = lazy(() => import('./pages/oauth-callback'));
-const AdminLoginPage = lazy(() => import('./pages/admin-login'));
-const AdminDashboardPage = lazy(() => import('./pages/admin-dashboard'));
-const AdminNewsEditorPage = lazy(() => import('./pages/admin-news-editor'));
 const NewsDetailPage = lazy(() => import('./pages/news-detail'));
 const MainApp = lazy(() => import('./components/MainApp').then((m) => ({ default: m.MainApp })));
 
@@ -177,10 +173,6 @@ function MarketplaceAccountShell({ children }: { children: ReactNode }) {
   return <MarketplaceAuthProvider>{children}</MarketplaceAuthProvider>;
 }
 
-function AdminShell({ children }: { children: ReactNode }) {
-  return <AdminAuthProvider>{children}</AdminAuthProvider>;
-}
-
 function InternalAppShell({ children }: { children: ReactNode }) {
   return (
     <AuthProvider>
@@ -197,14 +189,12 @@ function InternalAppShell({ children }: { children: ReactNode }) {
   );
 }
 
-function wrap(shell: 'marketing' | 'auth' | 'admin' | 'internal' | 'marketplace' | 'none', children: ReactNode) {
+function wrap(shell: 'marketing' | 'auth' | 'internal' | 'marketplace' | 'none', children: ReactNode) {
   switch (shell) {
     case 'marketing':
       return <MarketingShell>{children}</MarketingShell>;
     case 'auth':
       return <AuthShell>{children}</AuthShell>;
-    case 'admin':
-      return <AdminShell>{children}</AdminShell>;
     case 'internal':
       return <InternalAppShell>{children}</InternalAppShell>;
     case 'marketplace':
@@ -292,20 +282,6 @@ export default function App() {
     const newsDetailMatch = cleanPath.match(/^\/noticias\/([^/]+)$/);
     if (newsDetailMatch) {
       return wrap('auth', <Suspended><NewsDetailPage slug={decodeURIComponent(newsDetailMatch[1])} /></Suspended>);
-    }
-
-    if (cleanPath === '/admin') {
-      return wrap('admin', <Suspended><AdminLoginPage /></Suspended>);
-    }
-    if (cleanPath === '/admin/dashboard') {
-      return wrap('admin', <Suspended><AdminDashboardPage /></Suspended>);
-    }
-    if (cleanPath === '/admin/materias/nova') {
-      return wrap('admin', <Suspended><AdminNewsEditorPage /></Suspended>);
-    }
-    const adminNewsEditMatch = cleanPath.match(/^\/admin\/materias\/([^/]+)\/editar$/);
-    if (adminNewsEditMatch) {
-      return wrap('admin', <Suspended><AdminNewsEditorPage articleId={decodeURIComponent(adminNewsEditMatch[1])} /></Suspended>);
     }
 
     if (cleanPath.startsWith('/app')) {
