@@ -161,7 +161,7 @@ export function ResellerNetworkTab() {
               { text: 'Quem é dono dos pontos define o repasse (%) combinado com o parceiro, clica em "Convidar revendedor" e envia o código gerado (por WhatsApp ou e-mail). O percentual não é fixo nem definido por lei: é um acordo entre vocês e pode ser mudado depois.' },
               { text: 'O parceiro precisa ter conta no OneMedia (qualquer plano). Ele digita o código em "Recebeu um código?" e clica em Entrar. A parceria fica ativa e aparece o nome da empresa dele aqui.' },
               { text: 'O dono escolhe quais pontos libera para esse parceiro e o percentual de repasse. Exemplo: com 80%, um ponto de R$ 1.000 por mês custa R$ 800 para o parceiro, que pode vender pelo preço que quiser.' },
-              { text: 'O parceiro escolhe o período, vê só os pontos livres com o preço de tabela e o repasse, informa o preço de venda (para ver a margem) e envia o pedido. As faces ficam pré-reservadas (48 horas, salvo outro prazo da plataforma) esperando o dono responder.' },
+              { text: 'O parceiro escolhe o período, vê só os pontos livres com o preço de tabela e o repasse, informa o preço de venda (para ver a margem) e envia o pedido. As faces ficam pré-reservadas esperando o dono responder, pelo prazo que o dono escolheu abaixo (48 horas se ele não mudar).' },
               { text: 'Quando o dono aceita, o pedido vira um rascunho de proposta na conta dele, e na conta do parceiro aparece uma conta a pagar no Financeiro com o valor do repasse. Os dois acompanham a campanha aqui, e o parceiro copia o link com as fotos de checking para o cliente dele.' },
               { text: 'O pagamento entre vocês é combinado e feito fora da plataforma (Pix, boleto etc.). Depois, o parceiro marca a conta como paga.' },
             ]}
@@ -212,6 +212,8 @@ export function ResellerNetworkTab() {
           )}
         </CardContent>
       </Card>
+
+      <HoldHoursCard isAdmin={isAdmin} />
 
       {owned.length > 0 && (
         <Card>
@@ -660,6 +662,90 @@ function ResellerOrderForm({ partnerships, onSent }: { partnerships: Partnership
             )}
           </div>
         )}
+      </CardContent>
+    </Card>
+  );
+}
+
+const HOLD_PRESETS = [24, 48, 72];
+
+/** Dono das faces escolhe por quanto tempo um pedido de revenda segura as faces até ele responder. */
+function HoldHoursCard({ isAdmin }: { isAdmin: boolean }) {
+  const [hours, setHours] = useState<number | null>(null);
+  const [custom, setCustom] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    apiClient
+      .get<{ holdHours: number }>('/reseller/settings')
+      .then((r) => {
+        setHours(r.data.holdHours);
+        if (!HOLD_PRESETS.includes(r.data.holdHours)) setCustom(String(r.data.holdHours));
+      })
+      .catch(() => setHours(48));
+  }, []);
+
+  const save = async (value: number) => {
+    if (!Number.isInteger(value) || value < 1 || value > 168) {
+      toast.error('Escolha de 1 a 168 horas.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const r = await apiClient.put<{ holdHours: number }>('/reseller/settings', { holdHours: value });
+      setHours(r.data.holdHours);
+      toast.success(`Pré-reserva: ${r.data.holdHours} horas.`);
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message || 'Não foi possível salvar.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (hours === null) return null;
+  const isPreset = HOLD_PRESETS.includes(hours);
+  return (
+    <Card>
+      <CardContent className="pt-6 space-y-3">
+        <div>
+          <p className="text-sm font-medium text-gray-900">Prazo da pré-reserva dos seus pontos</p>
+          <p className="text-sm text-gray-600">
+            Quando um parceiro manda um pedido, as faces ficam reservadas para ele até você aceitar ou recusar. Depois desse
+            prazo, o pedido vence e as faces voltam a ficar livres. Hoje: <strong>{hours} horas</strong>.
+          </p>
+        </div>
+        {isAdmin ? (
+          <div className="flex flex-wrap items-end gap-2">
+            {HOLD_PRESETS.map((h) => (
+              <Button key={h} variant={hours === h ? 'default' : 'outline'} disabled={saving} onClick={() => void save(h)}>
+                {h} horas{h === 48 ? ' (padrão)' : ''}
+              </Button>
+            ))}
+            <div className="flex items-end gap-2">
+              <div className="space-y-1">
+                <Label htmlFor="hold-custom">Outro (1 a 168 h)</Label>
+                <Input
+                  id="hold-custom"
+                  type="number"
+                  min={1}
+                  max={168}
+                  value={custom}
+                  onChange={(e) => setCustom(e.target.value)}
+                  className="w-28"
+                  placeholder={isPreset ? 'Ex.: 12' : undefined}
+                />
+              </div>
+              <Button variant={!isPreset ? 'default' : 'outline'} disabled={saving || !custom} onClick={() => void save(Number(custom))}>
+                Usar
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <p className="text-xs text-gray-500">Só o perfil Administrativo pode mudar esse prazo.</p>
+        )}
+        <p className="text-xs text-gray-500">
+          O dia em que a campanha começa segue o horário de corte em Configurações › Empresa › Cardápio para agências.
+        </p>
       </CardContent>
     </Card>
   );
