@@ -261,12 +261,12 @@ export function FiscalSettingsCard() {
           )}
           <div className="grid gap-3 md:grid-cols-2">
             <label className="text-sm text-gray-700">
-              Código do serviço municipal
+              Código do serviço municipal <span className="text-gray-500">(não usado no DF)</span>
               <input
                 value={form.municipalServiceId ? `(da lista) ${form.municipalServiceId}` : form.municipalServiceCode ?? ''}
                 disabled={!canEdit || !!form.municipalServiceId}
                 onChange={(e) => set('municipalServiceCode', e.target.value)}
-                placeholder="ex.: 10.08 ou 170601"
+                placeholder="deixe em branco se usar o código nacional"
                 className={inputCls}
               />
               {canEdit && form.municipalServiceId && (
@@ -296,12 +296,14 @@ export function FiscalSettingsCard() {
               />
             </label>
             <label className="text-sm text-gray-700">
-              Código de tributação nacional
+              Código de tributação nacional <span className="text-gray-500">(6 dígitos, obrigatório no DF)</span>
               <input
                 value={form.federalServiceTaxCode ?? ''}
                 disabled={!canEdit}
-                onChange={(e) => set('federalServiceTaxCode', e.target.value)}
-                placeholder="opcional; o contador informa"
+                inputMode="numeric"
+                maxLength={8}
+                onChange={(e) => set('federalServiceTaxCode', e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="ex.: 170601 (o contador informa)"
                 className={inputCls}
               />
             </label>
