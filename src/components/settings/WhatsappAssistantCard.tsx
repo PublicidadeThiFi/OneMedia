@@ -50,7 +50,8 @@ export function WhatsappAssistantCard() {
     void load();
   }, [load]);
 
-  if (!status || !status.isOwner) return null;
+  // Só aparece para o dono em plano Pro ou acima.
+  if (!status || !status.isOwner || !status.availableInPlan) return null;
   const name = status.assistantName || 'Oni';
 
   const run = async (key: string, fn: () => Promise<void>) => {
@@ -125,11 +126,7 @@ export function WhatsappAssistantCard() {
           </div>
         </div>
 
-        {!status.availableInPlan ? (
-          <div className="rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-sm text-blue-900">
-            Disponível a partir do plano Pro (300 mensagens por mês por nossa conta) e no Scale (1.000). Troque de plano em Plano e pagamento.
-          </div>
-        ) : !status.enabled ? (
+        {!status.enabled ? (
           <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700">
             Em breve. Assim que o número oficial da OneMedia estiver ativo, você liga seu celular aqui.
           </div>
