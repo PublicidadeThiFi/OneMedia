@@ -1,5 +1,6 @@
 import { useNavigation } from '../contexts/NavigationContext';
 import { Pricing } from '../components/landing/Pricing';
+import { GuaxiIntro } from '../components/landing/GuaxiIntro';
 import { usePublicTrialDays } from '../hooks/usePublicTrialDays';
 import { 
   ArrowRight, Check, AlertTriangle, CheckCircle2, 
@@ -318,6 +319,9 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-white">
+      {/* Abertura animada (Guaxi + painel de LED), uma vez por sessão */}
+      <GuaxiIntro />
+
       {/* Header */}
       <header className="fixed top-0 left-0 right-0 bg-white/95 backdrop-blur-sm z-50 border-b border-gray-100">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between institutional-header-inner">
