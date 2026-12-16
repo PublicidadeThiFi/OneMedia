@@ -116,6 +116,20 @@ export function GuaxiShowcase() {
   const [phase, setPhase] = useState<Phase>(() => (prefersReducedMotion() ? 'on' : 'idle'));
   const [hidden, setHidden] = useState(false); // Guaxi some entre uma volta e outra
 
+  // Mede o cabeçalho fixo para a seção ocupar exatamente o resto da tela.
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const measure = () => {
+      const header = document.querySelector('header');
+      const height = header instanceof HTMLElement ? header.offsetHeight : 0;
+      if (height > 0) section.style.setProperty('--guaxi-header-h', `${height}px`);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+
   useEffect(() => {
     if (staticMode) return;
     const video = videoRef.current;

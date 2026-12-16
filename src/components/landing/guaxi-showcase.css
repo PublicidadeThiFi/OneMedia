@@ -2,17 +2,30 @@
    Palco em proporção fixa 1000 x 290; tudo dentro é posicionado em %. */
 
 .guaxi-show {
+  /* Ocupa a tela visível inteira abaixo do cabeçalho fixo.
+     --guaxi-header-h é medido pelo componente (fallback 81px). */
+  --guaxi-header-h: 81px;
   position: relative;
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: calc(var(--guaxi-header-h) + 16px) 16px 16px;
   background: #ffffff;
-  padding: 120px 16px 28px;
   display: flex;
+  align-items: center;
   justify-content: center;
   overflow: hidden;
 }
 
+@supports (height: 100svh) {
+  .guaxi-show {
+    min-height: 100svh;
+  }
+}
+
 @media (max-width: 767px) {
   .guaxi-show {
-    padding: 100px 8px 12px;
+    padding-left: 8px;
+    padding-right: 8px;
   }
 }
 
@@ -23,7 +36,8 @@
 
 .guaxi-show__stage {
   position: relative;
-  width: min(1100px, 96vw);
+  width: min(1100px, 96vw, calc((100vh - var(--guaxi-header-h) - 40px) * 3.448));
+  width: min(1100px, 96vw, calc((100svh - var(--guaxi-header-h) - 40px) * 3.448));
   aspect-ratio: 1000 / 290;
 }
 
@@ -70,6 +84,9 @@
   pointer-events: none;
   opacity: 1;
   transition: opacity 450ms ease;
+  /* Só aparece à direita do ícone: ele sai do fim dos 4 traços */
+  -webkit-mask-image: linear-gradient(90deg, transparent 33%, #000 36%);
+  mask-image: linear-gradient(90deg, transparent 33%, #000 36%);
 }
 
 .guaxi-show--idle .guaxi-show__guaxi,
