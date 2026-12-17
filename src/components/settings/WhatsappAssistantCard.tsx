@@ -13,7 +13,8 @@ type Status = {
   assistantName: string;
   isOwner: boolean;
   availableInPlan: boolean;
-  link: { status: 'PENDING' | 'VERIFIED'; phone: string; verifiedAt: string | null } | null;
+  link: { status: 'PENDING' | 'VERIFIED'; phone: string; verifiedAt: string | null; notices?: Record<string, boolean> } | null;
+  noticeOptions?: Array<{ key: string; label: string; description: string }>;
   usage: {
     included: number | null;
     usedThisMonth: number;
@@ -85,6 +86,12 @@ export function WhatsappAssistantCard() {
       await apiClient.delete('/whatsapp-assistant/link');
       toast.success('Celular desligado.');
       await load();
+    });
+
+  const toggleNotice = (key: string, value: boolean) =>
+    run(`notice:${key}`, async () => {
+      const { data } = await apiClient.put<{ notices: Record<string, boolean> }>('/whatsapp-assistant/notices', { notices: { [key]: value } });
+      setStatus((prev) => (prev && prev.link ? { ...prev, link: { ...prev.link, notices: data.notices } } : prev));
     });
 
   const buy = (addonCode: string) =>
@@ -165,6 +172,33 @@ export function WhatsappAssistantCard() {
                 </Button>
               </div>
             )}
+          </div>
+        )}
+
+        {status.enabled && status.link?.status === 'VERIFIED' && (status.noticeOptions?.length ?? 0) > 0 && (
+          <div className="space-y-2 rounded-lg border border-gray-200 px-3 py-2">
+            <div className="text-sm font-medium text-gray-900">Avisos automáticos no WhatsApp</div>
+            <div className="text-xs text-gray-500">
+              Todos começam desligados. Cada aviso enviado conta como uma mensagem da franquia. Para desligar todos pelo WhatsApp, responda "parar avisos".
+            </div>
+            {status.noticeOptions!.map((o) => {
+              const on = status.link?.notices?.[o.key] === true;
+              return (
+                <label key={o.key} className="flex items-start gap-2 text-sm text-gray-800" style={{ cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={on}
+                    disabled={busy === `notice:${o.key}`}
+                    onChange={(e) => toggleNotice(o.key, e.target.checked)}
+                    style={{ marginTop: 3, width: 16, height: 16 }}
+                  />
+                  <span>
+                    <span className="font-medium">{o.label}</span>
+                    <span className="block text-xs text-gray-500">{o.description}</span>
+                  </span>
+                </label>
+              );
+            })}
           </div>
         )}
 
