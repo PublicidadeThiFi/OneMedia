@@ -6,12 +6,13 @@ import { PlanCard, PlanGrid, type PlanKind } from '../pricing/PlanCard';
 import { getCatalogMonthlyTrialDays } from '../../lib/publicPricingCatalog';
 import type { PricingCatalogBillingPeriod, PublicPricingCatalogPlan } from '../../types/pricingCatalog';
 
-export function Pricing() {
+export function Pricing({ variant = 'full' }: { variant?: 'full' | 'home' } = {}) {
   const navigate = useNavigation();
   const { plans, doohPlans, bundlePlans, loading, error, refetch } = usePublicPricingCatalog();
   const [billingPeriod, setBillingPeriod] = useState<PricingCatalogBillingPeriod>('MONTHLY');
   const monthlyTrialDays = getCatalogMonthlyTrialDays(plans);
   const [showAddonTooltip, setShowAddonTooltip] = useState(false);
+  const [homeKind, setHomeKind] = useState<PlanKind>('BUNDLE');
   const sections: Array<{ kind: PlanKind; title: string; subtitle: string; plans: PublicPricingCatalogPlan[] }> = [
     { kind: 'OOH', title: 'Mídia fixa (OOH)', subtitle: 'Outdoors, painéis, empenas e pontos fixos.', plans },
     { kind: 'DOOH', title: 'Telas digitais (DOOH)', subtitle: 'Pacotes por número de telas, com player, playlists e programação.', plans: doohPlans },
@@ -24,6 +25,112 @@ export function Pricing() {
       : kind === 'BUNDLE'
         ? `/cadastro?products=OOH,DOOH&planCode=${encodeURIComponent(plan.code.replace(/^COMPLETO_/, ''))}&billingPeriod=${billingPeriod}`
         : `/cadastro?planCode=${encodeURIComponent(plan.code)}&billingPeriod=${billingPeriod}`;
+
+  if (variant === 'home') {
+    const homeSection = sections.find((section) => section.kind === homeKind && section.plans.length > 0)
+      ?? sections.find((section) => section.plans.length > 0);
+    const kindLabels: Record<PlanKind, string> = {
+      OOH: 'Mídia fixa (OOH)',
+      DOOH: 'Telas (DOOH)',
+      BUNDLE: 'Completo · 15% off',
+    };
+    return (
+      <section id="planos" className="hv-sec hv-plans landing-anchor">
+        <div className="hv-w">
+          <div className="hv-center">
+            <p className="hv-eyebrow">Preços</p>
+            <h2 className="hv-h2">Planos que crescem com você</h2>
+            <p className="hv-lead">
+              {monthlyTrialDays
+                ? `${monthlyTrialDays} dias grátis no plano mensal. Escolha o que você opera:`
+                : 'Escolha o que você opera:'}
+            </p>
+          </div>
+          <div className="hv-plans-controls">
+            {homeSection ? (
+            <div className="hv-seg" role="tablist" aria-label="Tipo de plano">
+              {sections.filter((section) => section.plans.length > 0).map((section) => (
+                <button
+                  key={section.kind}
+                  type="button"
+                  role="tab"
+                  aria-selected={homeSection?.kind === section.kind}
+                  className={homeSection?.kind === section.kind ? 'hv-seg--on' : ''}
+                  onClick={() => setHomeKind(section.kind)}
+                >
+                  {kindLabels[section.kind]}
+                </button>
+              ))}
+            </div>
+            ) : null}
+            <div className="hv-seg hv-seg--small" aria-label="Período de cobrança">
+              {(['MONTHLY', 'ANNUAL'] as PricingCatalogBillingPeriod[]).map((period) => (
+                <button
+                  key={period}
+                  type="button"
+                  className={billingPeriod === period ? 'hv-seg--on' : ''}
+                  onClick={() => setBillingPeriod(period)}
+                >
+                  {period === 'MONTHLY' ? 'Mensal' : 'Anual (2 meses grátis)'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="grid gap-5 md:grid-cols-3">
+              {[0, 1, 2].map((item) => (
+                <div key={item} className="h-[420px] animate-pulse rounded-2xl border border-gray-200 bg-white" />
+              ))}
+            </div>
+          ) : error || !homeSection ? (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 px-6 py-8 text-center">
+              <p className="font-semibold text-amber-950">Não foi possível carregar os planos agora.</p>
+              <div className="mt-5 flex flex-wrap justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => void refetch().catch(() => undefined)}
+                  className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+                >
+                  Tentar novamente
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/planos')}
+                  className="rounded-xl border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                >
+                  Ver página de preços
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div style={{ textAlign: 'left' }}>
+              <p className="mb-4 text-sm text-gray-500" style={{ textAlign: 'center' }}>{homeSection.subtitle}</p>
+              <PlanGrid>
+                {homeSection.plans.map((plan) => (
+                  <PlanCard
+                    key={plan.code}
+                    plan={plan}
+                    kind={homeSection.kind}
+                    billingPeriod={billingPeriod}
+                    actionLabel="Começar grátis"
+                    onAction={(p) => navigate(signupUrl(p, homeSection.kind))}
+                  />
+                ))}
+              </PlanGrid>
+            </div>
+          )}
+
+          <p className="hv-plans-foot">
+            Precisa de mais telas, pontos ou usuários? Há adicionais avulsos.{' '}
+            <button type="button" className="hv-link" style={{ marginTop: 0, display: 'inline-flex' }} onClick={() => navigate('/planos')}>
+              Comparar todos os planos →
+            </button>
+          </p>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section id="planos" className="py-20 bg-gray-50">
