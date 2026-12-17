@@ -19,7 +19,7 @@ import imgOnemediaLogo from 'figma:asset/4e6db870c03dccede5d3c65f6e7438ecda23a8e
 /**
  * Home institucional (/home).
  * Ordem: abertura do Guaxi (GuaxiShowcase, não mexer), hero, para quem é,
- * fluxo do pedido ao recebimento, recursos, Oni no WhatsApp, planos,
+ * fluxo do pedido ao recebimento, recursos, Guaxi no WhatsApp, planos,
  * segurança, perguntas frequentes, chamada final e rodapé.
  * As seções novas ficam em components/landing/home (CSS próprio "hv-").
  */
@@ -31,7 +31,7 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-white hv">
       {/* Header */}
-      <header className="fixed top-0 left-0 right-0 bg-white/95 backdrop-blur-sm z-50 border-b border-gray-100">
+      <header className="hv-header fixed top-0 left-0 right-0 bg-white/95 backdrop-blur-sm z-50 border-b border-gray-100">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between institutional-header-inner">
           <button
             type="button"
@@ -45,7 +45,7 @@ export default function Home() {
           <nav className="institutional-header-nav">
             <a href="#recursos" className="text-gray-700 hover:text-blue-600 transition-colors">Produtos</a>
             <a href="#para-quem" className="text-gray-700 hover:text-blue-600 transition-colors">Para quem é</a>
-            <a href="#oni" className="text-gray-700 hover:text-blue-600 transition-colors">Oni no WhatsApp</a>
+            <a href="#guaxi" className="text-gray-700 hover:text-blue-600 transition-colors">Guaxi no WhatsApp</a>
             <a href="#planos" className="text-gray-700 hover:text-blue-600 transition-colors">Preços</a>
           </nav>
 
@@ -63,12 +63,6 @@ export default function Home() {
               className="text-gray-700 hover:text-blue-600 transition-colors institutional-login-link"
             >
               Iniciar sessão
-            </button>
-            <button
-              onClick={() => navigate('/contato')}
-              className="hidden md:flex items-center gap-2 px-6 py-2.5 border border-blue-600 text-blue-600 rounded-full hover:bg-blue-50 transition-colors"
-            >
-              Ver demonstração
             </button>
             <button
               onClick={() => navigate('/cadastro')}
