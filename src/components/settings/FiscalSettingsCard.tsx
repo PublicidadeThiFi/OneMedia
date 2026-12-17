@@ -402,7 +402,7 @@ export function FiscalSettingsCard() {
               className={inputCls}
             />
             <span className="block text-xs text-gray-500 mt-1">
-              Pode usar {'{pi}'}, {'{campanha}'}, {'{cliente}'}, {'{proposta}'} e {'{periodo}'}. O número do PI sempre entra na nota.
+              Use {'{servico}'} para o nome do serviço escolhido na nota. Também dá para usar {'{pi}'}, {'{campanha}'}, {'{cliente}'}, {'{proposta}'} e {'{periodo}'}. O número do PI sempre entra na nota.
             </span>
           </label>
           <label className="block text-sm text-gray-700">
