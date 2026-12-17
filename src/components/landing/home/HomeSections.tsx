@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowRight,
   Building2,
@@ -17,16 +18,19 @@ import {
   Mic,
   ShieldCheck,
   Users,
+  X,
+  ZoomIn,
 } from 'lucide-react';
 import { useNavigation } from '../../../contexts/NavigationContext';
 import { usePublicTrialDays } from '../../../hooks/usePublicTrialDays';
 import imgOnemediaLogo from 'figma:asset/4e6db870c03dccede5d3c65f6e7438ecda23a8e5.png';
-import imgInventario from 'figma:asset/6278c812688036c294627847a92c37d9fdd135d8.png';
-import imgPropostas from 'figma:asset/8c102002d56706280ee26142532d5a1c15f2e0da.png';
-import imgCampanhas from 'figma:asset/15a28e63418d28c9ec12a06d0df66c23e5e7edac.png';
-import imgFinanceiro from 'figma:asset/ea092394ba26ae8e99aec4c2c652c109f797a8ef.png';
-import imgMidiaKit from 'figma:asset/midiakit.png';
-import imgDashboard from 'figma:asset/24be53fa98cb70de89bcd6b3013fd88d5eff019e.png';
+// Prints do painel com dados fictícios (gerados em 17/12/2026).
+const imgInventario = '/home/shots/inventory.webp';
+const imgPropostas = '/home/shots/proposals.webp';
+const imgCampanhas = '/home/shots/campaigns.webp';
+const imgFinanceiro = '/home/shots/financial.webp';
+const imgMidiaKit = '/home/shots/mediakit.webp';
+const imgDashboard = '/home/shots/dashboard.webp';
 import './home-v2.css';
 
 export const ONEMEDIA_WHATSAPP = 'https://wa.me/5561982541672';
@@ -45,6 +49,39 @@ function useTrialLabel() {
     trialDays,
     trialCtaLabel: trialDays ? `Teste grátis por ${trialDays} dias` : 'Teste grátis',
   };
+}
+
+
+/* Print do painel que amplia ao clicar. */
+function ZoomShot({ src, alt, lazy = true }: { src: string; alt: string; lazy?: boolean }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+  }, [open]);
+  return (
+    <>
+      <button type="button" className="hv-zoom" onClick={() => setOpen(true)} aria-label={`Ampliar: ${alt}`}>
+        <img src={src} alt={alt} loading={lazy ? 'lazy' : undefined} />
+        <span className="hv-zoom-tag" aria-hidden="true"><ZoomIn size={14} /> Ampliar</span>
+      </button>
+      {open && typeof document !== 'undefined'
+        ? createPortal(
+            <div className="hv-lightbox" role="dialog" aria-modal="true" aria-label={alt} onClick={() => setOpen(false)}>
+              <button type="button" className="hv-lightbox-close" aria-label="Fechar" onClick={() => setOpen(false)}>
+                <X size={22} />
+              </button>
+              <img src={src} alt={alt} onClick={(e) => e.stopPropagation()} />
+            </div>,
+            document.body,
+          )
+        : null}
+    </>
+  );
 }
 
 /* ───────────────────────── 1 · Hero ───────────────────────── */
@@ -73,14 +110,14 @@ export function HomeHero() {
             Venda, opere e receba pela sua mídia <span className="hv-grad">num lugar só.</span>
           </h1>
           <p className="hv-lead" style={{ marginTop: 20 }}>
-            Inventário, propostas, campanhas, telas digitais, cobrança e NFS-e conectados. E o Oni, seu
+            Inventário, propostas, campanhas, telas digitais, cobrança e NFS-e conectados. E o Guaxi, seu
             assistente no WhatsApp, para resolver tudo sem abrir o computador.
           </p>
           <div className="hv-chips">
             <span className="hv-chip"><i className="hv-dot" style={{ background: '#2563eb' }} />Mídia fixa (OOH)</span>
             <span className="hv-chip"><i className="hv-dot" style={{ background: '#dc2626' }} />Telas digitais (DOOH)</span>
             <span className="hv-chip"><i className="hv-dot" style={{ background: '#eab308' }} />Marketplace</span>
-            <span className="hv-chip"><i className="hv-dot" style={{ background: '#16a34a' }} />Oni no WhatsApp</span>
+            <span className="hv-chip"><i className="hv-dot" style={{ background: '#16a34a' }} />Guaxi no WhatsApp</span>
           </div>
           <div className="hv-actions">
             <button type="button" className="hv-btn hv-btn-primary" onClick={() => navigate('/cadastro')}>
@@ -102,7 +139,7 @@ export function HomeHero() {
           <div className="hv-frame">
             <div className="hv-frame-bar"><i /><i /><i /></div>
             <div className="hv-frame-shot">
-              <img key={current.key} src={current.img} alt={`Tela de ${current.label} da OneMedia`} />
+              <ZoomShot key={current.key} src={current.img} alt={`Tela de ${current.label} da OneMedia`} lazy={false} />
             </div>
           </div>
           <div className="hv-float hv-float--a" aria-hidden="true">
@@ -111,7 +148,7 @@ export function HomeHero() {
           </div>
           <div className="hv-float hv-float--b" aria-hidden="true">
             <span className="hv-float-ic" style={{ background: '#dbeafe', color: '#2563eb' }}><MessageCircle size={18} /></span>
-            <div><b>Oni</b><br /><span className="hv-sub">“Fatura do João marcada como paga”</span></div>
+            <div><b>Guaxi</b><br /><span className="hv-sub">“Fatura do João marcada como paga”</span></div>
           </div>
         </div>
       </div>
@@ -220,15 +257,76 @@ export function HomeFlow() {
         <div className="hv-flow-shots">
           <div className="hv-frame">
             <div className="hv-frame-bar"><i /><i /><i /></div>
-            <img src={imgPropostas} alt="Tela de propostas da OneMedia" loading="lazy" />
+            <ZoomShot src={imgPropostas} alt="Tela de propostas da OneMedia" />
           </div>
           <div className="hv-frame">
             <div className="hv-frame-bar"><i /><i /><i /></div>
-            <img src={imgFinanceiro} alt="Tela do financeiro da OneMedia" loading="lazy" />
+            <ZoomShot src={imgFinanceiro} alt="Tela do financeiro da OneMedia" />
           </div>
         </div>
       </div>
     </section>
+  );
+}
+
+
+/** Mapa ilustrativo (não é de nenhuma cidade real) para o card do Marketplace. */
+function FakeMap() {
+  const pins: Array<{ x: number; y: number; color: string }> = [
+    { x: 92, y: 70, color: '#2563eb' },
+    { x: 150, y: 44, color: '#eab308' },
+    { x: 214, y: 82, color: '#16a34a' },
+    { x: 168, y: 118, color: '#dc2626' },
+    { x: 58, y: 128, color: '#2563eb' },
+  ];
+  return (
+    <div className="hv-map" aria-hidden="true">
+      <svg viewBox="0 0 300 160" preserveAspectRatio="xMidYMid slice" width="100%" height="100%">
+        <rect width="300" height="160" fill="#eef1ea" />
+        {/* quarteirões */}
+        <g fill="#e3e7de">
+          <rect x="8" y="8" width="58" height="36" rx="4" />
+          <rect x="76" y="8" width="52" height="36" rx="4" />
+          <rect x="196" y="8" width="44" height="30" rx="4" />
+          <rect x="248" y="8" width="46" height="30" rx="4" />
+          <rect x="8" y="88" width="40" height="28" rx="4" />
+          <rect x="196" y="98" width="44" height="26" rx="4" />
+          <rect x="248" y="98" width="46" height="54" rx="4" />
+          <rect x="112" y="132" width="40" height="24" rx="4" />
+        </g>
+        {/* parque e lago */}
+        <rect x="134" y="62" width="56" height="34" rx="8" fill="#cfe8c6" />
+        <circle cx="152" cy="80" r="5" fill="#b9dcae" />
+        <circle cx="172" cy="74" r="4" fill="#b9dcae" />
+        <path d="M0 150 C 40 138, 70 150, 104 140 S 150 120, 186 140 S 250 158, 300 146 L300 160 L0 160Z" fill="#bfdbfe" />
+        {/* ruas */}
+        <g stroke="#ffffff" strokeLinecap="round" fill="none">
+          <path d="M0 52 H300" strokeWidth="9" />
+          <path d="M70 0 V160" strokeWidth="7" />
+          <path d="M192 0 C 192 50, 230 70, 300 92" strokeWidth="9" />
+          <path d="M0 84 C 60 84, 100 100, 130 126 S 170 160, 180 160" strokeWidth="6" />
+          <path d="M132 0 V60" strokeWidth="5" />
+          <path d="M244 0 V100" strokeWidth="5" />
+          <path d="M0 122 H60" strokeWidth="4" />
+        </g>
+        <g stroke="#f5c451" strokeLinecap="round" fill="none" opacity="0.7">
+          <path d="M0 52 H300" strokeWidth="2" strokeDasharray="1 0" />
+        </g>
+        {pins.map((p, i) => (
+          <g key={i} transform={`translate(${p.x} ${p.y})`}>
+            <ellipse cx="0" cy="1" rx="5" ry="2" fill="rgba(15,23,42,.18)" />
+            <path d="M0 0 C -7 -9, -9 -14, -9 -18 A 9 9 0 1 1 9 -18 C 9 -14, 7 -9, 0 0Z" fill={p.color} stroke="#fff" strokeWidth="2" />
+            <circle cx="0" cy="-18" r="3.2" fill="#fff" />
+          </g>
+        ))}
+        {/* etiqueta de um ponto */}
+        <g transform="translate(222 50)">
+          <rect x="0" y="0" width="70" height="24" rx="7" fill="#fff" stroke="#e2e8f0" />
+          <circle cx="10" cy="12" r="3.5" fill="#16a34a" />
+          <text x="18" y="15.5" fontSize="9" fontWeight="600" fill="#0f172a" fontFamily="inherit">Disponível</text>
+        </g>
+      </svg>
+    </div>
   );
 }
 
@@ -249,7 +347,7 @@ export function HomeFeatures() {
             <h3>Inventário com mapa e fotos</h3>
             <p>Outdoors, empenas, painéis e faces com geolocalização, disponibilidade e Mídia Kit que se atualiza sozinho.</p>
             <div className="hv-frame" style={{ marginTop: 20 }}>
-              <img src={imgCampanhas} alt="Tela de campanhas da OneMedia" loading="lazy" />
+              <ZoomShot src={imgInventario} alt="Tela de inventário da OneMedia" />
             </div>
           </div>
 
@@ -274,12 +372,7 @@ export function HomeFeatures() {
             <span className="hv-pill" style={{ background: '#fef9c3', color: '#a16207' }}>Marketplace</span>
             <h3>Seus pontos à venda</h3>
             <p>Anunciantes encontram seus pontos e telas no mapa e pedem orçamento.</p>
-            <div className="hv-map" aria-hidden="true">
-              <span className="hv-pin" style={{ left: '28%', top: '38%', background: '#2563eb' }} />
-              <span className="hv-pin" style={{ left: '52%', top: '62%', background: '#dc2626' }} />
-              <span className="hv-pin" style={{ left: '70%', top: '28%', background: '#16a34a' }} />
-              <span className="hv-pin" style={{ left: '43%', top: '20%', background: '#eab308' }} />
-            </div>
+            <FakeMap />
           </div>
 
           <div className="hv-b hv-s2">
@@ -309,7 +402,7 @@ export function HomeFeatures() {
   );
 }
 
-/* ───────────────────────── 5 · Oni ───────────────────────── */
+/* ───────────────────────── 5 · Guaxi ───────────────────────── */
 
 export function HomeOni() {
   const navigate = useNavigation();
@@ -320,13 +413,13 @@ export function HomeOni() {
     ['Avisa você:', 'pagamento recebido, proposta aprovada, tela offline.'],
   ];
   return (
-    <section id="oni" className="hv-sec hv-oni landing-anchor">
+    <section id="guaxi" className="hv-sec hv-oni landing-anchor">
       <div className="hv-w hv-oni-grid">
         <div>
-          <p className="hv-eyebrow">Novo · Oni no WhatsApp</p>
+          <p className="hv-eyebrow">Novo · Guaxi no WhatsApp</p>
           <h2 className="hv-h2">Sua mídia na palma da mão</h2>
           <p className="hv-lead">
-            O Oni é o assistente da OneMedia no WhatsApp. Pergunte, mande foto ou áudio, e ele resolve no seu painel.
+            O Guaxi é o assistente da OneMedia no WhatsApp. Pergunte, mande foto ou áudio, e ele resolve no seu painel.
           </p>
           <ul className="hv-checks">
             {items.map(([b, t]) => (
@@ -338,17 +431,17 @@ export function HomeOni() {
           </ul>
           <div className="hv-oni-cta">
             <button type="button" className="hv-btn hv-btn-whats" onClick={() => navigate('/cadastro')}>
-              <MessageCircle size={18} /> Quero o Oni
+              <MessageCircle size={18} /> Quero o Guaxi
             </button>
             <small>Incluso nos planos Pro e Scale</small>
           </div>
         </div>
 
-        <div className="hv-phone" aria-label="Exemplo de conversa com o Oni no WhatsApp">
+        <div className="hv-phone" aria-label="Exemplo de conversa com o Guaxi no WhatsApp">
           <div className="hv-ph">
             <div className="hv-ph-top">
               <img src={GUAXI_AVATAR} alt="" />
-              <div><b>Oni · OneMedia</b><br /><small>online</small></div>
+              <div><b>Guaxi · OneMedia</b><br /><small>online</small></div>
             </div>
             <div className="hv-msgs">
               <div className="hv-m hv-m--me">Quais outdoors estão livres em março na Taguatinga?</div>
@@ -421,8 +514,8 @@ export function HomeFAQ() {
       'Sim. Dá para importar pontos por planilha, cadastrar pelo painel ou mandar a foto do ponto para a IA preencher. Nosso time ajuda na migração durante o teste.',
     ],
     [
-      'O que é o Oni e em qual plano ele vem?',
-      'O Oni é o assistente da OneMedia no WhatsApp: consulta pontos, propostas e faturas, cadastra por foto ou áudio e manda avisos que você escolher. Ele vem nos planos Pro, Scale e Enterprise.',
+      'O que é o Guaxi e em qual plano ele vem?',
+      'O Guaxi é o assistente da OneMedia no WhatsApp: consulta pontos, propostas e faturas, cadastra por foto ou áudio e manda avisos que você escolher. Ele vem nos planos Pro, Scale e Enterprise.',
     ],
     [
       'Como meus pontos aparecem no Marketplace?',
@@ -542,7 +635,7 @@ export function HomeFooter() {
               <li><button type="button" className="hv-flink" onClick={() => go('fluxo')}>Campanhas e veiculação</button></li>
               <li><button type="button" className="hv-flink" onClick={() => go('recursos')}>Telas DOOH</button></li>
               <li><button type="button" className="hv-flink" onClick={() => go('recursos')}>Financeiro e NFS-e</button></li>
-              <li><button type="button" className="hv-flink" onClick={() => go('oni')}>Oni no WhatsApp</button></li>
+              <li><button type="button" className="hv-flink" onClick={() => go('guaxi')}>Guaxi no WhatsApp</button></li>
             </ul>
           </div>
           <div>

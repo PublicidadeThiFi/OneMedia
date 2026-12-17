@@ -31,7 +31,7 @@ const brl = (n: number) => Number(n || 0).toLocaleString('pt-BR', { style: 'curr
 const dateTime = (iso: string) =>
   new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
-/** Minha conta › Assistente no WhatsApp (Oni). Só o dono do negócio vê. */
+/** Minha conta › Assistente no WhatsApp (Guaxi). Só o dono do negócio vê. */
 export function WhatsappAssistantCard() {
   const [status, setStatus] = useState<Status | null>(null);
   const [phone, setPhone] = useState('');
@@ -53,7 +53,7 @@ export function WhatsappAssistantCard() {
 
   // Só aparece para o dono em plano Pro ou acima.
   if (!status || !status.isOwner || !status.availableInPlan) return null;
-  const name = status.assistantName || 'Oni';
+  const name = status.assistantName || 'Guaxi';
 
   const run = async (key: string, fn: () => Promise<void>) => {
     setBusy(key);
