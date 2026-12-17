@@ -30,6 +30,7 @@ export function InvoiceFiscalDialog({ invoice, onOpenChange, onChanged }: Props)
   const [piNumber, setPiNumber] = useState('');
   const [description, setDescription] = useState('');
   const [retainIss, setRetainIss] = useState(false);
+  const [serviceCode, setServiceCode] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmCancelNf, setConfirmCancelNf] = useState(false);
@@ -44,12 +45,14 @@ export function InvoiceFiscalDialog({ invoice, onOpenChange, onChanged }: Props)
     setPiNumber(res.data.piNumber ?? '');
     setDescription(res.data.serviceDescription);
     setRetainIss(res.data.taxes.retainIss);
+    setServiceCode(res.data.service?.code ?? '');
   };
 
   useEffect(() => {
     setPreview(null);
     setFiscal(invoice?.fiscal ?? null);
     setConfirmation('');
+    setServiceCode('');
     setConfirmCancelNf(false);
     if (id) loadPreview().catch((e) => toast.error(errMsg(e, 'Não foi possível carregar a nota.')));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -84,6 +87,7 @@ export function InvoiceFiscalDialog({ invoice, onOpenChange, onChanged }: Props)
         (
           await apiClient.post(`/billing-invoices/${id}/fiscal/nfse`, {
             piNumber,
+            ...(serviceCode ? { serviceCode } : {}),
             serviceDescription: description,
             retainIss,
             confirmation,
@@ -222,12 +226,32 @@ export function InvoiceFiscalDialog({ invoice, onOpenChange, onChanged }: Props)
                   ))}
                 </ul>
               )}
+              {(preview.services?.length ?? 0) > 1 && (
+                <label className="block text-sm text-gray-700">
+                  Serviço desta nota
+                  <select
+                    value={serviceCode}
+                    onChange={(e) => {
+                      const code = e.target.value;
+                      setServiceCode(code);
+                      loadPreview({ piNumber, serviceCode: code }).catch(() => undefined);
+                    }}
+                    className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white"
+                  >
+                    {preview.services!.map((s) => (
+                      <option key={s.code} value={s.code}>
+                        {s.name} (ISS {s.issRate}%)
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <label className="block text-sm text-gray-700">
                 Número do PI
                 <input
                   value={piNumber}
                   onChange={(e) => setPiNumber(e.target.value)}
-                  onBlur={() => loadPreview({ piNumber }).catch(() => undefined)}
+                  onBlur={() => loadPreview({ piNumber, ...(serviceCode ? { serviceCode } : {}) }).catch(() => undefined)}
                   placeholder="ex.: 2026/0457"
                   className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                 />

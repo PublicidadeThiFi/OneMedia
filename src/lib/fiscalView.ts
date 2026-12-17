@@ -1,5 +1,13 @@
 import type { BillingInvoiceFiscal } from '../types';
 
+/** Serviço que a empresa emite (Portal Nacional). O primeiro da lista é o padrão. */
+export type FiscalServiceItem = {
+  name: string;
+  code: string;
+  nbsCode: string | null;
+  issRate: number;
+};
+
 /** Onda 4: configurações de NFS-e e da conta Asaas da empresa. */
 export type FiscalSettings = {
   connected: boolean;
@@ -12,6 +20,7 @@ export type FiscalSettings = {
   municipalServiceName: string | null;
   nbsCode: string | null;
   federalServiceTaxCode: string | null;
+  services: FiscalServiceItem[];
   serviceDescription: string;
   observations: string | null;
   issRate: number;
@@ -40,6 +49,8 @@ export type NfsePreview = {
   value: number;
   effectiveDate: string;
   client: { name: string | null; document: string | null };
+  services?: FiscalServiceItem[];
+  service?: { code: string; name: string; nbsCode: string | null } | null;
   municipalServiceCode: string | null;
   municipalServiceName: string | null;
   taxes: { retainIss: boolean; iss: number; pis: number; cofins: number; csll: number; inss: number; ir: number };
