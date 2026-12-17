@@ -5,7 +5,7 @@ import apiClient from '../../lib/apiClient';
 import { useAuth } from '../../contexts/AuthContext';
 import { UserRoleType } from '../../types';
 import { Card, CardContent } from '../ui/card';
-import type { FiscalSettings } from '../../lib/fiscalView';
+import type { FiscalServiceItem, FiscalSettings } from '../../lib/fiscalView';
 import { ASAAS_SITE, PAYMENT_SETTINGS_CHANGED, SetupGuide } from './SetupGuide';
 
 type ServiceOption = { id: string; description: string; issTax?: number };
@@ -37,10 +37,12 @@ export function FiscalSettingsCard() {
   const [servicesMsg, setServicesMsg] = useState<string | null>(null);
   const [serviceQuery, setServiceQuery] = useState('');
   const [loadingServices, setLoadingServices] = useState(false);
+  const [svcList, setSvcList] = useState<FiscalServiceItem[]>([]);
 
   const apply = (s: FiscalSettings) => {
     setSettings(s);
     setForm({ ...s });
+    setSvcList((s.services ?? []).map((x) => ({ ...x })));
   };
 
   useEffect(() => {
@@ -58,6 +60,12 @@ export function FiscalSettingsCard() {
 
   const set = <K extends keyof FiscalSettings>(k: K, v: FiscalSettings[K]) => setForm((f) => ({ ...f, [k]: v }));
 
+  const updateSvc = (i: number, patch: Partial<FiscalServiceItem>) =>
+    setSvcList((list) => list.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const addSvc = () => setSvcList((list) => [...list, { name: '', code: '', nbsCode: null, issRate: 0 }]);
+  const removeSvc = (i: number) => setSvcList((list) => list.filter((_, j) => j !== i));
+  const makeDefault = (i: number) => setSvcList((list) => [list[i], ...list.filter((_, j) => j !== i)]);
+
   const save = async () => {
     setSaving(true);
     try {
@@ -67,6 +75,9 @@ export function FiscalSettingsCard() {
         municipalServiceName: form.municipalServiceName ?? null,
         nbsCode: form.nbsCode ?? null,
         federalServiceTaxCode: form.federalServiceTaxCode ?? null,
+        services: svcList
+          .filter((x) => x.name.trim() || x.code)
+          .map((x) => ({ name: x.name.trim(), code: x.code, nbsCode: x.nbsCode || null, issRate: Number(x.issRate || 0) })),
         serviceDescription: form.serviceDescription ?? null,
         observations: form.observations ?? null,
         retainIss: !!form.retainIss,
@@ -159,7 +170,7 @@ export function FiscalSettingsCard() {
               text: 'Volte aqui, cole a chave no campo "Chave de API" logo abaixo e clique em Salvar. O OneMedia cadastra sozinho o aviso de pagamento e já preenche o Sinal por Pix.',
             },
             {
-              text: 'Preencha o serviço da nota e os impostos com o seu contador (partes 2 e 3). Use o botão Buscar para achar o serviço na lista da prefeitura.',
+              text: 'Cadastre os serviços com o código de tributação nacional de 6 dígitos e o ISS de cada um, e preencha os demais impostos com o seu contador (partes 2 e 3).',
             },
             {
               text: 'Se quiser, ligue a emissão automática (parte 4). Assim a nota sai sozinha quando o cliente paga.',
@@ -220,7 +231,78 @@ export function FiscalSettingsCard() {
 
         {/* Serviço */}
         <div className="rounded-md border border-gray-200 p-4 space-y-3">
-          <div className="text-sm font-medium text-gray-900">2. Serviço da nota</div>
+          <div className="text-sm font-medium text-gray-900">2. Serviços da nota</div>
+          <div className="text-xs text-gray-600">
+            Cadastre aqui os mesmos serviços que o contador cadastrou no Asaas (Notas fiscais &gt; Configurações &gt; Serviços), com o
+            código de tributação nacional de 6 dígitos de cada um. O primeiro da lista é o padrão; na hora de emitir dá para escolher outro.
+          </div>
+          {svcList.map((s, i) => (
+            <div key={i} className="grid gap-2 md:grid-cols-12 items-end rounded border border-gray-100 p-2">
+              <label className="text-xs text-gray-700 md:col-span-5">
+                {i === 0 ? 'Serviço (padrão)' : 'Serviço'}
+                <input
+                  value={s.name}
+                  disabled={!canEdit}
+                  onChange={(e) => updateSvc(i, { name: e.target.value })}
+                  placeholder="ex.: Veiculação de publicidade em mídia exterior"
+                  className={inputCls}
+                />
+              </label>
+              <label className="text-xs text-gray-700 md:col-span-2">
+                Código nacional
+                <input
+                  value={s.code}
+                  disabled={!canEdit}
+                  inputMode="numeric"
+                  onChange={(e) => updateSvc(i, { code: e.target.value.replace(/\D/g, '').slice(0, 6) })}
+                  placeholder="6 dígitos"
+                  className={inputCls}
+                />
+              </label>
+              <label className="text-xs text-gray-700 md:col-span-2">
+                NBS (opcional)
+                <input
+                  value={s.nbsCode ?? ''}
+                  disabled={!canEdit}
+                  onChange={(e) => updateSvc(i, { nbsCode: e.target.value || null })}
+                  className={inputCls}
+                />
+              </label>
+              <label className="text-xs text-gray-700 md:col-span-2">
+                ISS %
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step="0.01"
+                  value={s.issRate}
+                  disabled={!canEdit}
+                  onChange={(e) => updateSvc(i, { issRate: Number(e.target.value) })}
+                  className={inputCls}
+                />
+              </label>
+              {canEdit && (
+                <div className="md:col-span-1 flex gap-1 pb-1">
+                  {i > 0 && (
+                    <button type="button" title="Tornar padrão" className="text-xs text-indigo-600" onClick={() => makeDefault(i)}>
+                      Padrão
+                    </button>
+                  )}
+                  <button type="button" title="Remover" className="text-xs text-red-600" onClick={() => removeSvc(i)}>
+                    Remover
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+          {canEdit && (
+            <button type="button" onClick={addSvc} className="text-sm text-indigo-600 hover:underline">
+              + Adicionar serviço
+            </button>
+          )}
+          <details className="rounded border border-gray-100 p-2" open={!svcList.length && !!(form.municipalServiceId || form.municipalServiceCode)}>
+            <summary className="cursor-pointer text-xs text-gray-600">Emite pela prefeitura, fora do Portal Nacional? (outras cidades)</summary>
+            <div className="space-y-3 mt-3">
           {canEdit && settings.connected && (
             <div className="flex gap-2">
               <input
@@ -308,6 +390,8 @@ export function FiscalSettingsCard() {
               />
             </label>
           </div>
+            </div>
+          </details>
           <label className="block text-sm text-gray-700">
             Texto da nota (discriminação)
             <textarea
@@ -354,7 +438,8 @@ export function FiscalSettingsCard() {
           </div>
           <label className="flex items-center gap-2 text-sm text-gray-700">
             <input type="checkbox" checked={!!form.retainIss} disabled={!canEdit} onChange={(e) => set('retainIss', e.target.checked)} />
-            ISS retido pelo tomador (padrão; dá para mudar em cada nota)
+            ISS retido pelo tomador (padrão; dá para mudar em cada nota). O ISS de cada serviço fica na lista da parte 2; o campo ISS acima
+            vale só para quem emite pela prefeitura.
           </label>
         </div>
 
