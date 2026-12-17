@@ -3,18 +3,20 @@ import { Card, CardContent } from '../ui/card';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
-import { DollarSign, AlertCircle, CheckCircle, Clock, FileText } from 'lucide-react';
+import { DollarSign, AlertCircle, CheckCircle, Clock, FileText, Plus } from 'lucide-react';
 import { BillingStatus, PaymentMethod, BillingInvoice } from '../../types';
 import { useBillingInvoices } from '../../hooks/useBillingInvoices';
 import { BillingInvoiceEditDialog } from './BillingInvoiceEditDialog';
 import { InvoiceFiscalDialog } from './InvoiceFiscalDialog';
+import { NewInvoiceDialog } from './NewInvoiceDialog';
 import { nfseColor, nfseLabel } from '../../lib/fiscalView';
 import { toast } from 'sonner';
 import apiClient from '../../lib/apiClient';
 import { toNumber } from '../../lib/number';
 
 export function FinancialCharges() {
-  const { invoices: billingInvoices, loading, error, refetch, updateInvoice, markAsPaid } = useBillingInvoices({});
+  const { invoices: billingInvoices, loading, error, refetch, createInvoice, updateInvoice, markAsPaid } = useBillingInvoices({});
+  const [newInvoiceOpen, setNewInvoiceOpen] = useState(false);
   const [editingInvoice, setEditingInvoice] = useState<BillingInvoice | null>(null);
   const [fiscalInvoice, setFiscalInvoice] = useState<BillingInvoice | null>(null);
 
@@ -217,6 +219,13 @@ export function FinancialCharges() {
             <p className="text-gray-900">{summary.alertsCount} cobranças</p>
           </CardContent>
         </Card>
+      </div>
+
+      <div className="flex justify-end">
+        <Button variant="outline" size="sm" className="gap-2" onClick={() => setNewInvoiceOpen(true)}>
+          <Plus className="w-4 h-4" />
+          Nova fatura avulsa
+        </Button>
       </div>
 
       {/* Charges Tabs */}
@@ -502,6 +511,17 @@ export function FinancialCharges() {
           if (!open) setFiscalInvoice(null);
         }}
         onChanged={refetch}
+      />
+
+      <NewInvoiceDialog
+        open={newInvoiceOpen}
+        onOpenChange={setNewInvoiceOpen}
+        onCreate={(payload) => createInvoice(payload)}
+        onCreated={(invoice) => {
+          setNewInvoiceOpen(false);
+          refetch();
+          setFiscalInvoice(invoice);
+        }}
       />
 
       {/* Dialog de Edição */}
