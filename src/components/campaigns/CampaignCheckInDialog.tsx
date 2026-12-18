@@ -1,3 +1,4 @@
+import { Camera } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Button } from '../ui/button';
@@ -328,7 +329,7 @@ export function CampaignCheckInDialog({ open, onOpenChange, campaign, onCheckInC
           maxHeight: 'calc(100vh - 2rem)',
         }}
       >
-        <DialogHeader className="shrink-0 border-b px-6 pt-6 pb-4">
+        <DialogHeader className="shrink-0 border-b px-6 pt-6 pb-4" icon={Camera} iconTone="green">
           <DialogTitle>Check-in - {campaign.name}</DialogTitle>
         </DialogHeader>
 

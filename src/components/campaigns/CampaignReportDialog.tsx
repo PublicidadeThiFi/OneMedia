@@ -1,3 +1,4 @@
+import { BarChart3 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
@@ -128,7 +129,7 @@ export default function CampaignReportDialog({ open, onOpenChange, campaign }: C
         }}>
         <div className="flex flex-col min-h-0 flex-1">
           <div className="p-6 border-b border-gray-200">
-          <DialogHeader>
+          <DialogHeader icon={BarChart3} iconTone="blue">
             <DialogTitle>{title}</DialogTitle>
           </DialogHeader>
 

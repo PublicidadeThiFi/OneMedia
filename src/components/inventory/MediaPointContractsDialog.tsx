@@ -4,7 +4,7 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Card, CardContent } from '../ui/card';
-import { FileText, Download, Trash2, Upload } from 'lucide-react';
+import { FileSignature, FileText, Download, Trash2, Upload } from 'lucide-react';
 import apiClient from '../../lib/apiClient';
 import { MediaPointContract } from '../../types';
 import { useCompany } from '../../contexts/CompanyContext';
@@ -61,7 +61,7 @@ export function MediaPointContractsDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[calc(100vw-2rem)] max-w-3xl max-h-[calc(100dvh-2rem)] overflow-y-auto">
-        <DialogHeader>
+        <DialogHeader icon={FileSignature} iconTone="amber">
           <DialogTitle>Contratos e alvarás - {mediaPointName}</DialogTitle>
           <p className="text-gray-600">
             Upload e gerenciamento dos contratos deste ponto.

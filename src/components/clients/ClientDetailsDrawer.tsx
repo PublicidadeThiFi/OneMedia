@@ -24,7 +24,9 @@ import {
   User,
   FileText,
   Calendar,
+  Users,
 } from "lucide-react";
+import { avatarColor, initialsOf } from "../om/avatar";
 import { clientOriginLabel } from '../../lib/clientOrigin';
 
 interface ClientDetailsDrawerProps {
@@ -126,7 +128,7 @@ function ClientDetailsDrawerInner({
         }}
       >
         <div className="flex min-h-0 flex-1 flex-col">
-          <DialogHeader className="border-b px-6 py-5 pr-12">
+          <DialogHeader className="border-b px-6 py-5 pr-12" icon={Users}>
             <DialogTitle>Detalhes do Cliente</DialogTitle>
             <DialogDescription>
               Consulte os dados cadastrais, documentos e atividades deste
@@ -162,11 +164,11 @@ function ClientDetailsDrawerInner({
                 {/* Header com nome e status */}
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-4">
-                    <div className="w-16 h-16 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-2xl">
-                      {client.contactName.charAt(0)}
+                    <div className="om-detail-avatar" style={{ background: avatarColor(client.contactName) }}>
+                      {initialsOf(client.contactName)}
                     </div>
                     <div>
-                      <h2 className="text-gray-900 mb-1">
+                      <h2 className="om-detail-title mb-1">
                         {client.contactName}
                       </h2>
                       {client.role && (

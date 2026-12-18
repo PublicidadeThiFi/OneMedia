@@ -1,3 +1,4 @@
+import { Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import apiClient from '../../lib/apiClient';
@@ -110,7 +111,7 @@ export function AudienceCalculatorDialog({
   return (
     <Dialog open={open} onOpenChange={(v) => !saving && onOpenChange(v)}>
       <DialogContent className="sm:max-w-lg" data-testid="audience-calculator">
-        <DialogHeader>
+        <DialogHeader icon={Users} iconTone="violet">
           <DialogTitle>Calcular audiência estimada</DialogTitle>
           <DialogDescription>
             Impactos por dia = (veículos por dia x pessoas por veículo + pedestres por dia) x visibilidade. Use a contagem

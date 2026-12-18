@@ -18,7 +18,7 @@ import {
 } from "../ui/select";
 import { Card, CardContent } from "../ui/card";
 import { Badge } from "../ui/badge";
-import { Plus, Edit, Trash2, Image as ImageIcon } from "lucide-react";
+import { LayoutGrid, Plus, Edit, Trash2, Image as ImageIcon } from "lucide-react";
 import {
   MediaPoint,
   MediaType,
@@ -307,7 +307,7 @@ export function MediaUnitsDialog({
         }}
       >
         <div className="flex min-h-0 flex-1 flex-col">
-          <DialogHeader className="border-b px-6 py-5 pr-12">
+          <DialogHeader className="border-b px-6 py-5 pr-12" icon={LayoutGrid} iconTone="violet">
             <DialogTitle>
               {unitLabel}s do Ponto - {mediaPointName}
             </DialogTitle>

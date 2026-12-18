@@ -1,8 +1,13 @@
 import * as React from "react";
 import { cn } from "./utils";
+import { FilePickerInput } from "./file-picker";
 
 const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
   ({ className, type, ...props }, ref) => {
+    // Campo de arquivo visível: versão em português com arrastar e soltar.
+    if (type === "file" && !String(className ?? "").split(/\s+/).includes("hidden")) {
+      return <FilePickerInput ref={ref} className={className} {...props} />;
+    }
     return (
       <input
         ref={ref}

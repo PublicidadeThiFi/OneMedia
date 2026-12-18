@@ -1,3 +1,4 @@
+import { Receipt } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Label } from '../ui/label';
@@ -83,7 +84,7 @@ export function BillingInvoiceEditDialog({ open, onOpenChange, invoice, onSave }
   if (!invoice) return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[min(720px,calc(100vw-1rem))] max-w-[720px] overflow-y-auto">
-        <DialogHeader>
+        <DialogHeader icon={Receipt} iconTone="green">
           <DialogTitle>Nova Cobrança</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">

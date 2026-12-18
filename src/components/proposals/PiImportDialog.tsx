@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, Copy, FileText, Loader2, Mail, Plus, Search, Upload } from 'lucide-react';
+import { FileUp, AlertTriangle, Copy, FileText, Loader2, Mail, Plus, Search, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import apiClient from '../../lib/apiClient';
 import { Button } from '../ui/button';
@@ -429,7 +429,7 @@ export function PiImportDialog({ open, onOpenChange, onCreated, piImportId }: Pr
   return (
     <Dialog open={open} onOpenChange={close}>
       <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
+        <DialogHeader icon={FileUp} iconTone="blue">
           <DialogTitle>Importar PI</DialogTitle>
           <DialogDescription>
             Envie o PI que a agência mandou. A IA lê os dados, você confere e o sistema cria a proposta aprovada, a campanha, as

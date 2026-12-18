@@ -206,7 +206,7 @@ export function ProductSelectionDialog({
           maxHeight: 'calc(100vh - 2rem)',
         }}
       >
-        <DialogHeader className="px-6 py-4 border-b bg-white">
+        <DialogHeader className="px-6 py-4 border-b bg-white" icon={Package} iconTone="violet">
           <DialogTitle>Adicionar Produto/Serviço</DialogTitle>
         </DialogHeader>
 

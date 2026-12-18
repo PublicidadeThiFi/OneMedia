@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FileDown, Loader2, Send } from 'lucide-react';
+import { Camera, FileDown, Loader2, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import apiClient from '../../lib/apiClient';
 import { Button } from '../ui/button';
@@ -138,7 +138,7 @@ export function CheckingReportDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
+        <DialogHeader icon={Camera} iconTone="green">
           <DialogTitle>{mode === 'email' ? 'Enviar checking ao cliente' : 'Relatório de checking'}</DialogTitle>
           <DialogDescription>
             {mode === 'email'

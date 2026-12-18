@@ -7,7 +7,7 @@ import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Textarea } from '../ui/textarea';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Briefcase, Pencil, Plus, Trash2 } from 'lucide-react';
 import apiClient from '../../lib/apiClient';
 import { MediaPointOwner, OwnerCompany, OwnerRegime, RentPeriodicity } from '../../types';
 import { useCompany } from '../../contexts/CompanyContext';
@@ -96,7 +96,7 @@ export function MediaPointOwnersDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[calc(100vw-2rem)] max-w-4xl max-h-[calc(100dvh-2rem)] overflow-y-auto">
-        <DialogHeader>
+        <DialogHeader icon={Briefcase} iconTone="amber">
           <DialogTitle>
             Proprietários / Empresas vinculadas – {mediaPointName}
           </DialogTitle>

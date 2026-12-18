@@ -324,7 +324,7 @@ export function InventoryImportDialog({ open, onOpenChange, onImported }: Props)
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={preview ? "sm:max-w-4xl" : undefined}>
-        <DialogHeader>
+        <DialogHeader icon={Upload} iconTone="blue">
           <DialogTitle>Importar Inventário</DialogTitle>
           <DialogDescription>
             {preview

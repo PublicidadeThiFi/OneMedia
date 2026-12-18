@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Copy, Link as LinkIcon } from "lucide-react";
+import { Copy, FileText, Link as LinkIcon } from "lucide-react";
 import { Button } from "../ui/button";
 import {
   AlertDialog,
@@ -477,7 +477,7 @@ export function ProposalDetailsDrawer({
       >
         <DialogTitle className="sr-only">Detalhes da proposta</DialogTitle>
         <DialogDescription className="sr-only">
-          Consulte os dados, itens, valores e aÃ§Ãµes disponÃ­veis para esta
+          Consulte os dados, itens, valores e ações disponíveis para esta
           proposta.
         </DialogDescription>
         {!proposal ? (
@@ -489,7 +489,8 @@ export function ProposalDetailsDrawer({
             {/* Header */}
             <div className="p-6 border-b">
               <div className="flex items-center gap-3 min-w-0">
-                <h2 className="text-gray-900 truncate">
+                <span className="om-ic om-ic--blue" aria-hidden="true"><FileText className="om-ic-svg" /></span>
+                <h2 className="om-detail-title truncate">
                   {proposal.title || "Proposta"}
                 </h2>
                 <ProposalStatusBadge status={p.status} />
@@ -499,7 +500,7 @@ export function ProposalDetailsDrawer({
             {/* Body */}
             <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-6">
               {/* Resumo */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="om-kv">
                 <div>
                   <p className="text-sm text-gray-500 mb-1">Valor Total</p>
                   <p className="text-gray-900">R$ {currency(totalAmount)}</p>

@@ -1,3 +1,4 @@
+import { Pencil } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../ui/dialog';
 import { Button } from '../ui/button';
@@ -387,7 +388,7 @@ export function ProposalItemEditDialog({ open, onOpenChange, item, onSave }: Pro
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl">
-        <DialogHeader>
+        <DialogHeader icon={Pencil} iconTone="blue">
           <DialogTitle>Editar Item</DialogTitle>
         </DialogHeader>
 

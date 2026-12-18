@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Receipt, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import apiClient from '../../lib/apiClient';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog';
@@ -79,7 +79,7 @@ export function NewInvoiceDialog({ open, onOpenChange, onCreate, onCreated }: Pr
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
-        <DialogHeader>
+        <DialogHeader icon={Receipt} iconTone="green">
           <DialogTitle>Nova fatura avulsa</DialogTitle>
         </DialogHeader>
         <div className="text-sm text-gray-600">

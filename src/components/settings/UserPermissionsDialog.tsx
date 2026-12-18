@@ -1,3 +1,4 @@
+import { ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Button } from '../ui/button';
@@ -59,7 +60,7 @@ export function UserPermissionsDialog({ open, userName, initial, onClose, onSave
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-lg">
-        <DialogHeader>
+        <DialogHeader icon={ShieldCheck} iconTone="violet">
           <DialogTitle>Permissões de {userName}</DialogTitle>
         </DialogHeader>
         <p className="text-sm text-gray-600">

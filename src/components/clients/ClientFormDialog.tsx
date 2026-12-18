@@ -1,3 +1,4 @@
+import { UserPlus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import {
@@ -279,7 +280,7 @@ export function ClientFormDialog({
           maxHeight: 'calc(100vh - 2rem)',
         }}
       >
-        <DialogHeader className="shrink-0 border-b px-6 pt-6 pb-4">
+        <DialogHeader className="shrink-0 border-b px-6 pt-6 pb-4" icon={UserPlus} iconTone="blue">
           <div className="flex items-start justify-between gap-3">
             <div>
               <DialogTitle>{client ? 'Editar Cliente' : 'Novo Cliente'}</DialogTitle>

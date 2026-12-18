@@ -7,6 +7,8 @@ import type { ProposalFormData } from './proposal-form-types';
 import { ProposalStep1General } from './ProposalStep1General';
 import { ProposalStep2Items } from './ProposalStep2Items';
 import { Progress } from '../ui/progress';
+import { ArrowRight, FileText, Send } from 'lucide-react';
+import { ModalIcon, WizardSteps } from '../om/ModalParts';
 import type { Page } from '../../types/app-page';
 import { toNumber } from '../../lib/number';
 
@@ -295,18 +297,21 @@ const handleSaveAndSend = async () => {
           maxHeight: 'calc(100vh - 2rem)',
         }}
       >
-        <DialogHeader className="shrink-0 border-b px-6 pt-6 pb-4" data-tour="proposal-wizard-header">
-          <DialogTitle>
-            {proposal ? 'Editar Proposta' : 'Nova Proposta'}
-          </DialogTitle>
-          <DialogDescription>
-            Passo {step} de 2 - {step === 1 ? 'Dados Gerais' : 'Itens da Proposta'}
-          </DialogDescription>
+        <DialogHeader className="shrink-0 px-6 pt-6 pb-0" data-tour="proposal-wizard-header">
+          <div className="om-modal-head">
+            <ModalIcon icon={FileText} />
+            <div>
+              <DialogTitle>{proposal ? 'Editar proposta' : 'Nova proposta'}</DialogTitle>
+              <DialogDescription>
+                {step === 1 ? 'Para quem é a proposta e por quanto tempo vale.' : 'Escolha os pontos, períodos e valores.'}
+              </DialogDescription>
+            </div>
+          </div>
         </DialogHeader>
 
-        {/* Barra de progresso */}
-        <div className="shrink-0 px-6 py-4">
-          <Progress value={progress} className="h-2" />
+        {/* Etapas */}
+        <div className="shrink-0 border-b px-6 py-4" aria-label={`Passo ${step} de 2`} data-progress={progress}>
+          <WizardSteps steps={['Dados gerais', 'Pontos e valores']} current={step - 1} />
         </div>
 
         {/* Conteúdo com scroll */}
@@ -334,13 +339,15 @@ const handleSaveAndSend = async () => {
 
         {/* Rodapé com botões */}
         <div className="shrink-0 border-t px-6 py-4 bg-gray-50">
+          <p className="sr-only">Passo {step} de 2</p>
           {step === 1 && (
             <div className="flex justify-between gap-3" data-tour="proposal-flow-step1-actions">
               <Button variant="outline" onClick={handleClose}>
                 Cancelar
               </Button>
               <Button onClick={handleNext} disabled={!step1Valid} data-tour="proposal-flow-next">
-                Próximo
+                Continuar
+                <ArrowRight className="w-4 h-4" />
               </Button>
             </div>
           )}
@@ -352,10 +359,11 @@ const handleSaveAndSend = async () => {
               </Button>
               <div className="flex gap-3" data-tour="proposal-flow-submit">
                 <Button variant="outline" onClick={handleSaveDraft}>
-                  Salvar Rascunho
+                  Salvar rascunho
                 </Button>
                 <Button onClick={handleSaveAndSend} disabled={formData.items.length === 0}>
-                  Salvar e Enviar
+                  <Send className="w-4 h-4" />
+                  Salvar e enviar
                 </Button>
               </div>
             </div>
