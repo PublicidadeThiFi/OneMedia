@@ -326,8 +326,10 @@ export function TutorialOverlay() {
     return () => {
       cancelAnimationFrame(focusFrame);
       pointerObserver.disconnect();
-      html.style.pointerEvents = previousHtmlPointerEvents;
-      body.style.pointerEvents = previousBodyPointerEvents;
+      // Se o tutorial abriu enquanto um menu (ex.: menu da conta) deixava a página com
+      // pointer-events: none, não devolver esse "none": a tela ficaria travada.
+      html.style.pointerEvents = previousHtmlPointerEvents === 'none' ? '' : previousHtmlPointerEvents;
+      body.style.pointerEvents = previousBodyPointerEvents === 'none' ? '' : previousBodyPointerEvents;
       setTutorialOverlayActive(false);
     };
   }, [isOpen]);

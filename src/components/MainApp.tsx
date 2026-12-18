@@ -708,7 +708,7 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
                     <CreditCard className="h-4 w-4" /> Plano e pagamento
                   </DropdownMenuItem>
                   {currentPageHasTutorial ? (
-                    <DropdownMenuItem onSelect={() => handleOpenCurrentTutorial()}>
+                    <DropdownMenuItem onSelect={() => window.setTimeout(handleOpenCurrentTutorial, 0)}>
                       <Sparkles className="h-4 w-4" /> Tutorial desta tela
                     </DropdownMenuItem>
                   ) : null}
