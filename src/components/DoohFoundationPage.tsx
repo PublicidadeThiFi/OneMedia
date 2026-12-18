@@ -58,11 +58,11 @@ export function DoohFoundationPage({ section }: { section: DoohFoundationSection
   const canReadClock = snapshot?.companyId === user?.companyId && (mode === 'FULL' || mode === 'READ_ONLY') &&
     (isTechnical || (user?.roles ?? []).includes('ADMINISTRATIVO'));
   return <DoohClockProvider enabled={canReadClock}><main className="dooh-ui mx-auto max-w-[1440px] space-y-5 p-4 pb-12 md:p-7">
-    <header className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm md:p-6">
+    <header className="om-dooh-head">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-3xl space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">DOOH</p>
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900">{section === 'home' ? 'Vamos colocar sua tela para funcionar' : DOOH_SECTION_LABELS[section]}</h1>
+          <p className="om-ph-eyebrow">Telas digitais</p>
+          <h1 className="om-dooh-title">{section === 'home' ? 'Vamos colocar sua tela para funcionar' : DOOH_SECTION_LABELS[section]}</h1>
           <p className="text-sm leading-6 text-gray-600">{explanations[section]}</p>
         </div>
         <div className="space-y-2">{canReadClock && <DoohClockDisplay />}

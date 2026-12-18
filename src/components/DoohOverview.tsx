@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { AlertTriangle, BarChart3, CalendarClock, MonitorPlay, Plug, Upload } from 'lucide-react';
+import { StatCard, StatGrid, type StatTone } from './om/StatCard';
 import apiClient from '../lib/apiClient';
 import { useAuth } from '../contexts/AuthContext';
 import { useProductAccess } from '../contexts/ProductAccessContext';
@@ -43,28 +45,26 @@ export function DoohOverview() {
   if (!allowed) return null;
   const s = data?.screens;
   const tiles = [
-    { label: 'Em exibição agora', value: s ? `${s.playing} de ${s.total}` : '—', tone: 'bg-emerald-50 text-emerald-900' },
-    { label: 'Precisam de atenção', value: s ? String(s.attention) : '—', tone: s && s.attention > 0 ? 'bg-amber-50 text-amber-900' : 'bg-gray-50 text-gray-900' },
-    { label: 'Exibições hoje', value: data?.plays === null || data?.plays === undefined ? '—' : data.plays.toLocaleString('pt-BR'), tone: 'bg-indigo-50 text-indigo-900' },
+    { label: 'Em exibição agora', value: s ? `${s.playing} de ${s.total}` : '—', tone: 'green' as StatTone, icon: MonitorPlay },
+    { label: 'Precisam de atenção', value: s ? String(s.attention) : '—', tone: (s && s.attention > 0 ? 'amber' : 'gray') as StatTone, icon: AlertTriangle },
+    { label: 'Exibições hoje', value: data?.plays === null || data?.plays === undefined ? '—' : data.plays.toLocaleString('pt-BR'), tone: 'blue' as StatTone, icon: BarChart3 },
   ];
   const actions = [
-    { label: 'Conectar uma tela', href: `${DOOH_SECTION_PATHS.screens}?ux=connect` },
-    { label: 'Enviar mídia', href: DOOH_SECTION_PATHS.library },
-    { label: 'Programar conteúdo', href: DOOH_SECTION_PATHS.scheduling },
-    { label: 'Ver relatórios', href: DOOH_SECTION_PATHS.reports },
+    { label: 'Conectar uma tela', href: `${DOOH_SECTION_PATHS.screens}?ux=connect`, icon: Plug },
+    { label: 'Enviar mídia', href: DOOH_SECTION_PATHS.library, icon: Upload },
+    { label: 'Programar conteúdo', href: DOOH_SECTION_PATHS.scheduling, icon: CalendarClock },
+    { label: 'Ver relatórios', href: DOOH_SECTION_PATHS.reports, icon: BarChart3 },
   ];
   return <section aria-label="Resumo das telas" className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
     <div className="flex flex-wrap items-baseline justify-between gap-2">
       <h2 className="text-lg font-bold text-gray-900">{s ? doohOverviewHeadline(s) : 'Consultando suas telas…'}</h2>
       {data && <p className="text-xs text-gray-500">Atualizado às {data.checkedAt}</p>}
     </div>
-    <div className="grid gap-3 sm:grid-cols-3">
-      {tiles.map(t => <div key={t.label} className={`rounded-xl p-4 ${t.tone}`}>
-        <p className="text-sm">{t.label}</p><p className="mt-1 text-2xl font-bold">{t.value}</p>
-      </div>)}
-    </div>
+    <StatGrid cols={3}>
+      {tiles.map(t => <StatCard key={t.label} icon={t.icon} label={t.label} value={t.value} tone={t.tone} />)}
+    </StatGrid>
     {writable && <nav aria-label="Atalhos" className="flex flex-wrap gap-2">
-      {actions.map(a => <a key={a.label} href={a.href} className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600">{a.label}</a>)}
+      {actions.map(a => { const Icon = a.icon; return <a key={a.label} href={a.href} className="om-dooh-act"><Icon className="om-dooh-act-ic" aria-hidden="true" />{a.label}</a>; })}
     </nav>}
   </section>;
 }
