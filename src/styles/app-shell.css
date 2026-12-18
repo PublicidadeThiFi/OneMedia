@@ -1026,3 +1026,14 @@ body.om-app .om-set-item[data-state="active"] { background: #eff6ff !important; 
   body.om-app .om-set-item { width: auto; white-space: nowrap !important; align-items: center !important; }
 }
 @media (max-width: 900px) { .om-app-root [data-tour="settings-preferences"] { padding: 4px 12px 16px !important; } }
+
+/* Leva 5: Telas digitais (DOOH) */
+.om-dooh-head { padding: 4px 0 4px; }
+.om-dooh-title { font-size: 26px; font-weight: 700; letter-spacing: -.02em; color: #0f172a; line-height: 1.2; }
+.om-dooh-act { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #e6e8ef; background: #fff; border-radius: 10px; padding: 8px 12px; font-size: 14px; font-weight: 500; color: #1e293b; transition: background .15s, border-color .15s; }
+.om-dooh-act:hover { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
+.om-dooh-act:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.om-dooh-act-ic { width: 16px; height: 16px; color: #2563eb; }
+body.om-app .dooh-ui > section, body.om-app .dooh-ui details { border-color: #e6e8ef; border-radius: 16px; box-shadow: 0 1px 2px rgba(15, 23, 42, .04); }
+body.om-app .dooh-ui .om-stats { margin-bottom: 4px; }
+@media (max-width: 700px) { body.om-app .dooh-ui .om-stats--3 { grid-template-columns: 1fr; } }
