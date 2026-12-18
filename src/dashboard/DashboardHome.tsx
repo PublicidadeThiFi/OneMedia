@@ -10,7 +10,24 @@ import {
   Plus,
   RefreshCw,
   SlidersHorizontal,
+  AlertTriangle,
+  Banknote,
+  Camera,
+  CircleCheck,
+  Clock,
+  FileClock,
+  FileText,
+  MapPin,
+  Megaphone,
+  MonitorOff,
+  MonitorPlay,
+  Percent,
+  Receipt,
+  Wallet,
+  type LucideIcon,
 } from 'lucide-react';
+import { PageHeader } from '../components/om/PageHeader';
+import type { StatTone } from '../components/om/StatCard';
 import apiClient from '../lib/apiClient';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigation } from '../contexts/NavigationContext';
@@ -42,6 +59,42 @@ type HomeResponse = {
 };
 
 const URGENT = new Set(['invoices_overdue', 'checkins_late', 'screens_offline']);
+
+/** Ícone e cor de cada número e de cada pendência (só visual). */
+const VISUAL: Record<string, [LucideIcon, StatTone]> = {
+  revenue_month: [Banknote, 'green'],
+  received_month: [Banknote, 'green'],
+  receivables: [Wallet, 'blue'],
+  overdue: [AlertTriangle, 'red'],
+  payables: [Receipt, 'orange'],
+  approved_proposals: [CircleCheck, 'green'],
+  approval_rate: [Percent, 'violet'],
+  open_proposals: [FileText, 'blue'],
+  negotiation_value: [Banknote, 'violet'],
+  occupancy: [MapPin, 'violet'],
+  free_faces_next_month: [MapPin, 'cyan'],
+  campaigns_live: [Megaphone, 'orange'],
+  checkins_pending: [Camera, 'amber'],
+  screens_online: [MonitorPlay, 'green'],
+  screens_problem: [MonitorOff, 'red'],
+  checkins_late: [Camera, 'red'],
+  invoices_due_today: [Clock, 'amber'],
+  invoices_overdue: [Receipt, 'red'],
+  proposals_expiring: [FileClock, 'amber'],
+  proposals_waiting: [FileClock, 'amber'],
+  proposals_without_campaign: [Megaphone, 'blue'],
+  screens_offline: [MonitorOff, 'red'],
+};
+function visualOf(key: string): [LucideIcon, StatTone] {
+  return VISUAL[key] ?? [BarChart3, 'blue'];
+}
+
+function greeting(): string {
+  const h = Number(new Date().toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: 'America/Sao_Paulo' }));
+  if (h < 12) return 'Bom dia';
+  if (h < 18) return 'Boa tarde';
+  return 'Boa noite';
+}
 
 export function formatMetric(value: number, format: Metric['format'], compact = false): string {
   if (format === 'pct') return `${Math.round(value)}%`;
@@ -76,13 +129,19 @@ function storageKey(userId?: string) {
 function MetricCard({ m, onOpen }: { m: Metric; onOpen: () => void }) {
   const delta = metricDelta(m);
   const good = delta ? delta.up === m.upIsGood || delta.pct === 0 : true;
+  const [Icon, tone] = visualOf(m.key);
   return (
     <button
       type="button"
       onClick={onOpen}
       className="dh-metric"
     >
-      <p className="text-sm text-gray-600">{m.label}</p>
+      <span className="om-stat-h">
+        <span className={`om-ic om-ic--${tone}`}>
+          <Icon className="om-ic-svg" />
+        </span>
+        <span className="om-stat-label">{m.label}</span>
+      </span>
       <p className="dh-metric__value">
         {formatMetric(m.value, m.format, true)}
       </p>
@@ -242,23 +301,24 @@ export function DashboardHome({ onNavigate }: DashboardProps) {
 
   return (
     <div className="p-4 md:p-8 space-y-6" data-testid="dashboard-home">
-      <div className="flex items-start justify-between gap-3 flex-wrap" data-tour="dashboard-overview">
-        <div>
-          <h1 className="text-gray-900 mb-1">{firstName ? `Olá, ${firstName}` : 'Dashboard'}</h1>
-          <p className="text-gray-600 text-sm">Resumo do mês e o que pede sua atenção agora.</p>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap" data-tour="dashboard-sections">
-          <Button className="h-9" onClick={() => onNavigate('proposals')}>
-            <Plus className="w-4 h-4 mr-1" /> Nova proposta
-          </Button>
-          <Button variant="outline" className="h-9" onClick={() => onNavigate('mediakit')}>
-            <Globe className="w-4 h-4 mr-1" /> Mídia Kit
-          </Button>
-          <Button variant="outline" className="h-9" onClick={() => setView(true)}>
-            <BarChart3 className="w-4 h-4 mr-1" /> Análise detalhada
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title={firstName ? `${greeting()}, ${firstName}` : 'Painel'}
+        description={`${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Sao_Paulo' })} · resumo do mês e o que pede sua atenção agora`}
+        dataTour="dashboard-overview"
+        actions={
+          <div className="flex items-center gap-2 flex-wrap" data-tour="dashboard-sections">
+            <Button variant="outline" onClick={() => setView(true)}>
+              <BarChart3 className="w-4 h-4" /> Análise detalhada
+            </Button>
+            <Button variant="outline" onClick={() => onNavigate('mediakit')}>
+              <Globe className="w-4 h-4" /> Mídia Kit
+            </Button>
+            <Button onClick={() => onNavigate('proposals')}>
+              <Plus className="w-4 h-4" /> Nova proposta
+            </Button>
+          </div>
+        }
+      />
 
       {/* Faixa 1: o que fazer agora */}
       <section aria-labelledby="home-actions" data-tour="dashboard-actions">
@@ -280,24 +340,27 @@ export function DashboardHome({ onNavigate }: DashboardProps) {
             {actions.map((s) => {
               const urgent = URGENT.has(s.key);
               const first = s.items[0];
+              const [Icon] = visualOf(s.key);
               return (
-                <div
+                <button
+                  type="button"
                   key={s.key}
+                  onClick={() => navigate(first?.path || '/app/dashboard')}
                   className={`dh-action ${urgent ? 'dh-action--urgent' : ''}`}
                 >
-                  <div>
-                    <p className="dh-action__count">{s.count}</p>
-                    <p className="text-sm text-gray-800">{s.title}</p>
-                    {first && <p className="mt-1 text-xs text-gray-600 line-clamp-2">{first.title}</p>}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => navigate(first?.path || '/app/dashboard')}
-                    className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-gray-900 hover:underline"
-                  >
+                  <span className={`om-ic ${urgent ? 'om-ic--red' : 'om-ic--amber'}`}>
+                    <Icon className="om-ic-svg" />
+                  </span>
+                  <span className="dh-action__txt">
+                    <b>
+                      {s.count} {s.title.toLowerCase()}
+                    </b>
+                    {first && <small>{first.title}</small>}
+                  </span>
+                  <span className="dh-action__go">
                     {s.actionLabel} <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                  </span>
+                </button>
               );
             })}
           </div>

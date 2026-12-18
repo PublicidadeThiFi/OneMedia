@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { Banknote, CalendarCheck, CalendarDays, CheckCircle, ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { StatCard, StatGrid } from './om/StatCard';
+
 
 import { Card, CardContent } from './ui/card';
 import { Button } from './ui/button';
@@ -280,46 +282,19 @@ export function Reservations() {
         <p className="text-gray-600">Visualize reservas por calendário.</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6" data-tour="reservations-status">
-        <Card className="cursor-pointer hover:shadow-lg transition-shadow">
-          <CardContent className="pt-6">
-            <p className="text-gray-600 text-sm mb-1">Reservas Ativas</p>
-            <p className="text-gray-900">{monthSummary.activeCount}</p>
-            <p className="text-gray-500 text-sm">No mês selecionado</p>
-          </CardContent>
-        </Card>
+      <div data-tour="reservations-status"><StatGrid>
+        <StatCard icon={CalendarCheck} tone="green" label="Reservas ativas" value={monthSummary.activeCount} hint={<>No mês selecionado</>} />
 
-        <Card className="cursor-pointer hover:shadow-lg transition-shadow">
-          <CardContent className="pt-6">
-            <p className="text-gray-600 text-sm mb-1">Confirmadas no Período</p>
-            <p className="text-gray-900">{monthSummary.confirmedCount}</p>
-          </CardContent>
-        </Card>
+        <StatCard icon={CheckCircle} tone="violet" label="Confirmadas no período" value={monthSummary.confirmedCount} />
 
-        <Card className="cursor-pointer hover:shadow-lg transition-shadow">
-          <CardContent className="pt-6">
-            <p className="text-gray-600 text-sm mb-1">Dia Selecionado</p>
-            <p className="text-gray-900">{selectedDayCount}</p>
-            <p className="text-gray-500 text-sm">
-              {selectedDay ? new Date(selectedDay).toLocaleDateString('pt-BR') : 'Selecione um dia'}
-            </p>
-          </CardContent>
-        </Card>
+        <StatCard icon={CalendarDays} tone="blue" label="Dia selecionado" value={selectedDayCount} hint={selectedDay ? new Date(selectedDay).toLocaleDateString('pt-BR') : 'Selecione um dia'} />
 
-        <Card className="cursor-pointer hover:shadow-lg transition-shadow">
-          <CardContent className="pt-6">
-            <p className="text-gray-600 text-sm mb-1">Valor Estimado do Mês</p>
-            <p className="text-gray-900">
-              R${' '}
+        <StatCard icon={Banknote} tone="amber" label="Valor estimado do mês" value={<>R${' '}
               {monthSummary.totalAmount.toLocaleString('pt-BR', {
                 minimumFractionDigits: 0,
                 maximumFractionDigits: 0,
-              })}
-            </p>
-            <p className="text-gray-500 text-xs">Baseado no valor estimado das reservas</p>
-          </CardContent>
-        </Card>
-      </div>
+              })}</>} hint={<>Baseado no valor estimado das reservas</>} />
+      </StatGrid></div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">

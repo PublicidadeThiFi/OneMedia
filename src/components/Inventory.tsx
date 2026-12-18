@@ -1,21 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  Plus,
-  Camera,
-  Loader2,
-  Search,
-  Download,
-  Upload,
-  Landmark,
-  MapPin,
-  Edit,
-  Copy,
-  MoreVertical,
-  Layers,
-  Building2,
-  FileText,
-  X,
-} from "lucide-react";
+import { Building2, Camera, Copy, Download, Edit, FileText, Landmark, Layers, LayoutGrid, Loader2, MapPin, Monitor, MoreVertical, Plus, Search, Signpost, Upload, X } from "lucide-react";
+import { StatCard, StatGrid } from "./om/StatCard";
+
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Card, CardContent } from "./ui/card";
@@ -541,49 +527,12 @@ export function Inventory() {
       </div>
 
       {/* Stats Cards */}
-      <div
-        className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6"
-        data-tour="inventory-commercial-usage"
-      >
-        <Card className="cursor-pointer hover:shadow-lg transition-shadow">
-          <CardContent className="pt-6">
-            <p className="text-gray-600 text-sm mb-1">Total de Pontos</p>
-            {/* Usa o total do backend (paginação), evitando travar em 50 quando pageSize=50 */}
-            <p className="text-gray-900">{total}</p>
-          </CardContent>
-        </Card>
-        <Card
-          className="cursor-pointer hover:shadow-lg transition-shadow"
-          onClick={() => setTypeFilter(MediaType.OOH)}
-        >
-          <CardContent className="pt-6">
-            <p className="text-gray-600 text-sm mb-1">Pontos OOH</p>
-            <p className="text-gray-900">
-              {mediaPoints.filter((p) => p.type === MediaType.OOH).length}
-            </p>
-          </CardContent>
-        </Card>
-        <Card
-          className="cursor-pointer hover:shadow-lg transition-shadow"
-          onClick={() => setTypeFilter(MediaType.DOOH)}
-        >
-          <CardContent className="pt-6">
-            <p className="text-gray-600 text-sm mb-1">Pontos DOOH</p>
-            <p className="text-gray-900">
-              {mediaPoints.filter((p) => p.type === MediaType.DOOH).length}
-            </p>
-          </CardContent>
-        </Card>
-        <Card
-          className="cursor-pointer hover:shadow-lg transition-shadow"
-          data-tour="inventory-faces"
-        >
-          <CardContent className="pt-6">
-            <p className="text-gray-600 text-sm mb-1">Unidades (Faces/Telas)</p>
-            <p className="text-gray-900">{totalUnits}</p>
-          </CardContent>
-        </Card>
-      </div>
+      <div data-tour="inventory-commercial-usage"><StatGrid>
+        <StatCard icon={MapPin} tone="blue" label="Total de pontos" value={total} />
+        <StatCard icon={Signpost} tone="blue" label="Pontos OOH" value={mediaPoints.filter((p) => p.type === MediaType.OOH).length} onClick={() => setTypeFilter(MediaType.OOH)} />
+        <StatCard icon={Monitor} tone="red" label="Pontos DOOH" value={mediaPoints.filter((p) => p.type === MediaType.DOOH).length} onClick={() => setTypeFilter(MediaType.DOOH)} />
+        <StatCard icon={LayoutGrid} tone="violet" label="Faces e telas" value={totalUnits} dataTour="inventory-faces" />
+      </StatGrid></div>
 
       {/* Filters and Actions */}
       <Card className="mb-6" data-tour="inventory-filters">

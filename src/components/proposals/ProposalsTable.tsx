@@ -5,6 +5,8 @@ import { Proposal, ProposalStatus } from '../../types';
 import apiClient from '../../lib/apiClient';
 import { ProposalStatusBadge } from './ProposalStatusBadge';
 import { toNumber } from '../../lib/number';
+import { RowActions } from '../om/RowActions';
+import { avatarColor, initialsOf } from '../om/avatar';
 
 function formatDateBR(value: any): string {
   if (!value) return '-';
@@ -126,22 +128,20 @@ export function ProposalsTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full">
-        <thead className="bg-gray-50 border-b border-gray-200">
+      <table className="om-table">
+        <thead>
           <tr>
-            <th className="px-6 py-3 text-left text-gray-600 text-sm">Título</th>
-            <th className="px-6 py-3 text-left text-gray-600 text-sm">Cliente</th>
-            <th className="px-6 py-3 text-left text-gray-600 text-sm">Responsável</th>
-            <th className="px-6 py-3 text-left text-gray-600 text-sm">Valor</th>
-            <th className="px-6 py-3 text-left text-gray-600 text-sm">Itens</th>
-            <th className="px-6 py-3 text-left text-gray-600 text-sm">Status</th>
-            <th className="px-6 py-3 text-left text-gray-600 text-sm">Validade</th>
-            <th className="px-6 py-3 text-left text-gray-600 text-sm">Ações</th>
+            <th>Proposta</th>
+            <th>Cliente</th>
+            <th>Valor</th>
+            <th>Status</th>
+            <th>Validade</th>
+            <th className="om-table-act"><span className="sr-only">Ações</span></th>
           </tr>
         </thead>
 
-        <tbody className="divide-y divide-gray-200">
-          {proposals.map((proposal) => {
+        <tbody>
+          {proposals.map((proposal, index) => {
             const clientName =
               proposal.client?.companyName ||
               proposal.client?.contactName ||
@@ -152,150 +152,79 @@ export function ProposalsTable({
               proposal.client?.companyName ? proposal.client?.contactName : undefined;
 
             const responsibleName =
-              proposal.responsibleUser?.name || (proposal as any).responsibleUserName || '-';
+              proposal.responsibleUser?.name || (proposal as any).responsibleUserName || '';
 
             const itemsCount =
               (proposal as any).itemsCount ??
               proposal.items?.length ??
               undefined;
+            const itemsLabel =
+              typeof itemsCount === 'number' ? `${itemsCount} ${itemsCount === 1 ? 'item' : 'itens'}` : '';
+            const isDraft = proposal.status === ProposalStatus.RASCUNHO;
 
             return (
-              <tr key={proposal.id} className="hover:bg-gray-50">
-                {/* Título */}
-                <td className="px-6 py-4">
-                  <div>
-                    <p className="text-gray-900">{proposal.title || 'Sem título'}</p>
-                    <p className="text-gray-500 text-sm">ID: ...{proposal.id.slice(-6)}</p>
+              <tr key={proposal.id} className="is-click" onClick={() => onViewDetails(proposal)}>
+                <td>
+                  <p className="om-cell-title">{proposal.title || 'Sem título'}</p>
+                  <p className="om-cell-sub">{[itemsLabel, responsibleName].filter(Boolean).join(' · ') || `ID …${proposal.id.slice(-6)}`}</p>
+                </td>
+
+                <td>
+                  <div className="om-who">
+                    <span className="om-who-av" style={{ background: avatarColor(clientName) }}>{initialsOf(clientName)}</span>
+                    <div className="min-w-0">
+                      <p className="om-cell-title om-cell-title--n">{clientName}</p>
+                      {clientContact && <p className="om-cell-sub">{clientContact}</p>}
+                    </div>
                   </div>
                 </td>
 
-                {/* Cliente */}
-                <td className="px-6 py-4">
-                  <div>
-                    <p className="text-gray-900">{clientName}</p>
-                    {clientContact && (
-                      <p className="text-gray-500 text-sm">{clientContact}</p>
-                    )}
-                  </div>
-                </td>
-
-                {/* Responsável */}
-                <td className="px-6 py-4 text-gray-600 text-sm">
-                  {responsibleName}
-                </td>
-
-                {/* Valor */}
-                <td className="px-6 py-4">
-                  <div>
-                    <p className="text-gray-900">
-                      R${' '}
-                      {toNumber(proposal.totalAmount, 0).toLocaleString('pt-BR', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
-                    </p>
-                    {proposal.discountPercent != null && proposal.discountPercent > 0 && (
-                      <p className="text-green-600 text-xs">
-                        -{proposal.discountPercent}% desconto
+                <td className="om-num">
+                  R${' '}
+                  {toNumber(proposal.totalAmount, 0).toLocaleString('pt-BR', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                  {proposal.discountPercent != null && proposal.discountPercent > 0 && (
+                    <p className="om-cell-good">-{proposal.discountPercent}% de desconto</p>
+                  )}
+                  {proposal.discountPercent == null &&
+                    proposal.discountAmount != null &&
+                    proposal.discountAmount > 0 && (
+                      <p className="om-cell-good">
+                        -R${' '}
+                        {toNumber(proposal.discountAmount, 0).toLocaleString('pt-BR', {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}
                       </p>
                     )}
-                    {proposal.discountPercent == null &&
-                      proposal.discountAmount != null &&
-                      proposal.discountAmount > 0 && (
-                        <p className="text-green-600 text-xs">
-                          -R${' '}
-                          {toNumber(proposal.discountAmount, 0).toLocaleString('pt-BR', {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
-                        </p>
-                      )}
-                  </div>
                 </td>
 
-                {/* Itens */}
-                <td className="px-6 py-4 text-gray-600">
-                  {typeof itemsCount === 'number'
-                    ? `${itemsCount} ${itemsCount === 1 ? 'item' : 'itens'}`
-                    : '-'}
-                </td>
-
-                {/* Status */}
-                <td className="px-6 py-4">
+                <td>
                   <ProposalStatusBadge status={proposal.status} />
                 </td>
 
-                {/* Validade */}
-                <td className="px-6 py-4 text-gray-600 text-sm">
-                  {formatDateBR(proposal.validUntil)}
-                </td>
+                <td className="om-cell-muted">{formatDateBR(proposal.validUntil)}</td>
 
-                {/* Ações */}
-                <td className="px-6 py-4">
-                  <div className="flex items-center gap-2">
-                    <Button type="button"
-                      variant="ghost"
-                      size="sm"
-                      data-tour="proposals-details"
-                      onClick={(e: MouseEvent) => { e.preventDefault(); e.stopPropagation(); onViewDetails(proposal); }}
-                      aria-label="Ver detalhes"
-                    >
-                      <Eye className="w-4 h-4" />
-                    </Button>
-
-                    {proposal.status === ProposalStatus.RASCUNHO && (
-                      <>
-                        <Button type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={(e: MouseEvent) => { e.preventDefault(); e.stopPropagation(); onEditProposal(proposal); }}
-                          aria-label="Editar proposta"
-                        >
-                          <Edit className="w-4 h-4" />
-                        </Button>
-
-                        <Button type="button"
-                          variant="ghost"
-                          size="sm"
-                          data-tour="proposals-sharing"
-                          onClick={(e: MouseEvent) => { e.preventDefault(); e.stopPropagation(); onSendProposal(proposal); }}
-                          aria-label="Enviar proposta"
-                        >
-                          <Send className="w-4 h-4" />
-                        </Button>
-                      </>
-                    )}
-
-                    {onDuplicateProposal && (
-                      <Button type="button"
-                        variant="ghost"
-                        size="sm"
-                        title="Duplicar proposta"
-                        onClick={(e: MouseEvent) => { e.preventDefault(); e.stopPropagation(); onDuplicateProposal(proposal); }}
-                        aria-label="Duplicar proposta"
-                      >
-                        <Copy className="w-4 h-4" />
-                      </Button>
-                    )}
-
-                    <Button type="button"
-                      variant="ghost"
-                      size="sm"
-                      data-tour="proposals-sharing"
-                      title="Baixar proposta (PDF)"
-                      onClick={async (e: MouseEvent) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        try {
-                          await downloadProposalPdf(proposal);
-                        } catch (error) {
-                          console.error('Erro ao baixar proposta:', error);
-                        }
-                      }}
-                      aria-label="Baixar proposta"
-                    >
-                      <Download className="w-4 h-4" />
-                    </Button>
+                <td className="om-table-act" onClick={(e: MouseEvent) => e.stopPropagation()} data-tour={index === 0 ? 'proposals-details' : undefined}>
+                  <div data-tour={index === 0 ? 'proposals-sharing' : undefined} className="inline-flex">
+                  <RowActions
+                    label="Ações da proposta"
+                    actions={[
+                      { label: 'Ver detalhes', icon: Eye, onSelect: () => onViewDetails(proposal) },
+                      { label: 'Editar', icon: Edit, onSelect: () => onEditProposal(proposal), hidden: !isDraft },
+                      { label: 'Enviar proposta', icon: Send, onSelect: () => onSendProposal(proposal), hidden: !isDraft },
+                      { label: 'Duplicar', icon: Copy, onSelect: () => onDuplicateProposal?.(proposal), hidden: !onDuplicateProposal },
+                      {
+                        label: 'Baixar PDF',
+                        icon: Download,
+                        onSelect: () => {
+                          downloadProposalPdf(proposal).catch((error) => console.error('Erro ao baixar proposta:', error));
+                        },
+                      },
+                    ]}
+                  />
                   </div>
                 </td>
               </tr>

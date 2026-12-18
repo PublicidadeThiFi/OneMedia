@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Layers, Package, Plus, PlusCircle, Wrench } from 'lucide-react';
+import { StatCard, StatGrid } from './om/StatCard';
+
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
 import {
@@ -146,47 +148,15 @@ export function Products() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
-        <Card
-          className="cursor-pointer hover:shadow-lg transition-shadow"
-          onClick={() => setTypeFilter('all')}
-        >
-          <CardContent className="pt-6">
-            <p className="text-gray-600 text-sm mb-1">Total</p>
-            <p className="text-gray-900">{stats.total}</p>
-          </CardContent>
-        </Card>
+      <StatGrid>
+        <StatCard icon={Layers} tone="blue" label="Total" value={stats.total} onClick={() => setTypeFilter('all')} />
 
-        <Card
-          className="cursor-pointer hover:shadow-lg transition-shadow"
-          onClick={() => setTypeFilter(ProductType.PRODUTO)}
-        >
-          <CardContent className="pt-6">
-            <p className="text-gray-600 text-sm mb-1">Produtos</p>
-            <p className="text-gray-900">{stats.produtos}</p>
-          </CardContent>
-        </Card>
+        <StatCard icon={Package} tone="blue" label="Produtos" value={stats.produtos} onClick={() => setTypeFilter(ProductType.PRODUTO)} />
 
-        <Card
-          className="cursor-pointer hover:shadow-lg transition-shadow"
-          onClick={() => setTypeFilter(ProductType.SERVICO)}
-        >
-          <CardContent className="pt-6">
-            <p className="text-gray-600 text-sm mb-1">Serviços</p>
-            <p className="text-gray-900">{stats.servicos}</p>
-          </CardContent>
-        </Card>
+        <StatCard icon={Wrench} tone="violet" label="Serviços" value={stats.servicos} onClick={() => setTypeFilter(ProductType.SERVICO)} />
 
-        <Card
-          className="cursor-pointer hover:shadow-lg transition-shadow"
-          onClick={() => setTypeFilter('adicional')}
-        >
-          <CardContent className="pt-6">
-            <p className="text-gray-600 text-sm mb-1">Adicionais</p>
-            <p className="text-gray-900">{stats.adicionais}</p>
-          </CardContent>
-        </Card>
-      </div>
+        <StatCard icon={PlusCircle} tone="amber" label="Adicionais" value={stats.adicionais} onClick={() => setTypeFilter('adicional')} />
+      </StatGrid>
 
       {/* Filtros */}
       <Card className="mb-6">

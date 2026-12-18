@@ -1,4 +1,7 @@
-import { Eye, Edit, FileText, Trash2 } from 'lucide-react';
+import { Edit, Eye, FileText, Trash2, Users } from 'lucide-react';
+import { RowActions } from '../om/RowActions';
+import { EmptyState } from '../om/EmptyState';
+import { avatarColor, initialsOf } from '../om/avatar';
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
 import { Client, ClientStatus } from '../../types';
@@ -61,119 +64,70 @@ export function ClientsTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full">
-        <thead className="bg-gray-50 border-b border-gray-200">
+      <table className="om-table">
+        <thead>
           <tr>
-            <th className="px-6 py-3 text-left text-gray-600 text-sm">Contato</th>
-            <th className="px-6 py-3 text-left text-gray-600 text-sm">Empresa</th>
-            <th className="px-6 py-3 text-left text-gray-600 text-sm">
-              Email/Telefone
-            </th>
-            <th className="px-6 py-3 text-left text-gray-600 text-sm">Status</th>
-            <th className="px-6 py-3 text-left text-gray-600 text-sm">
-              Responsável
-            </th>
-            <th className="px-6 py-3 text-left text-gray-600 text-sm">Origem</th>
-            <th className="px-6 py-3 text-left text-gray-600 text-sm">Propostas</th>
-            <th className="px-6 py-3 text-left text-gray-600 text-sm">Ações</th>
+            <th>Contato</th>
+            <th>Empresa</th>
+            <th>E-mail e telefone</th>
+            <th>Status</th>
+            <th>Responsável</th>
+            <th>Propostas</th>
+            <th className="om-table-act"><span className="sr-only">Ações</span></th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-200">
-          {clients.map((client) => {
+        <tbody>
+          {clients.map((client, index) => {
             const owner = client.ownerUserId ? ownersById.get(client.ownerUserId) : null;
             const proposalCount = client.proposalsCount ?? 0;
+            const origin = clientOriginLabel(client.origin);
 
             return (
-              <tr key={client.id} className="hover:bg-gray-50">
-                <td className="px-6 py-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center">
-                      {client.contactName.charAt(0).toUpperCase()}
-                    </div>
-                    <div>
-                      <span className="text-gray-900">{client.contactName}</span>
-                      {client.role && (
-                        <p className="text-gray-500 text-xs">{client.role}</p>
-                      )}
+              <tr key={client.id} className="is-click" onClick={() => onViewDetails(client)}>
+                <td>
+                  <div className="om-who">
+                    <span className="om-who-av" style={{ background: avatarColor(client.companyName || client.contactName) }}>
+                      {initialsOf(client.contactName)}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="om-cell-title">{client.contactName}</p>
+                      {client.role && <p className="om-cell-sub">{client.role}</p>}
                     </div>
                   </div>
                 </td>
-                <td className="px-6 py-4">
-                  <div>
-                    {client.companyName && (
-                      <p className="text-gray-900">{client.companyName}</p>
-                    )}
-                    {client.cnpj && (
-                      <p className="text-gray-500 text-xs">{client.cnpj}</p>
-                    )}
-                    {!client.companyName && !client.cnpj && (
-                      <span className="text-gray-400">—</span>
-                    )}
-                  </div>
+                <td>
+                  {client.companyName && <p className="om-cell-title om-cell-title--n">{client.companyName}</p>}
+                  {client.cnpj && <p className="om-cell-sub">{client.cnpj}</p>}
+                  {!client.companyName && !client.cnpj && <span className="om-cell-muted">—</span>}
                 </td>
-                <td className="px-6 py-4">
-                  <div className="text-sm">
-                    {client.email && (
-                      <div className="text-gray-900">{client.email}</div>
-                    )}
-                    {client.phone && (
-                      <div className="text-gray-500">{client.phone}</div>
-                    )}
-                    {!client.email && !client.phone && (
-                      <span className="text-gray-400">—</span>
-                    )}
-                  </div>
+                <td>
+                  {client.email && <p className="om-cell-title om-cell-title--n">{client.email}</p>}
+                  {client.phone && <p className="om-cell-sub">{client.phone}</p>}
+                  {!client.email && !client.phone && <span className="om-cell-muted">—</span>}
                 </td>
-                <td className="px-6 py-4">
-                  <Badge className={getStatusColor(client.status)}>
-                    {getStatusLabel(client.status)}
-                  </Badge>
+                <td>
+                  <Badge className={getStatusColor(client.status)}>{getStatusLabel(client.status)}</Badge>
+                  {origin ? <p className="om-cell-sub">via {origin}</p> : null}
                 </td>
-                <td className="px-6 py-4 text-gray-600">
-                  {owner?.name || '—'}
-                </td>
-                <td className="px-6 py-4 text-gray-600">
-                  {clientOriginLabel(client.origin) || '—'}
-                </td>
-                <td className="px-6 py-4 text-gray-900">{proposalCount}</td>
-                <td className="px-6 py-4">
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      data-tour="clients-details"
-                      onClick={() => onViewDetails(client)}
-                      title="Ver detalhes"
-                    >
-                      <Eye className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => onEditClient(client)}
-                      title="Editar cliente"
-                    >
-                      <Edit className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => onViewClientDocuments(client)}
-                      title="Ver documentos"
-                    >
-                      <FileText className="w-4 h-4" />
-                    </Button>
-                    {onDeleteClient && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => onDeleteClient(client.id)}
-                        title="Excluir cliente"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    )}
-                  </div>
+                <td className="om-cell-muted">{owner?.name || '—'}</td>
+                <td className="om-num">{proposalCount}</td>
+                <td className="om-table-act" onClick={(e) => e.stopPropagation()} data-tour={index === 0 ? 'clients-details' : undefined}>
+                  <RowActions
+                    label="Ações do cliente"
+                    actions={[
+                      { label: 'Ver detalhes', icon: Eye, onSelect: () => onViewDetails(client) },
+                      { label: 'Editar', icon: Edit, onSelect: () => onEditClient(client) },
+                      { label: 'Documentos', icon: FileText, onSelect: () => onViewClientDocuments(client) },
+                      {
+                        label: 'Excluir',
+                        icon: Trash2,
+                        danger: true,
+                        separated: true,
+                        hidden: !onDeleteClient,
+                        onSelect: () => onDeleteClient?.(client.id),
+                      },
+                    ]}
+                  />
                 </td>
               </tr>
             );
@@ -182,9 +136,7 @@ export function ClientsTable({
       </table>
 
       {clients.length === 0 && (
-        <div className="text-center py-12 text-gray-500">
-          <p>Nenhum cliente encontrado</p>
-        </div>
+        <EmptyState icon={Users} title="Nenhum cliente encontrado" description="Cadastre um cliente ou ajuste a busca e os filtros." />
       )}
 
       {/* Paginação simples opcional */}
@@ -192,11 +144,11 @@ export function ClientsTable({
         page !== undefined &&
         pageSize !== undefined &&
         onPageChange && (
-          <div className="flex items-center justify-between px-6 py-4 text-sm text-gray-600 border-t border-gray-200">
+          <div className="om-pager">
             <span>
-              Página {page} de {totalPages}
+              {total} {total === 1 ? 'cliente' : 'clientes'} · Página {page} de {totalPages}
             </span>
-            <div className="flex gap-2">
+            <div>
               <Button
                 variant="outline"
                 size="sm"
