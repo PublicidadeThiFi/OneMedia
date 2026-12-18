@@ -8,6 +8,7 @@ import { UserProfileSettings } from './settings/UserProfileSettings';
 import { ResellerNetworkTab } from './settings/ResellerNetworkTab';
 import { UsersSettings } from './settings/UsersSettings';
 import { usePublicPricingCatalog } from '../hooks/usePublicPricingCatalog';
+import { Building2, CreditCard, Handshake, User, Users } from 'lucide-react';
 
 const getInitialTab = () => {
   if (typeof window === 'undefined') return 'company';
@@ -49,29 +50,65 @@ export function Settings() {
     );
   }
 
-  const tabStyle = { flex: '1 1 140px' } as const;
+  const groups: Array<{ label: string; items: Array<{ value: string; label: string; hint: string; icon: typeof User; tour?: string }> }> = [
+    { label: 'Conta', items: [{ value: 'profile', label: 'Minha conta', hint: 'Seus dados, senha e segurança', icon: User, tour: 'settings-profile' }] },
+    {
+      label: 'Empresa',
+      items: [
+        { value: 'company', label: 'Empresa', hint: 'Dados, marca e proprietárias', icon: Building2, tour: 'settings-company' },
+        { value: 'revenda', label: 'Revenda', hint: 'Parceiros que vendem seus pontos', icon: Handshake },
+      ],
+    },
+    { label: 'Equipe', items: [{ value: 'users', label: 'Usuários e acessos', hint: 'Convites e permissões', icon: Users, tour: 'settings-users-tab' }] },
+    { label: 'Plano', items: [{ value: 'subscription', label: 'Plano e pagamento', hint: 'Assinatura, adicionais e faturas', icon: CreditCard, tour: 'settings-subscription' }] },
+  ];
+  const changeTab = (value: string) => {
+    setActiveTab(value);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('tab', value);
+      window.history.replaceState(window.history.state, '', url.toString());
+    } catch {
+      // ignora
+    }
+  };
   return (
-    <div className="space-y-6" data-tour="settings-preferences" style={{ padding: '4px 8px' }}>
-      <div data-tour="settings-users">
-        <h1 className="text-2xl font-semibold text-gray-900">Configurações</h1>
-        <p className="text-sm text-gray-500 mt-1">Dados da empresa, equipe, plano e sua conta, cada um na sua aba.</p>
+    <div className="space-y-6" data-tour="settings-preferences" style={{ padding: '4px 32px 24px' }}>
+      <div data-tour="settings-users" className="om-ph">
+        <div className="om-ph-txt">
+          <h1>Configurações</h1>
+          <p className="om-ph-desc">Sua conta, a empresa, a equipe e o plano, cada um no seu lugar.</p>
+        </div>
       </div>
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="w-full" style={{ display: 'flex', flexWrap: 'wrap', height: 'auto', gap: 4 }}>
-              <TabsTrigger style={tabStyle} value="company" data-tour="settings-company">Empresa</TabsTrigger>
-              <TabsTrigger style={tabStyle} value="users" data-tour="settings-users-tab">Usuários e acessos</TabsTrigger>
-              <TabsTrigger style={tabStyle} value="subscription" data-tour="settings-subscription">Plano e pagamento</TabsTrigger>
-              <TabsTrigger style={tabStyle} value="revenda">Revenda</TabsTrigger>
-              <TabsTrigger style={tabStyle} value="profile" data-tour="settings-profile">Minha conta</TabsTrigger>
+          <Tabs value={activeTab} onValueChange={changeTab} orientation="vertical" className="om-set">
+            <TabsList className="om-set-nav" aria-label="Seções das configurações">
+              {groups.map((g) => (
+                <div key={g.label} className="om-set-group">
+                  <div className="om-set-label">{g.label}</div>
+                  {g.items.map((it) => {
+                    const Icon = it.icon;
+                    return (
+                      <TabsTrigger key={it.value} value={it.value} className="om-set-item" data-tour={it.tour}>
+                        <Icon className="om-set-ic" aria-hidden="true" />
+                        <span className="om-set-txt">
+                          <span className="om-set-name">{it.label}</span>
+                          <span className="om-set-hint">{it.hint}</span>
+                        </span>
+                      </TabsTrigger>
+                    );
+                  })}
+                </div>
+              ))}
             </TabsList>
 
-            <TabsContent value="company" className="mt-6">
+            <div className="om-set-body">
+            <TabsContent value="company" className="mt-0">
               <div className="space-y-6">
                 <CompanyEntitySettings company={company} onUpdateCompany={updateCompanyData} onRefreshCompany={refreshCompanyData} />
               </div>
             </TabsContent>
 
-            <TabsContent value="subscription" className="mt-6">
+            <TabsContent value="subscription" className="mt-0">
               <SubscriptionSettings
                 company={company}
                 subscription={subscription}
@@ -82,17 +119,18 @@ export function Settings() {
               />
             </TabsContent>
 
-            <TabsContent value="users" className="mt-6">
+            <TabsContent value="users" className="mt-0">
               <UsersSettings />
             </TabsContent>
 
-            <TabsContent value="profile" className="mt-6">
+            <TabsContent value="profile" className="mt-0">
               <UserProfileSettings />
             </TabsContent>
 
-            <TabsContent value="revenda" className="mt-6">
+            <TabsContent value="revenda" className="mt-0">
               <ResellerNetworkTab />
             </TabsContent>
+            </div>
           </Tabs>
     </div>
   );
