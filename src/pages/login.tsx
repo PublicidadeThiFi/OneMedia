@@ -12,7 +12,8 @@ import { clearStoredTokens } from '../lib/authStorage';
 import { stripOAuthErrorParams } from '../lib/urlSecurity';
 import { appendRetryAfter } from '../lib/retryAfter';
 import { appendInternalReturnUrl, readInternalReturnUrl } from '../lib/internalReturnUrl';
-import imgOnemediaLogo from 'figma:asset/4e6db870c03dccede5d3c65f6e7438ecda23a8e5.png';
+import { SiteSimpleHeader } from '../components/site/SiteSimpleHeader';
+import './login-page.css';
 
 type ResendVerificationResponse = {
   message?: string;
@@ -254,31 +255,32 @@ export default function Login() {
     }
   }, []);
 
+  const socialBlock = !requiresTwoFactor && audience === 'owner' ? (
+    <SocialAuthButtons next={next} disabled={isLoading} />
+  ) : null;
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
-      {/* Header */}
-      <header className="bg-white/95 backdrop-blur-sm border-b border-gray-100">
-        <div className="max-w-7xl mx-auto px-4 py-3 sm:px-6 sm:py-4 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => navigate('/home')}
-            className="flex items-center gap-3"
-            aria-label="Ir para a página inicial institucional da OneMedia"
-          >
-            <img src={imgOnemediaLogo} alt="OneMedia" className="h-9 sm:h-12" />
-          </button>
-          <button
-            onClick={() => navigate(siteReturnUrl)}
-            className="text-sm sm:text-base text-gray-700 hover:text-blue-600 transition-colors"
-          >
-            Voltar ao site
-          </button>
-        </div>
-      </header>
+    <div className="om-lg-page">
+      <SiteSimpleHeader onBack={() => navigate(siteReturnUrl)} />
 
       {/* Main Content */}
-      <main className="max-w-md mx-auto px-4 py-8 sm:py-20">
-        <div className="bg-white rounded-3xl shadow-xl border border-gray-100 p-5 sm:p-10">
+      <main className="om-lg-main">
+        <div className="om-lg-card">
+          <aside className="om-lg-side" aria-label="Sobre a OneMedia">
+            <div className="om-lg-side-txt">
+              <p className="om-lg-eyebrow">OneMedia</p>
+              <h1 className="om-lg-side-title">Sua mídia OOH e DOOH num lugar só.</h1>
+              <p className="om-lg-side-sub">Inventário, propostas, campanhas, telas e financeiro, com o Guaxi ajudando no caminho.</p>
+            </div>
+            {socialBlock ? (
+              <div className="om-lg-side-social">
+                <p>Prefere entrar com o Google?</p>
+                {socialBlock}
+              </div>
+            ) : null}
+            <img src="/home/guaxi-acenando.webp" alt="" className="om-lg-guaxi" aria-hidden="true" />
+          </aside>
+          <div className="om-lg-form">
           {requiresTwoFactor ? (
             <TwoFactorStep
               email={pendingEmail || ''}
@@ -342,20 +344,21 @@ export default function Login() {
             </>
           )}
 
-          {!requiresTwoFactor && audience === 'owner' && (
-            <div className="space-y-3 mt-6">
+          {socialBlock ? (
+            <div className="om-lg-social-inline space-y-3 mt-6">
               <div className="flex items-center gap-3 text-xs text-gray-400">
                 <span className="flex-1 h-px bg-gray-200" />
                 <span>ou</span>
                 <span className="flex-1 h-px bg-gray-200" />
               </div>
-              <SocialAuthButtons next={next} disabled={isLoading} />
+              {socialBlock}
             </div>
-          )}
+          ) : null}
+          </div>
         </div>
 
         {/* Help Text */}
-        <div className="mt-8 text-center px-2">
+        <div className="om-lg-help text-center px-2">
           <p className="text-sm text-gray-600">
             Problemas para acessar?{' '}
             <button

@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useRef } from 'react';
-import { MarketplaceFooter } from './MarketplaceFooter';
+import { HomeFooter } from '../landing/home/SiteFooter';
 import { MarketplaceHeader } from './MarketplaceHeader';
 import { MarketplaceSelectionBar } from './MarketplaceSelectionBar';
 import '../../styles/marketplace.css';
@@ -37,7 +37,7 @@ export function MarketplaceShell({ children, pageTitle, hideFooter = false }: Ma
       >
         {children}
       </main>
-      {!hideFooter && <MarketplaceFooter />}
+      {!hideFooter && <HomeFooter />}
       <MarketplaceSelectionBar />
     </div>
   );

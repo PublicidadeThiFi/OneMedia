@@ -5,7 +5,7 @@ import { Step1Plan } from '../components/signup/Step1Plan';
 import { Step2Company } from '../components/signup/Step2Company';
 import { Step3User } from '../components/signup/Step3User';
 import { SuccessScreen } from '../components/signup/SuccessScreen';
-import imgOnemediaLogo from '../assets/4e6db870c03dccede5d3c65f6e7438ecda23a8e5.png';
+import { SiteSimpleHeader } from '../components/site/SiteSimpleHeader';
 import {
   SignupPlanStep,
   SignupCompanyStep,
@@ -534,20 +534,7 @@ export default function Cadastro() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
-      {/* Header */}
-      <header className="bg-white/95 backdrop-blur-sm border-b border-gray-100">
-        <div className="max-w-7xl mx-auto px-4 py-3 sm:px-6 sm:py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <img src={imgOnemediaLogo} alt="OneMedia" className="h-9 sm:h-12" />
-          </div>
-          <button
-            onClick={() => navigate('/home')}
-            className="text-sm sm:text-base text-gray-700 hover:text-blue-600 transition-colors"
-          >
-            Voltar ao site
-          </button>
-        </div>
-      </header>
+      <SiteSimpleHeader onBack={() => navigate('/home')} />
 
       {/* Main Content */}
       <main className="max-w-4xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-12">

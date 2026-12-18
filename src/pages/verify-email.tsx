@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigation } from '../contexts/NavigationContext';
 import { publicApiClient } from '../lib/apiClient';
-import imgOnemediaLogo from '../assets/4e6db870c03dccede5d3c65f6e7438ecda23a8e5.png';
+import { SiteSimpleHeader } from '../components/site/SiteSimpleHeader';
 import { stripTokenParam } from '../lib/urlSecurity';
 import { appendRetryAfter } from '../lib/retryAfter';
 
@@ -62,25 +62,7 @@ export default function VerifyEmail() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
-      {/* Header */}
-      <header className="bg-white/95 backdrop-blur-sm border-b border-gray-100">
-        <div className="max-w-7xl mx-auto px-4 py-3 sm:px-6 sm:py-4 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => navigate('/home')}
-            className="flex items-center gap-3"
-            aria-label="Ir para a página inicial institucional da OneMedia"
-          >
-            <img src={imgOnemediaLogo} alt="OneMedia" className="h-9 sm:h-12" />
-          </button>
-          <button
-            onClick={() => navigate('/home')}
-            className="text-sm sm:text-base text-gray-700 hover:text-blue-600 transition-colors"
-          >
-            Voltar ao site
-          </button>
-        </div>
-      </header>
+      <SiteSimpleHeader onBack={() => navigate('/home')} />
 
       {/* Main Content */}
       <main className="max-w-md mx-auto px-4 py-8 sm:py-20">
