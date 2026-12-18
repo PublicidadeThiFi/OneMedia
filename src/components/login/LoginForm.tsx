@@ -72,9 +72,9 @@ export function LoginForm({ onSubmit, isLoading, error, errorAction, captchaSite
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="text-center mb-6 sm:mb-8">
-        <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900 mb-2">Bem-vindo de volta</h2>
+    <form onSubmit={handleSubmit} className="om-lg-fields space-y-6">
+      <div className="om-lg-head text-center mb-6">
+        <h2 className="text-2xl font-semibold text-gray-900 mb-2">Bem-vindo de volta</h2>
         <p className="text-sm sm:text-base text-gray-600">
           {audience === 'team'
             ? 'Entre com o e-mail e a senha que você criou ao aceitar o convite.'
@@ -171,7 +171,7 @@ export function LoginForm({ onSubmit, isLoading, error, errorAction, captchaSite
 
       {/* Submit Button */}
       {captchaSiteKey ? (
-        <div>
+        <div className="om-lg-captcha">
           <label className="block text-sm font-medium text-gray-700 mb-2">
             Confirme que você não é um robô <span className="text-red-600">*</span>
           </label>

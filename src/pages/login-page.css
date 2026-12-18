@@ -1,0 +1,39 @@
+/* Tela de login (painel). Classes próprias porque o Tailwind do projeto é pré-gerado. */
+.om-lg-page { min-height: 100vh; background: linear-gradient(135deg, #f8fafc 0%, #eef2f7 100%); }
+.om-lg-main { max-width: 480px; margin: 0 auto; padding: 24px 16px 32px; }
+.om-lg-card { background: #fff; border: 1px solid #eef0f4; border-radius: 24px; box-shadow: 0 20px 50px rgba(15, 23, 42, .08); overflow: hidden; }
+.om-lg-form { padding: 22px 20px; }
+.om-lg-side { display: none; }
+.om-lg-help { margin-top: 20px; }
+
+@media (min-width: 1024px) {
+  .om-lg-main { max-width: 1040px; padding: 16px 24px 16px; }
+  .om-lg-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }
+  .om-lg-form { padding: 22px 40px 20px; }
+  .om-lg-side {
+    display: flex; flex-direction: column; position: relative; overflow: hidden;
+    padding: 36px 36px 0; color: #fff;
+    background: linear-gradient(140deg, #1d4ed8 0%, #2563eb 55%, #3b82f6 100%);
+  }
+  .om-lg-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #bfdbfe; margin-bottom: 10px; }
+  .om-lg-side-title { font-size: 30px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; color: #fff; }
+  .om-lg-side-sub { margin-top: 12px; font-size: 15px; line-height: 1.5; color: #dbeafe; max-width: 360px; }
+  .om-lg-side-social { margin-top: 24px; max-width: 320px; position: relative; z-index: 1; }
+  .om-lg-side-social p { font-size: 13px; color: #dbeafe; margin-bottom: 8px; }
+  .om-lg-side-social button { border-color: transparent !important; box-shadow: 0 6px 18px rgba(15, 23, 42, .18); }
+  .om-lg-guaxi { margin-top: auto; align-self: center; width: 100%; max-width: 360px; height: 280px; object-fit: cover; object-position: center 12%; border-radius: 20px 20px 0 0; box-shadow: 0 -10px 30px rgba(15, 23, 42, .15); pointer-events: none; user-select: none; }
+  .om-lg-side-txt, .om-lg-side-social { margin-bottom: 24px; }
+  .om-lg-social-inline { display: none; }
+  /* formulário mais compacto para caber sem rolar */
+  .om-lg-fields.space-y-6 > * + * { margin-top: 12px !important; }
+  /* captcha sem o rótulo visível (o leitor de tela continua lendo) */
+  .om-lg-captcha > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .om-lg-captcha .rounded-xl { padding: 6px !important; }
+  .om-lg-help { margin-top: 12px; }
+  .om-lg-head { margin-bottom: 4px !important; }
+  .om-lg-head h2 { font-size: 26px; margin-bottom: 4px; }
+  .om-lg-form [role="tablist"] { margin-bottom: 18px; }
+}
+@media (min-width: 1024px) and (max-height: 760px) {
+  .om-lg-guaxi { height: 200px; }
+}

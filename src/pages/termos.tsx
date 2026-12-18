@@ -1,36 +1,23 @@
-import { ArrowLeft, FileCheck } from 'lucide-react';
+import { ArrowRight, FileCheck } from 'lucide-react';
 import { LegalSections } from '../components/legal/LegalSections';
 import { TERMS_SECTIONS, LEGAL_UPDATED_AT } from '../lib/legalTexts';
 import { useNavigation } from '../contexts/NavigationContext';
 import { appendInternalReturnUrl, readInternalReturnUrl } from '../lib/internalReturnUrl';
-import imgOnemediaLogo from '../assets/4e6db870c03dccede5d3c65f6e7438ecda23a8e5.png';
+import { SiteSimpleHeader } from '../components/site/SiteSimpleHeader';
+import { HomeFooter } from '../components/landing/home/SiteFooter';
 
 export default function Termos() {
   const navigate = useNavigation();
   const returnUrl = readInternalReturnUrl('/home');
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-indigo-50">
-      {/* Header */}
-      <header className="bg-white/80 backdrop-blur-md border-b border-gray-200 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-20 flex items-center justify-between">
-          <button type="button" onClick={() => navigate('/home')} className="flex items-center gap-3 group" aria-label="Ir para a página inicial institucional da OneMedia">
-            <img src={imgOnemediaLogo} alt="OneMedia" className="h-7 sm:h-10 transition-transform group-hover:scale-105" />
-          </button>
-          <button
-            onClick={() => navigate(returnUrl)}
-            className="flex items-center gap-2 text-sm text-gray-600 hover:text-[#4F46E5] transition-colors px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg hover:bg-gray-50"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Voltar ao site
-          </button>
-        </div>
-      </header>
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50">
+      <SiteSimpleHeader sticky onBack={() => navigate(returnUrl)} />
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-16">
         {/* Hero Section */}
         <div className="text-center mb-8 sm:mb-12">
-          <div className="inline-flex items-center justify-center w-14 h-14 sm:w-20 sm:h-20 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-3xl shadow-xl mb-5">
+          <div className="inline-flex items-center justify-center w-14 h-14 sm:w-20 sm:h-20 rounded-3xl shadow-xl mb-5" style={{ background: 'linear-gradient(135deg, #3b82f6, #2563eb)' }}>
             <FileCheck className="w-7 h-7 sm:w-10 sm:h-10 text-white" />
           </div>
           <h1 className="text-2xl sm:text-4xl lg:text-5xl font-semibold text-gray-900 mb-3 sm:mb-4">
@@ -57,16 +44,9 @@ export default function Termos() {
           <button
             type="button"
             onClick={() => navigate(appendInternalReturnUrl('/privacidade', returnUrl))}
-            className="rounded-full border border-gray-200 bg-white px-5 py-2.5 font-medium text-gray-700 transition-colors hover:border-indigo-300 hover:text-indigo-700"
+            className="rounded-full border border-gray-200 bg-white px-5 py-2.5 font-medium text-gray-700 transition-colors hover:border-blue-300 hover:text-blue-600"
           >
             Política de Privacidade
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate(returnUrl)}
-            className="rounded-full border border-gray-200 bg-white px-5 py-2.5 font-medium text-gray-700 transition-colors hover:border-indigo-300 hover:text-indigo-700"
-          >
-            Voltar para a página anterior
           </button>
         </nav>
 
@@ -76,13 +56,15 @@ export default function Termos() {
             onClick={() => {
               navigate('/cadastro');
             }}
-            className="inline-flex items-center gap-2 bg-gradient-to-r from-indigo-500 to-indigo-600 text-white px-8 py-4 rounded-full hover:shadow-xl hover:scale-105 transition-all text-lg font-medium"
+            className="inline-flex items-center gap-2 text-white px-8 py-4 rounded-full hover:shadow-xl transition-all text-lg font-medium"
+            style={{ background: 'linear-gradient(90deg, #2563eb, #1d4ed8)' }}
           >
             Começar teste grátis
-            <ArrowLeft className="w-5 h-5 rotate-180" />
+            <ArrowRight className="w-5 h-5" />
           </button>
         </div>
       </main>
+      <HomeFooter />
     </div>
   );
 }
