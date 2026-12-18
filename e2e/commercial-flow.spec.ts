@@ -104,10 +104,10 @@ test("proposta com mídia → aprovação pelo cliente → campanha → fatura p
     .getByRole("button", { name: /nova proposta/i })
     .first()
     .click();
-  const wizard = page.getByRole("dialog", { name: /Nova Proposta/ });
+  const wizard = page.getByRole("dialog", { name: /Nova proposta/i });
   await wizard.locator("select").first().selectOption({ label: CLIENT });
   await wizard.getByLabel("Título da Proposta").fill(TITLE);
-  await wizard.getByRole("button", { name: "Próximo" }).click();
+  await wizard.getByRole("button", { name: "Continuar" }).click();
 
   await page
     .getByRole("button", { name: "Adicionar Mídia do Inventário" })
@@ -121,7 +121,7 @@ test("proposta com mídia → aprovação pelo cliente → campanha → fatura p
   await drawer.getByRole("button", { name: "Adicionar selecionados" }).click();
   await expect(wizard.getByText(UNIT)).toBeVisible();
 
-  await page.getByRole("button", { name: "Salvar e Enviar" }).click();
+  await page.getByRole("button", { name: /Salvar e enviar/i }).click();
   await expect(wizard).toBeHidden();
   await expect
     .poll(() => evidence().proposals.map((p) => p.status))
@@ -131,7 +131,8 @@ test("proposta com mídia → aprovação pelo cliente → campanha → fatura p
   expect(sent.totalAmount).toBeGreaterThan(0);
 
   // 2. Exibidora gera o link de decisão para o cliente.
-  await page.getByLabel("Ver detalhes").first().click();
+  await page.getByRole("button", { name: "Ações da proposta" }).first().click();
+  await page.getByRole("menuitem", { name: "Ver detalhes" }).click();
   await page.getByRole("button", { name: "Gerar link de decisão" }).click();
   await expect(page.getByText("Link de decisão copiado.")).toBeVisible();
   const decisionLink = await page.evaluate(() =>
@@ -169,7 +170,8 @@ test("proposta com mídia → aprovação pelo cliente → campanha → fatura p
 
   // 6. Exibidora cancela os links enviados: o link de decisão antigo para de abrir.
   await page.goto("/app/proposals");
-  await page.getByLabel("Ver detalhes").first().click();
+  await page.getByRole("button", { name: "Ações da proposta" }).first().click();
+  await page.getByRole("menuitem", { name: "Ver detalhes" }).click();
   await page.getByRole("button", { name: "Cancelar links enviados" }).click();
   await page
     .getByRole("alertdialog")

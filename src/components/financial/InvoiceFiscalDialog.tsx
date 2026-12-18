@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Copy, ExternalLink, Loader2, RefreshCcw } from 'lucide-react';
+import { FileText, Copy, ExternalLink, Loader2, RefreshCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import apiClient from '../../lib/apiClient';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog';
@@ -106,7 +106,7 @@ export function InvoiceFiscalDialog({ invoice, onOpenChange, onChanged }: Props)
   return (
     <Dialog open={!!invoice} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
+        <DialogHeader icon={FileText} iconTone="green">
           <DialogTitle>Cobrança e nota fiscal</DialogTitle>
         </DialogHeader>
         <div className="text-sm text-gray-600">

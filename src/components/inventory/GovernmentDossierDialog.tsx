@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Download, FileText, AlertTriangle } from 'lucide-react';
+import { Landmark, CheckCircle2, Download, FileText, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import apiClient from '../../lib/apiClient';
 import { checklist, docStatusLabel, docStatusTone, sortPoints, type Dossier } from '../../lib/governmentDossier';
@@ -48,7 +48,7 @@ export function GovernmentDossierDialog({ open, onOpenChange }: { open: boolean;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto" data-testid="government-dossier-dialog">
-        <DialogHeader>
+        <DialogHeader icon={Landmark} iconTone="gray">
           <DialogTitle>Dossiê para governo</DialogTitle>
           <DialogDescription>
             O cadastro de veículo em órgão público (SECOM e afins) pede tabela de preços, mídia kit, lista de endereços com

@@ -111,13 +111,35 @@ function DialogContent({
   );
 }
 
-function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
+type DialogHeaderProps = React.ComponentProps<"div"> & {
+  /** Ícone colorido à esquerda do título (só visual). */
+  icon?: React.ComponentType<{ className?: string }>;
+  iconTone?: "blue" | "green" | "violet" | "orange" | "red" | "amber" | "gray" | "cyan";
+};
+
+function DialogHeader({ className, icon: Icon, iconTone = "blue", children, ...props }: DialogHeaderProps) {
+  if (Icon) {
+    return (
+      <div
+        data-slot="dialog-header"
+        className={cn("om-dialog-head flex items-center gap-3 text-left", className)}
+        {...props}
+      >
+        <span className={`om-ic om-ic--${iconTone} om-modal-ic`} aria-hidden="true">
+          <Icon className="om-ic-svg" />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">{children}</div>
+      </div>
+    );
+  }
   return (
     <div
       data-slot="dialog-header"
       className={cn("flex flex-col gap-2 text-center sm:text-left", className)}
       {...props}
-    />
+    >
+      {children}
+    </div>
   );
 }
 

@@ -11,7 +11,7 @@ import { Dialog as InnerDialog, DialogContent as InnerDialogContent, DialogHeade
 import { toast } from 'sonner';
 import { useMediaPoints } from '../../hooks/useMediaPoints';
 import { Checkbox } from '../ui/checkbox';
-import { Plus, Trash2 } from 'lucide-react';
+import { ArrowLeftRight, Plus, Trash2 } from 'lucide-react';
 import { useTutorial } from '../../contexts/TutorialContext';
 
 interface CashTransactionFormDialogProps {
@@ -283,7 +283,7 @@ export function CashTransactionFormDialog({ open, onOpenChange, transaction, onS
         }}
       >
         <div className="shrink-0 border-b px-6 pt-6 pb-4">
-          <DialogHeader>
+          <DialogHeader icon={ArrowLeftRight} iconTone="blue">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <DialogTitle>{transaction ? 'Editar Transação' : 'Nova Transação (CashTransaction)'}</DialogTitle>

@@ -57,7 +57,7 @@ export function MarketingEmailsDialog({ open, onOpenChange }: { open: boolean; o
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto" data-testid="marketing-emails-dialog">
-        <DialogHeader>
+        <DialogHeader icon={Mail} iconTone="blue">
           <DialogTitle>E-mail marketing</DialogTitle>
           <DialogDescription>
             Envie novidades para a sua base de clientes. Cada e-mail sai com a sua marca e um link para a pessoa deixar

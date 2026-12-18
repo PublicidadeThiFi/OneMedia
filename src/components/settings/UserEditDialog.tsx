@@ -1,3 +1,4 @@
+import { UserCog } from 'lucide-react';
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Button } from '../ui/button';
@@ -60,7 +61,7 @@ export function UserEditDialog({ open, onOpenChange, user, currentRoles, onSave 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[calc(100vw-2rem)] max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto">
-        <DialogHeader>
+        <DialogHeader icon={UserCog} iconTone="blue">
           <DialogTitle>Editar Usuário</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">

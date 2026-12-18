@@ -323,3 +323,38 @@ body.om-app main .grid > [data-slot="card"].cursor-pointer:hover {
 body.om-app main .grid > [data-slot="card"] {
   gap: 0;
 }
+
+/* ───── Cabeçalho e rodapé dos modais ───── */
+body.om-app [data-slot="dialog-title"] {
+  font-size: 18px;
+  line-height: 1.3;
+}
+body.om-app [data-slot="dialog-content"] > [data-slot="dialog-header"] {
+  padding-right: 32px;
+}
+body.om-app [data-slot="dialog-content"] > [data-slot="dialog-footer"] {
+  position: sticky;
+  bottom: -24px;
+  z-index: 2;
+  margin: 4px -24px -24px;
+  padding: 14px 24px;
+  background: #fbfcfe;
+  border-top: 1px solid #eef0f4;
+}
+body.om-app [data-slot="dialog-content"].p-0 > [data-slot="dialog-footer"] {
+  margin: 0;
+  bottom: 0;
+}
+body.om-app [data-slot="alert-dialog-footer"] {
+  gap: 8px;
+}
+body.om-app [data-slot="sheet-header"] {
+  border-bottom: 1px solid #eef0f4;
+}
+body.om-app [data-slot="sheet-footer"] {
+  border-top: 1px solid #eef0f4;
+  background: #fbfcfe;
+}
+
+/* Leva 3: títulos de seção dentro de modais */
+body.om-app [data-slot="dialog-content"] h3 { font-size: 14px; font-weight: 600; color: #0f172a; letter-spacing: -.005em; }

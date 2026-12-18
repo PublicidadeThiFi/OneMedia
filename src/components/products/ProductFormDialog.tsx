@@ -1,3 +1,4 @@
+import { Package } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Label } from '../ui/label';
@@ -175,7 +176,7 @@ export function ProductFormDialog({
           maxHeight: 'calc(100vh - 2rem)',
         }}
       >
-        <DialogHeader className="shrink-0 border-b px-6 pt-6 pb-4">
+        <DialogHeader className="shrink-0 border-b px-6 pt-6 pb-4" icon={Package} iconTone="violet">
           <div className="flex items-start justify-between gap-3">
             <DialogTitle>
               {product ? 'Editar Produto/Serviço' : 'Cadastrar Produto/Serviço'}

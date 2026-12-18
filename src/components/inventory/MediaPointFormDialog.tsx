@@ -1157,7 +1157,7 @@ export function MediaPointFormDialog({ open, onOpenChange, mediaPoint, initialDa
           maxHeight: 'calc(100vh - 2rem)',
         }}
       >
-        <DialogHeader className="shrink-0 border-b px-6 pt-6 pb-4">
+        <DialogHeader className="shrink-0 border-b px-6 pt-6 pb-4" icon={MapPin} iconTone="blue">
           <div className="flex items-start justify-between gap-3">
             <div>
               <DialogTitle>
