@@ -22,6 +22,7 @@ import {
   Tag,
   Users,
   Wallet,
+  Menu as MenuIcon,
 } from "lucide-react";
 import type { Page } from "../types/app-page";
 import imgLogo from "figma:asset/4e6db870c03dccede5d3c65f6e7438ecda23a8e5.png";
@@ -246,5 +247,51 @@ export function Sidebar({
         </button>
       </div>
     </div>
+  );
+}
+
+const MOBILE_TAB_IDS: Page[] = ["home", "proposals", "inventory", "campaigns"] as Page[];
+
+/** Barra inferior do celular: atalhos para as telas mais usadas e "Mais" abre o menu completo. */
+export function MobileTabBar({
+  currentPage,
+  onNavigate,
+  onMore,
+}: {
+  currentPage: Page;
+  onNavigate: (page: Page) => void;
+  onMore: () => void;
+}) {
+  const { user: authUser } = useAuth();
+  const blockedAreas = authUser?.permissions || null;
+  const tabs = oohMenuItems.filter(
+    (item) =>
+      MOBILE_TAB_IDS.includes(item.id) &&
+      (!blockedAreas || blockedAreas[PAGE_AREA[item.id] ?? ""] !== "none"),
+  );
+  const inTabs = tabs.some((t) => t.id === currentPage);
+  return (
+    <nav className="om-tabbar" aria-label="Atalhos do painel">
+      {tabs.map((item) => {
+        const Icon = item.icon;
+        const active = currentPage === item.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            className={`om-tab${active ? " is-active" : ""}`}
+            aria-current={active ? "page" : undefined}
+            onClick={() => onNavigate(item.id)}
+          >
+            <Icon aria-hidden="true" />
+            <span>{item.id === "inventory" ? "Pontos" : item.label}</span>
+          </button>
+        );
+      })}
+      <button type="button" className={`om-tab${!inTabs ? " is-active" : ""}`} onClick={onMore}>
+        <MenuIcon aria-hidden="true" />
+        <span>Mais</span>
+      </button>
+    </nav>
   );
 }

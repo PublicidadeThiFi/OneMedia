@@ -15,7 +15,7 @@ import {
 } from "react";
 import { ChevronDown, ChevronRight, CircleHelp, CreditCard, LogOut, Menu, Sparkles, UserRound, X } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
-import { Sidebar, getOohPageCrumb, doohMenuItems } from "./Sidebar";
+import { Sidebar, getOohPageCrumb, doohMenuItems, MobileTabBar } from "./Sidebar";
 import imgLogo from "figma:asset/4e6db870c03dccede5d3c65f6e7438ecda23a8e5.png";
 import "../styles/app-shell.css";
 import "../styles/app-theme.css";
@@ -791,6 +791,13 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
               <Suspense fallback={<PageFallback />}>{renderContent()}</Suspense>
             </AppErrorBoundary>
           </main>
+          {requestedModule === "OOH" ? (
+            <MobileTabBar
+              currentPage={currentPage}
+              onNavigate={handleNavigate}
+              onMore={() => setIsMobileMenuOpen(true)}
+            />
+          ) : null}
         </div>
       </div>
       {requestedModule === "OOH" ? <MarketplaceFixGuide /> : null}
