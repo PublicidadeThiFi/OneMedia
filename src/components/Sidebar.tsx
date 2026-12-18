@@ -8,6 +8,7 @@ import {
   Globe,
   House,
   Inbox,
+  Lock,
   LayoutDashboard,
   ListMusic,
   Map,
@@ -23,6 +24,7 @@ import {
   Wallet,
 } from "lucide-react";
 import type { Page } from "../types/app-page";
+import imgLogo from "figma:asset/4e6db870c03dccede5d3c65f6e7438ecda23a8e5.png";
 import { useCompany } from "../contexts/CompanyContext";
 import { useAuth } from "../contexts/AuthContext";
 import { getMultiOwnerLabel } from "../lib/plans";
@@ -47,32 +49,32 @@ interface SidebarProps {
 }
 
 const oohMenuItems = [
-  { id: "home", label: "Página Inicial", icon: House },
-  { id: "dashboard", label: "Painel", icon: LayoutDashboard },
-  { id: "inventory", label: "Inventário", icon: MapPin },
-  { id: "mediamap", label: "Mídia Map", icon: Map },
-  { id: "clients", label: "Clientes", icon: Users },
-  { id: "products", label: "Produtos/Serviços", icon: Package },
-  { id: "proposals", label: "Propostas", icon: FileText },
-  { id: "campaigns", label: "Campanhas", icon: Megaphone },
-  { id: "reservations", label: "Reservas", icon: Calendar },
-  { id: "financial", label: "Financeiro", icon: Wallet },
-  { id: "messages", label: "Mensagens", icon: MessageSquare },
-  {
-    id: "marketplace-inquiries",
-    label: "Solicitações Marketplace",
-    icon: Inbox,
-  },
-  {
-    id: "marketplace-management",
-    label: "Gestão Marketplace",
-    icon: Store,
-  },
-  { id: "mediakit", label: "Mídia Kit", icon: Globe },
-  { id: "promotions", label: "Promoções", icon: Tag },
-  { id: "activities", label: "Atividades", icon: Activity },
-  { id: "settings", label: "Configurações", icon: SettingsIcon },
+  { id: "home", label: "Início", icon: House, group: "" },
+  { id: "dashboard", label: "Painel", icon: LayoutDashboard, group: "" },
+  { id: "clients", label: "Clientes", icon: Users, group: "Comercial" },
+  { id: "proposals", label: "Propostas", icon: FileText, group: "Comercial" },
+  { id: "products", label: "Produtos e serviços", icon: Package, group: "Comercial" },
+  { id: "promotions", label: "Promoções", icon: Tag, group: "Comercial" },
+  { id: "inventory", label: "Inventário", icon: MapPin, group: "Mídia" },
+  { id: "mediamap", label: "Mídia Map", icon: Map, group: "Mídia" },
+  { id: "mediakit", label: "Mídia Kit", icon: Globe, group: "Mídia" },
+  { id: "reservations", label: "Reservas", icon: Calendar, group: "Mídia" },
+  { id: "campaigns", label: "Campanhas", icon: Megaphone, group: "Operação" },
+  { id: "financial", label: "Financeiro", icon: Wallet, group: "Operação" },
+  { id: "marketplace-inquiries", label: "Solicitações", icon: Inbox, group: "Marketplace" },
+  { id: "marketplace-management", label: "Gestão do Marketplace", icon: Store, group: "Marketplace" },
+  { id: "messages", label: "Mensagens", icon: MessageSquare, group: "Equipe" },
+  { id: "activities", label: "Atividades", icon: Activity, group: "Equipe" },
 ] as const;
+
+/** Grupo e nome da tela, para o caminho no topo do painel. */
+export function getOohPageCrumb(page: string): { group: string; label: string } {
+  if (page === "settings") return { group: "", label: "Configurações" };
+  if (page === "dooh-intro") return { group: "", label: "Telas digitais" };
+  if (page === "superadmin") return { group: "", label: "Configurações" };
+  const item = oohMenuItems.find((i) => i.id === page);
+  return item ? { group: item.group, label: item.label } : { group: "", label: "" };
+}
 
 // Área de permissão de cada item (itens com "sem acesso" somem do menu).
 const PAGE_AREA: Record<string, string> = {
@@ -92,7 +94,7 @@ const PAGE_AREA: Record<string, string> = {
   activities: "reports",
 };
 
-const doohMenuItems: Array<{
+export const doohMenuItems: Array<{
   id: DoohFoundationSection;
   label: string;
   icon: typeof House;
@@ -116,138 +118,132 @@ export function Sidebar({
   onDoohNavigate,
   onContractModule,
 }: SidebarProps) {
-  const { subscription, pointsLimit, daysRemainingInTrial } = useCompany();
+  const { subscription, plan, pointsLimit, pointsUsed, daysRemainingInTrial } = useCompany();
   const { user: authUser } = useAuth();
   const blockedAreas = authUser?.permissions || null;
   const visibleOohItems = oohMenuItems.filter(
     (item) => !blockedAreas || blockedAreas[PAGE_AREA[item.id] ?? ""] !== "none",
   );
   const canSwitchProducts = availableModules.length > 1;
+  const groups: Array<{ group: string; items: typeof visibleOohItems }> = [];
+  for (const item of visibleOohItems) {
+    const last = groups[groups.length - 1];
+    if (last && last.group === item.group) last.items.push(item);
+    else groups.push({ group: item.group, items: [item] });
+  }
+  const finiteLimit = Number.isFinite(pointsLimit) && pointsLimit > 0;
+  const usagePct = finiteLimit ? Math.min(100, Math.round((pointsUsed / pointsLimit) * 100)) : 0;
+  const settingsActive =
+    currentPage === "settings" &&
+    (activeModule === "OOH" || (typeof window !== "undefined" && window.location.pathname.startsWith("/app/settings")));
 
   return (
-    <div className="w-64 md:w-64 bg-white border-r border-gray-200 flex flex-col h-full overflow-y-auto">
-      <div className="p-6 border-b border-gray-200">
-        <h1 className="text-indigo-600">OneMedia</h1>
-        <p className="text-gray-500 text-sm mt-1">
-          {activeModule === "OOH" ? "Gestão de Mídia Exterior" : "Digital Signage / DOOH"}
-        </p>
-
-        <div className="mt-4 rounded-xl border border-gray-200 bg-gray-50 p-1">
-          <div className="grid grid-cols-2 gap-1">
-            {(["OOH", "DOOH"] as PlatformModule[]).map((module) => {
-              const granted = availableModules.includes(module);
-              const selected = activeModule === module;
-
-              return (
-                <button
-                  key={module}
-                  type="button"
-                  disabled={granted ? !canSwitchProducts && !selected : !onContractModule}
-                  onClick={() => (granted ? onModuleChange(module) : onContractModule?.(module))}
-                  className={`rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
-                    selected
-                      ? "bg-white text-indigo-700 shadow-sm"
-                      : granted
-                        ? "text-gray-600 hover:bg-white hover:text-gray-900"
-                        : onContractModule
-                          ? "text-gray-400 hover:bg-white hover:text-indigo-600"
-                          : "cursor-not-allowed text-gray-300"
-                  }`}
-                  aria-pressed={selected}
-                  title={granted ? `Abrir ${module}` : `${module} não contratado: clique para ver os planos`}
-                >
-                  {module}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+    <div className="om-sb">
+      <div className="om-sb-top">
+        <img src={imgLogo} alt="OneMedia" className="om-sb-logo" />
       </div>
 
-      <nav
-        className="flex-1 p-4 space-y-1 overflow-y-auto"
-        data-tour="home-sidebar-navigation"
-      >
+      <div className="om-seg" role="group" aria-label="Módulo">
+        {(["OOH", "DOOH"] as PlatformModule[]).map((module) => {
+          const granted = availableModules.includes(module);
+          const selected = activeModule === module;
+          return (
+            <button
+              key={module}
+              type="button"
+              disabled={granted ? !canSwitchProducts && !selected : !onContractModule}
+              onClick={() => (granted ? onModuleChange(module) : onContractModule?.(module))}
+              className={`om-seg-btn${selected ? " is-on" : ""}${granted ? "" : " is-locked"}`}
+              aria-pressed={selected}
+              title={granted ? `Abrir ${module === "OOH" ? "mídia fixa (OOH)" : "telas digitais (DOOH)"}` : `${module} não contratado: clique para ver os planos`}
+            >
+              <i className="om-dot" style={{ background: module === "OOH" ? "#2563eb" : "#dc2626" }} />
+              {module === "OOH" ? "Mídia fixa" : "Telas digitais"}
+              {!granted && <Lock className="om-seg-lock" />}
+            </button>
+          );
+        })}
+      </div>
+
+      <nav className="om-nav" data-tour="home-sidebar-navigation">
         {activeModule === "OOH"
-          ? visibleOohItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = currentPage === item.id;
-
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => onNavigate(item.id as Page)}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
-                    isActive
-                      ? "bg-indigo-50 text-indigo-600"
-                      : "text-gray-700 hover:bg-gray-50"
-                  }`}
-                >
-                  <Icon className="w-5 h-5 flex-shrink-0" />
-                  <span className="text-left">{item.label}</span>
-                </button>
-              );
-            })
-          : doohMenuItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = currentDoohSection === item.id;
-
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => onDoohNavigate?.(item.id)}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
-                    isActive
-                      ? "bg-indigo-50 text-indigo-600"
-                      : "text-gray-700 hover:bg-gray-50"
-                  }`}
-                >
-                  <Icon className="w-5 h-5 flex-shrink-0" />
-                  <span className="text-left">{item.label}</span>
-                </button>
-              );
-            })}
-
-        {activeModule === "DOOH" && (
-          <button
-            onClick={() => onNavigate("settings")}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
-              currentPage === "settings" && typeof window !== "undefined" && window.location.pathname.startsWith("/app/settings")
-                ? "bg-indigo-50 text-indigo-600"
-                : "text-gray-700 hover:bg-gray-50"
-            }`}
-          >
-            <SettingsIcon className="w-5 h-5 flex-shrink-0" />
-            <span className="text-left">Configurações e assinatura</span>
-          </button>
-        )}
-
+          ? groups.map(({ group, items }) => (
+              <div key={group || "top"} className="om-nav-g">
+                {group ? <div className="om-nav-label">{group}</div> : null}
+                {items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = currentPage === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => onNavigate(item.id as Page)}
+                      className={`om-nav-a${isActive ? " is-active" : ""}`}
+                      aria-current={isActive ? "page" : undefined}
+                    >
+                      <Icon />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ))
+          : (
+              <>
+                {doohMenuItems.map((item, index) => {
+                  const Icon = item.icon;
+                  const isActive = currentDoohSection === item.id && !settingsActive;
+                  return (
+                    <div key={item.id} className="om-nav-g om-nav-g--flat">
+                      {index === 1 ? <div className="om-nav-label">Telas</div> : null}
+                      <button
+                        type="button"
+                        onClick={() => onDoohNavigate?.(item.id)}
+                        className={`om-nav-a${isActive ? " is-active" : ""}`}
+                        aria-current={isActive ? "page" : undefined}
+                      >
+                        <Icon />
+                        <span>{item.label}</span>
+                      </button>
+                    </div>
+                  );
+                })}
+              </>
+            )}
       </nav>
 
-      <div className="p-4 border-t border-gray-200 flex-shrink-0">
+      <div className="om-sb-foot">
         {activeModule === "OOH" ? (
-          <div className="bg-indigo-50 p-4 rounded-lg">
-            <p className="text-indigo-900 text-sm">Plano Atual</p>
-            <p className="text-indigo-600 mt-1">Até {pointsLimit} pontos</p>
-            {daysRemainingInTrial !== null && (
-              <p className="text-gray-600 text-xs mt-2">
-                {daysRemainingInTrial} dias de teste restantes
-              </p>
+          <button
+            type="button"
+            className="om-plan"
+            onClick={() => onNavigate("settings")}
+            title={subscription ? `Ver plano e pagamento · ${getMultiOwnerLabel(subscription.maxOwnersPerMediaPoint)}` : "Ver plano e pagamento"}
+          >
+            <span className="om-plan-h">
+              <b>{plan?.name ? `Plano ${plan.name}` : "Seu plano"}</b>
+              <span>Gerenciar</span>
+            </span>
+            {finiteLimit ? (
+              <>
+                <span className="om-bar"><i style={{ width: `${usagePct}%` }} /></span>
+                <small>{pointsUsed} de {pointsLimit} pontos usados</small>
+              </>
+            ) : (
+              <small>Pontos ilimitados</small>
             )}
-            {subscription && (
-              <p className="text-gray-600 text-xs mt-1">
-                {getMultiOwnerLabel(subscription.maxOwnersPerMediaPoint)}
-              </p>
-            )}
-          </div>
-        ) : (
-          <div className="rounded-lg bg-indigo-50 p-4">
-            <p className="text-sm font-medium text-indigo-900">Módulo DOOH</p>
-            <p className="mt-1 text-xs leading-5 text-indigo-700">
-              Gerencie telas, mídias e programação conforme as permissões da sua empresa.
-            </p>
-          </div>
-        )}
+            {daysRemainingInTrial !== null && <small className="om-plan-trial">{daysRemainingInTrial} dias de teste restantes</small>}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          onClick={() => onNavigate("settings")}
+          className={`om-nav-a${settingsActive ? " is-active" : ""}`}
+          aria-current={settingsActive ? "page" : undefined}
+        >
+          <SettingsIcon />
+          <span>{activeModule === "DOOH" ? "Configurações e assinatura" : "Configurações"}</span>
+        </button>
       </div>
     </div>
   );

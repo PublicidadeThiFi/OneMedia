@@ -13,9 +13,12 @@ import {
   Component,
   type ReactNode,
 } from "react";
-import { Bot, LogOut, Menu, MoreVertical, Sparkles, X } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
-import { Sidebar } from "./Sidebar";
+import { ChevronDown, ChevronRight, CircleHelp, CreditCard, LogOut, Menu, Sparkles, UserRound, X } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
+import { Sidebar, getOohPageCrumb, doohMenuItems } from "./Sidebar";
+import imgLogo from "figma:asset/4e6db870c03dccede5d3c65f6e7438ecda23a8e5.png";
+import "../styles/app-shell.css";
+import "../styles/app-theme.css";
 import { useAuth } from "../contexts/AuthContext";
 import { useCompany } from "../contexts/CompanyContext";
 import { useNavigation } from "../contexts/NavigationContext";
@@ -210,7 +213,14 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
     isTrialEndingSoon,
     daysRemainingInTrial,
     subscription,
+    company,
   } = useCompany();
+
+  // Tema novo do painel: vale também para modais e menus (abrem fora desta árvore).
+  useEffect(() => {
+    document.body.classList.add("om-app");
+    return () => document.body.classList.remove("om-app");
+  }, []);
   const { info: trialCard } = useTrialCard();
   const cardGate =
     trialCard?.status === "REQUIRED" || trialCard?.status === "PENDING";
@@ -427,6 +437,26 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
     );
   }
 
+  const crumb =
+    requestedModule === "DOOH" && currentPage !== "settings"
+      ? {
+          group: "Telas digitais",
+          label: doohMenuItems.find((i) => i.id === currentDoohSection)?.label ?? "Visão geral",
+        }
+      : getOohPageCrumb(currentPage);
+  const userInitials =
+    (user.name || user.email || "?")
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? "")
+      .join("") || "?";
+  const openSettingsTab = (tab: "profile" | "subscription") => {
+    setCurrentPage("settings");
+    setIsMobileMenuOpen(false);
+    navigate(`/app/settings?tab=${tab}`);
+  };
+
   const goToSubscriptionSettings = (module?: string) => {
     setCurrentPage("settings");
     setIsMobileMenuOpen(false);
@@ -547,7 +577,7 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
 
   return (
     <>
-      <div className="flex h-screen bg-gray-50 overflow-hidden">
+      <div className="om-app-root flex h-screen overflow-hidden">
         {/* Desktop Sidebar - hidden on mobile */}
         <div className="hidden md:block">
           <Sidebar
@@ -604,91 +634,90 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
         {/* Main Content Area */}
         <div className="flex-1 flex flex-col overflow-hidden w-full">
           {/* Top Bar */}
-          <header className="bg-white border-b border-gray-200 px-4 md:px-8 py-4">
-            <div className="flex items-center justify-between">
-              {/* Mobile Menu Button & Logo */}
-              <div className="flex items-center gap-3 md:hidden">
+          <header className="om-tb">
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen(true)}
+              className="om-icon-btn om-only-mobile"
+              aria-label="Abrir menu"
+            >
+              <Menu />
+            </button>
+            <img src={imgLogo} alt="OneMedia" className="om-tb-logo om-only-mobile" />
+
+            <div className="om-crumbs">
+              {crumb.group ? (
+                <>
+                  <span>{crumb.group}</span>
+                  <ChevronRight />
+                </>
+              ) : null}
+              <b>{crumb.label}</b>
+            </div>
+
+            <div className="om-tb-search">{requestedModule === "OOH" ? <GlobalSearch /> : null}</div>
+
+            <div className="om-tb-r">
+              {requestedModule === "OOH" ? (
                 <button
-                  onClick={() => setIsMobileMenuOpen(true)}
-                  className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg"
+                  type="button"
+                  onClick={() => setIsAssistantOpen(true)}
+                  className="om-guaxi-btn"
+                  aria-label="Abrir o Guaxi, assistente da plataforma"
                 >
-                  <Menu className="w-6 h-6" />
+                  <img src="/home/guaxi-avatar.webp" alt="" />
+                  {!isNarrow && <span>Guaxi</span>}
                 </button>
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 bg-[#4F46E5] rounded-lg flex items-center justify-center">
-                    <span className="text-white font-bold text-sm">{requestedModule}</span>
-                  </div>
-                  <span className="text-lg text-gray-900">OneMedia</span>
-                </div>
-              </div>
-
-              {/* Desktop - Empty space */}
-              <div className="hidden md:block flex-1" />
-
-              {/* User Info, tutorial e logout */}
-              <div className="flex items-center gap-2 md:gap-4">
-                <div className="text-right hidden sm:block">
-                  <p className="text-sm text-gray-900">{user.name}</p>
-                  <p className="text-xs text-gray-500 hidden md:block">
-                    {user.email}
-                  </p>
-                </div>
-                {requestedModule === "OOH" ? <GlobalSearch /> : null}
-                {requestedModule === "OOH" ? <NoticesBell /> : null}
-                {requestedModule === "OOH" ? (
-                  <button
-                    type="button"
-                    onClick={() => setIsAssistantOpen(true)}
-                    className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-white px-3 py-2 text-sm font-medium text-indigo-700 shadow-sm transition-colors hover:bg-indigo-50"
-                    aria-label="Abrir chat da plataforma"
-                  >
-                    <Bot className="h-4 w-4" />
-                    {!isNarrow && <span>Chat</span>}
+              ) : null}
+              {currentPageHasTutorial && !isNarrow ? (
+                <button
+                  type="button"
+                  onClick={handleOpenCurrentTutorial}
+                  className="om-icon-btn"
+                  aria-label="Ver tutorial desta tela"
+                  title="Ver tutorial desta tela"
+                >
+                  <CircleHelp />
+                </button>
+              ) : null}
+              {requestedModule === "OOH" ? <NoticesBell /> : null}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button type="button" className="om-me" aria-label="Menu da conta">
+                    <span className="om-av">{userInitials}</span>
+                    <span className="om-me-txt">
+                      <b>{user.name}</b>
+                      <small>{company?.name ?? user.email}</small>
+                    </span>
+                    <ChevronDown className="om-me-chev" />
                   </button>
-                ) : null}
-                {isNarrow ? (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <button
-                        type="button"
-                        aria-label="Mais opções"
-                        className="inline-flex items-center rounded-lg p-2 text-gray-700 hover:bg-gray-100"
-                      >
-                        <MoreVertical className="h-5 w-5" />
-                      </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      {currentPageHasTutorial ? (
-                        <DropdownMenuItem onSelect={() => handleOpenCurrentTutorial()}>
-                          <Sparkles className="h-4 w-4" /> Ver tutorial
-                        </DropdownMenuItem>
-                      ) : null}
-                      <DropdownMenuItem onSelect={() => logout()}>
-                        <LogOut className="h-4 w-4" /> Sair
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                ) : (
-                  <>
-                    {currentPageHasTutorial ? (
-                      <button
-                        type="button"
-                        onClick={handleOpenCurrentTutorial}
-                        className="inline-flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-700 transition-colors hover:bg-indigo-100"
-                      >
-                        <Sparkles className="h-4 w-4" />
-                        <span>Ver tutorial</span>
-                      </button>
-                    ) : null}
-                    <button
-                      onClick={logout}
-                      className="px-3 md:px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
-                    >
-                      Sair
-                    </button>
-                  </>
-                )}
-              </div>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="om-menu">
+                  <div className="om-menu-h">
+                    <span className="om-av">{userInitials}</span>
+                    <span>
+                      <b>{user.name}</b>
+                      <small>{user.email}</small>
+                    </span>
+                  </div>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => openSettingsTab("profile")}>
+                    <UserRound className="h-4 w-4" /> Minha conta
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => openSettingsTab("subscription")}>
+                    <CreditCard className="h-4 w-4" /> Plano e pagamento
+                  </DropdownMenuItem>
+                  {currentPageHasTutorial ? (
+                    <DropdownMenuItem onSelect={() => handleOpenCurrentTutorial()}>
+                      <Sparkles className="h-4 w-4" /> Tutorial desta tela
+                    </DropdownMenuItem>
+                  ) : null}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => logout()}>
+                    <LogOut className="h-4 w-4" /> Sair
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </header>
 
