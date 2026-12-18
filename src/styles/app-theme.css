@@ -251,3 +251,75 @@ body.om-app *::-webkit-scrollbar-thumb {
 body.om-app *::-webkit-scrollbar-thumb:hover {
   background-color: #b8c0cc;
 }
+
+/* ───── Status com bolinha (etiquetas coloridas) ───── */
+body.om-app [data-slot="badge"][class*="-100"] {
+  gap: 6px;
+  border-color: transparent;
+  padding-left: 9px;
+  padding-right: 10px;
+}
+body.om-app [data-slot="badge"][class*="-100"]::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+/* ───── Títulos antigos das telas (até cada tela usar o PageHeader) ───── */
+body.om-app main h1.text-gray-900 {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+body.om-app main h1.text-gray-900 + p {
+  color: #64748b;
+}
+
+/* ───── Tabelas antigas (thead cinza + linhas divididas) ───── */
+body.om-app main thead.bg-gray-50 {
+  background: #f8fafc;
+  border-color: #eef0f4;
+}
+body.om-app main thead.bg-gray-50 th {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  white-space: nowrap;
+}
+body.om-app main tbody.divide-y > :not(:last-child) {
+  border-color: #f1f5f9;
+}
+body.om-app main tbody.divide-y > tr:hover {
+  background: #f8fafc;
+}
+body.om-app main tbody.divide-y > tr > td {
+  font-size: 14px;
+}
+
+/* ───── Cartões de número antigos (rótulo + valor) ───── */
+body.om-app main .grid > [data-slot="card"] > [data-slot="card-content"].pt-6 > p.text-gray-900,
+body.om-app main .grid > [data-slot="card"] > [data-slot="card-content"].pt-6 > div + p.text-gray-900 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
+body.om-app main .grid > [data-slot="card"] > [data-slot="card-content"].pt-6 {
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+body.om-app main .grid > [data-slot="card"].cursor-pointer:hover {
+  box-shadow: 0 8px 20px -12px rgba(37, 99, 235, 0.35);
+  border-color: #bfdbfe;
+}
+body.om-app main .grid > [data-slot="card"] {
+  gap: 0;
+}

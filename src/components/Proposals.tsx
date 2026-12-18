@@ -1,6 +1,9 @@
 import { Component, type ReactNode, useEffect, useMemo, useState } from 'react';
 import { useTutorialDemo } from '../tutorials/useTutorialDemo';
-import { CheckCircle, Edit, FileText, Plus, Send } from 'lucide-react';
+import { Banknote, CheckCircle, Edit, FileText, Plus, Send } from 'lucide-react';
+import { PageHeader } from './om/PageHeader';
+import { StatCard, StatGrid } from './om/StatCard';
+import { EmptyState, ListSkeleton } from './om/EmptyState';
 import { toast } from 'sonner';
 import { Card, CardContent } from './ui/card';
 import { Button } from './ui/button';
@@ -402,27 +405,24 @@ const handleViewDetails = async (proposal: Proposal) => {
   };
 
   return (
-    <div className="p-8">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-8" data-tour="proposals-overview">
-        <div>
-          <h1 className="text-gray-900 mb-2">Propostas</h1>
-          <p className="text-gray-600">
-            Suas propostas comerciais
-          </p>
-        </div>
-
-        <div className="flex gap-2">
-          <Button type="button" variant="outline" className="gap-2" onClick={() => setIsPiImportOpen(true)}>
-            <FileText className="w-4 h-4" />
-            Importar PI
-          </Button>
-          <Button type="button" className="gap-2" onClick={handleNewProposal} disabled={loadingSingle} data-tour="proposals-create">
-            <Plus className="w-4 h-4" />
-            Nova Proposta
-          </Button>
-        </div>
-      </div>
+    <div className="p-4 md:p-8">
+      <PageHeader
+        title="Propostas"
+        description="Monte, envie e acompanhe suas propostas comerciais"
+        dataTour="proposals-overview"
+        actions={
+          <>
+            <Button type="button" variant="outline" className="gap-2" onClick={() => setIsPiImportOpen(true)}>
+              <FileText className="w-4 h-4" />
+              Importar PI
+            </Button>
+            <Button type="button" className="gap-2" onClick={handleNewProposal} disabled={loadingSingle} data-tour="proposals-create">
+              <Plus className="w-4 h-4" />
+              Nova proposta
+            </Button>
+          </>
+        }
+      />
 
       <PiImportDialog
         open={isPiImportOpen}
@@ -444,111 +444,93 @@ const handleViewDetails = async (proposal: Proposal) => {
         }}
       />
 
-      {loading && <div>Carregando propostas...</div>}
-      {!loading && error && <div>Erro ao carregar propostas.</div>}
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
-        <Card
-          className="cursor-pointer hover:shadow-lg transition-shadow"
-          onClick={() => setStatusFilter(ProposalStatus.APROVADA)}
-        >
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-gray-600 text-sm">Aprovadas</p>
-              <CheckCircle className="w-5 h-5 text-green-600" />
-            </div>
-            <p className="text-gray-900 mb-1">{stats.approved}</p>
-            <p className="text-green-600 text-sm">Taxa: {stats.approvalRate}%</p>
-          </CardContent>
-        </Card>
-
-        <Card className="cursor-pointer hover:shadow-lg transition-shadow">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-gray-600 text-sm">Valor Aprovado</p>
-              <CheckCircle className="w-5 h-5 text-green-600" />
-            </div>
-            <p className="text-gray-900 mb-1">
-              R${' '}
-              {stats.totalApprovedAmount.toLocaleString('pt-BR', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}
-            </p>
-            <p className="text-gray-600 text-sm">No mês</p>
-          </CardContent>
-        </Card>
-
-        <Card
-          className="cursor-pointer hover:shadow-lg transition-shadow"
-          onClick={() => setStatusFilter(ProposalStatus.ENVIADA)}
-        >
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-gray-600 text-sm">Enviadas</p>
-              <Send className="w-5 h-5 text-blue-600" />
-            </div>
-            <p className="text-gray-900 mb-1">{stats.sent}</p>
-            <p className="text-gray-600 text-sm">Aguardando retorno</p>
-          </CardContent>
-        </Card>
-
-        <Card
-          className="cursor-pointer hover:shadow-lg transition-shadow"
-          onClick={() => setStatusFilter(ProposalStatus.RASCUNHO)}
-        >
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-gray-600 text-sm">Rascunhos</p>
-              <Edit className="w-5 h-5 text-gray-600" />
-            </div>
-            <p className="text-gray-900 mb-1">{stats.drafts}</p>
-            <p className="text-gray-600 text-sm">Em elaboração</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Filtros */}
-      <Card className="mb-6" data-tour="proposals-filters">
-        <CardContent className="pt-6">
-          <ProposalFiltersBar
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            statusFilter={statusFilter}
-            onStatusChange={(value: string) => setStatusFilter(value)}
-            onOpenAdvancedFilters={() => setIsAdvancedFiltersOpen(true)}
-          />
-        </CardContent>
-      </Card>
-
-      {/* Contador de resultados */}
-      {(searchQuery || statusFilter !== 'all' || advancedFilters.proposalStatuses.length > 0) && (
-        <div className="mb-4">
-          <p className="text-sm text-gray-600">
-            {proposals.length}{' '}
-            {proposals.length === 1 ? 'proposta encontrada' : 'propostas encontradas'}
-            {total > proposals.length ? ` (de ${total})` : ''}
-          </p>
+      {!loading && error && (
+        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          Não foi possível carregar as propostas. Tente atualizar a página.
         </div>
       )}
 
-      {/* Tabela */}
-      <Card>
-        <ProposalsTable
-          proposals={proposals}
-          onViewDetails={handleViewDetails}
-          onEditProposal={handleEditProposal}
-          onSendProposal={handleSendProposal}
-          onDuplicateProposal={handleDuplicateProposal}
-          demo={proposalsTutorialDemo}
+      <StatGrid>
+        <StatCard
+          icon={CheckCircle}
+          tone="green"
+          label="Aprovadas"
+          value={stats.approved}
+          hint={`Taxa de aprovação: ${stats.approvalRate}%`}
+          hintTone="good"
+          onClick={() => setStatusFilter(ProposalStatus.APROVADA)}
+          active={statusFilter === ProposalStatus.APROVADA}
+        />
+        <StatCard
+          icon={Banknote}
+          tone="blue"
+          label="Valor aprovado"
+          value={`R$ ${stats.totalApprovedAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+          hint="No mês"
+        />
+        <StatCard
+          icon={Send}
+          tone="violet"
+          label="Enviadas"
+          value={stats.sent}
+          hint="Aguardando retorno"
+          onClick={() => setStatusFilter(ProposalStatus.ENVIADA)}
+          active={statusFilter === ProposalStatus.ENVIADA}
+        />
+        <StatCard
+          icon={Edit}
+          tone="gray"
+          label="Rascunhos"
+          value={stats.drafts}
+          hint="Em elaboração"
+          onClick={() => setStatusFilter(ProposalStatus.RASCUNHO)}
+          active={statusFilter === ProposalStatus.RASCUNHO}
+        />
+      </StatGrid>
+
+      <div className="om-card-table">
+        <ProposalFiltersBar
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          statusFilter={statusFilter}
+          onStatusChange={(value: string) => setStatusFilter(value)}
+          onOpenAdvancedFilters={() => setIsAdvancedFiltersOpen(true)}
         />
 
-        <div className="flex items-center justify-between px-6 py-4 border-t">
-          <p className="text-sm text-gray-600">
-            Página {page} de {totalPages || 1}
-          </p>
-          <div className="flex gap-2">
+        {loading && proposals.length === 0 ? (
+          <ListSkeleton rows={5} />
+        ) : !loading && proposals.length === 0 && !proposalsTutorialDemo ? (
+          <EmptyState
+            icon={FileText}
+            title={searchQuery || statusFilter !== 'all' || advancedFilters.proposalStatuses.length > 0 ? 'Nenhuma proposta encontrada' : 'Nenhuma proposta ainda'}
+            description={
+              searchQuery || statusFilter !== 'all' || advancedFilters.proposalStatuses.length > 0
+                ? 'Tente outro termo de busca ou limpe os filtros.'
+                : 'Monte a primeira proposta com os pontos do seu inventário e envie ao cliente por link ou PDF.'
+            }
+            action={
+              <Button type="button" className="gap-2" onClick={handleNewProposal} disabled={loadingSingle}>
+                <Plus className="w-4 h-4" />
+                Nova proposta
+              </Button>
+            }
+          />
+        ) : (
+          <ProposalsTable
+            proposals={proposals}
+            onViewDetails={handleViewDetails}
+            onEditProposal={handleEditProposal}
+            onSendProposal={handleSendProposal}
+            onDuplicateProposal={handleDuplicateProposal}
+            demo={proposalsTutorialDemo}
+          />
+        )}
+
+        <div className="om-pager">
+          <span>
+            {total > 0 ? `${total} ${total === 1 ? 'proposta' : 'propostas'} · ` : ''}Página {page} de {totalPages || 1}
+          </span>
+          <div>
             <Button type="button"
               variant="outline"
               size="sm"
@@ -567,7 +549,7 @@ const handleViewDetails = async (proposal: Proposal) => {
             </Button>
           </div>
         </div>
-      </Card>
+      </div>
 
       {/* Dialogs */}
       <ProposalAdvancedFiltersSheet

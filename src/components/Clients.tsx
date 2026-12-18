@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Mail, Plus } from 'lucide-react';
+import { Mail, Plus, Sparkles, Target, UserCheck, Users } from 'lucide-react';
+import { PageHeader } from './om/PageHeader';
+import { StatCard, StatGrid } from './om/StatCard';
+import { ListSkeleton } from './om/EmptyState';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
 import { Client, ClientStatus } from '../types';
@@ -115,103 +118,65 @@ export function Clients() {
   };
 
   return (
-    <div className="p-8">
-      {loading && <div>Carregando clientes...</div>}
-      {!loading && error && <div>Erro ao carregar clientes.</div>}
-      {/* Header */}
-      <div className="flex items-center justify-between mb-8" data-tour="clients-overview">
-        <div>
-          <h1 className="text-gray-900 mb-2">Clientes</h1>
-          <p className="text-gray-600">Seus clientes e anunciantes</p>
-        </div>
-        
-        <div className="flex items-center gap-2">
-          <Button variant="outline" className="gap-2" onClick={() => setMarketingOpen(true)}>
-            <Mail className="w-4 h-4" />
-            E-mail marketing
-          </Button>
-          <Button className="gap-2" onClick={handleNewClient} data-tour="clients-create">
-            <Plus className="w-4 h-4" />
-            Novo Cliente
-          </Button>
-        </div>
-      </div>
+    <div className="p-4 md:p-8">
+      <PageHeader
+        title="Clientes"
+        description="Seus clientes, anunciantes e contatos comerciais"
+        dataTour="clients-overview"
+        actions={
+          <>
+            <Button variant="outline" className="gap-2" onClick={() => setMarketingOpen(true)}>
+              <Mail className="w-4 h-4" />
+              E-mail marketing
+            </Button>
+            <Button className="gap-2" onClick={handleNewClient} data-tour="clients-create">
+              <Plus className="w-4 h-4" />
+              Novo cliente
+            </Button>
+          </>
+        }
+      />
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
-        <Card className="cursor-pointer hover:shadow-lg transition-shadow">
-          <CardContent className="pt-6">
-            <p className="text-gray-600 text-sm mb-1">Total de Clientes</p>
-            <p className="text-gray-900">{stats.total}</p>
-          </CardContent>
-        </Card>
-        
-        <Card 
-          className="cursor-pointer hover:shadow-lg transition-shadow"
-          onClick={() => setStatusFilter(ClientStatus.CLIENTE)}
-        >
-          <CardContent className="pt-6">
-            <p className="text-gray-600 text-sm mb-1">Clientes Ativos</p>
-            <p className="text-gray-900">{stats.ativos}</p>
-          </CardContent>
-        </Card>
-        
-        <Card 
-          className="cursor-pointer hover:shadow-lg transition-shadow"
-          onClick={() => setStatusFilter(ClientStatus.PROSPECT)}
-        >
-          <CardContent className="pt-6">
-            <p className="text-gray-600 text-sm mb-1">Prospects</p>
-            <p className="text-gray-900">{stats.prospects}</p>
-          </CardContent>
-        </Card>
-        
-        <Card 
-          className="cursor-pointer hover:shadow-lg transition-shadow"
-          onClick={() => setStatusFilter(ClientStatus.LEAD)}
-        >
-          <CardContent className="pt-6">
-            <p className="text-gray-600 text-sm mb-1">Leads</p>
-            <p className="text-gray-900">{stats.leads}</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Filtros */}
-      <div className="mb-6" data-tour="clients-filters">
-        <ClientFiltersBar
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          statusFilter={statusFilter}
-          onStatusChange={setStatusFilter}
-          ownerFilter={ownerFilter}
-          onOwnerChange={setOwnerFilter}
-        />
-      </div>
-
-      {/* Contador de resultados */}
-      {(searchQuery || statusFilter !== 'all' || ownerFilter !== 'all') && (
-        <div className="mb-4">
-          <p className="text-sm text-gray-600">
-            {clients.length} {clients.length === 1 ? 'cliente encontrado' : 'clientes encontrados'}
-          </p>
+      {!loading && error && (
+        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          Não foi possível carregar os clientes. Tente atualizar a página.
         </div>
       )}
 
-      {/* Tabela de Clientes */}
-      <Card data-tour="clients-commercial-flow">
-        <ClientsTable
-          clients={clients}
-          onViewDetails={handleViewDetails}
-          onEditClient={handleEditClient}
-          onViewClientDocuments={handleViewClientDocuments}
-          onDeleteClient={handleDeleteClient}
-          page={page}
-          pageSize={pageSize}
-          total={total}
-          onPageChange={setPage}
-        />
-      </Card>
+      <StatGrid>
+        <StatCard icon={Users} tone="blue" label="Total de clientes" value={stats.total} onClick={() => setStatusFilter('all')} active={statusFilter === 'all'} />
+        <StatCard icon={UserCheck} tone="green" label="Clientes ativos" value={stats.ativos} onClick={() => setStatusFilter(ClientStatus.CLIENTE)} active={statusFilter === ClientStatus.CLIENTE} />
+        <StatCard icon={Target} tone="violet" label="Prospects" value={stats.prospects} onClick={() => setStatusFilter(ClientStatus.PROSPECT)} active={statusFilter === ClientStatus.PROSPECT} />
+        <StatCard icon={Sparkles} tone="amber" label="Leads" value={stats.leads} onClick={() => setStatusFilter(ClientStatus.LEAD)} active={statusFilter === ClientStatus.LEAD} />
+      </StatGrid>
+
+      <div className="om-card-table" data-tour="clients-commercial-flow">
+        <div data-tour="clients-filters">
+          <ClientFiltersBar
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            statusFilter={statusFilter}
+            onStatusChange={setStatusFilter}
+            ownerFilter={ownerFilter}
+            onOwnerChange={setOwnerFilter}
+          />
+        </div>
+        {loading && clients.length === 0 ? (
+          <ListSkeleton rows={5} />
+        ) : (
+          <ClientsTable
+            clients={clients}
+            onViewDetails={handleViewDetails}
+            onEditClient={handleEditClient}
+            onViewClientDocuments={handleViewClientDocuments}
+            onDeleteClient={handleDeleteClient}
+            page={page}
+            pageSize={pageSize}
+            total={total}
+            onPageChange={setPage}
+          />
+        )}
+      </div>
 
       {/* Dialogs e Drawers */}
       <ClientFormDialog

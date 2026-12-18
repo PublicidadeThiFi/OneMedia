@@ -4,6 +4,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Card, CardContent } from '../ui/card';
 import { ClientStatus } from '../../types';
 import { useClientOwners } from '../../hooks/useClientOwners';
+import { FilterChips, ListToolbar, SearchField } from '../om/ListToolbar';
+
+const STATUS_OPTIONS = [
+  { value: 'all', label: 'Todos' },
+  { value: ClientStatus.LEAD, label: 'Leads' },
+  { value: ClientStatus.PROSPECT, label: 'Prospects' },
+  { value: ClientStatus.CLIENTE, label: 'Clientes' },
+  { value: ClientStatus.INATIVO, label: 'Inativos' },
+];
 
 interface ClientFiltersBarProps {
   searchQuery: string;
@@ -25,37 +34,13 @@ export function ClientFiltersBar({
   const { owners } = useClientOwners();
 
   return (
-    <Card>
-      <CardContent className="p-4">
-        <div className="flex flex-col lg:flex-row gap-4">
-          {/* Busca */}
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <Input
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Buscar clientes..."
-              className="pl-10"
-            />
-          </div>
-
-          {/* Filtro de Status */}
-          <Select value={statusFilter} onValueChange={onStatusChange}>
-            <SelectTrigger className="w-full lg:w-48">
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todos os status</SelectItem>
-              <SelectItem value={ClientStatus.LEAD}>Lead</SelectItem>
-              <SelectItem value={ClientStatus.PROSPECT}>Prospect</SelectItem>
-              <SelectItem value={ClientStatus.CLIENTE}>Cliente</SelectItem>
-              <SelectItem value={ClientStatus.INATIVO}>Inativo</SelectItem>
-            </SelectContent>
-          </Select>
-
-          {/* Filtro de Responsável */}
+    <ListToolbar
+      left={<FilterChips options={STATUS_OPTIONS} value={statusFilter} onChange={onStatusChange} ariaLabel="Status do cliente" />}
+      right={
+        <>
+          <SearchField value={searchQuery} onChange={onSearchChange} placeholder="Buscar por nome, empresa ou e-mail" />
           <Select value={ownerFilter} onValueChange={onOwnerChange}>
-            <SelectTrigger className="w-full lg:w-48">
+            <SelectTrigger className="w-full lg:w-52">
               <SelectValue placeholder="Responsável" />
             </SelectTrigger>
             <SelectContent>
@@ -67,8 +52,8 @@ export function ClientFiltersBar({
               ))}
             </SelectContent>
           </Select>
-        </div>
-      </CardContent>
-    </Card>
+        </>
+      }
+    />
   );
 }

@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Card, CardContent } from './ui/card';
+import { Banknote, Flag, Lightbulb, Radio, Smartphone, Wrench } from 'lucide-react';
+import { PageHeader } from './om/PageHeader';
+import { StatCard, StatGrid } from './om/StatCard';
 import { Button } from './ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Campaign, CampaignStatus } from '../types';
@@ -187,60 +190,37 @@ export function Campaigns() {
   };
 
   return (
-    <div className="p-8">
-      {loading && <div>Carregando campanhas...</div>}
-      {!loading && error && <div>Erro ao carregar campanhas.</div>}
-      {/* Header */}
-      <div className="mb-8 flex flex-wrap items-start justify-between gap-4" data-tour="campaigns-overview">
-        <div>
-          <h1 className="text-gray-900 mb-2">Campanhas</h1>
-          <p className="text-gray-600">
-            Acompanhe suas campanhas, da instalação ao fim da veiculação
-          </p>
+    <div className="p-4 md:p-8">
+      <PageHeader
+        title="Campanhas"
+        description="Acompanhe suas campanhas, da instalação ao fim da veiculação"
+        dataTour="campaigns-overview"
+        actions={
+          <a
+            href="/campo"
+            target="_blank"
+            rel="noreferrer"
+            title="Ordens de serviço e fotos de instalação/comprovação no celular, funcionando sem sinal. Abra no celular e instale."
+            className="om-btn-outline"
+          >
+            <Smartphone className="h-4 w-4" />
+            App de campo (celular)
+          </a>
+        }
+      />
+
+      {!loading && error && (
+        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          Não foi possível carregar as campanhas. Tente atualizar a página.
         </div>
-        <a
-          href="/campo"
-          target="_blank"
-          rel="noreferrer"
-          title="Ordens de serviço e fotos de instalação/comprovação no celular, funcionando sem sinal. Abra no celular e instale."
-          className="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 hover:bg-gray-50"
-        >
-          App de campo (celular)
-        </a>
-      </div>
+      )}
 
-      {/* Cards de Estatísticas */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
-        <Card className="cursor-pointer hover:shadow-lg transition-shadow">
-          <CardContent className="pt-6">
-            <p className="text-gray-600 text-sm mb-1">Em Veiculação</p>
-            <p className="text-gray-900">{stats.emVeiculacao}</p>
-          </CardContent>
-        </Card>
-
-        <Card className="cursor-pointer hover:shadow-lg transition-shadow">
-          <CardContent className="pt-6">
-            <p className="text-gray-600 text-sm mb-1">Em Instalação</p>
-            <p className="text-gray-900">{stats.emInstalacao}</p>
-          </CardContent>
-        </Card>
-
-        <Card className="cursor-pointer hover:shadow-lg transition-shadow">
-          <CardContent className="pt-6">
-            <p className="text-gray-600 text-sm mb-1">Finalizadas (Mês)</p>
-            <p className="text-gray-900">{stats.finalizadasMes}</p>
-          </CardContent>
-        </Card>
-
-        <Card className="cursor-pointer hover:shadow-lg transition-shadow">
-          <CardContent className="pt-6">
-            <p className="text-gray-600 text-sm mb-1">Valor em Veiculação</p>
-            <p className="text-gray-900">
-              {formatBRL(stats.valorEmVeiculacao)}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+      <StatGrid>
+        <StatCard icon={Radio} tone="green" label="Em veiculação" value={loading ? '…' : stats.emVeiculacao} hint="No ar agora" />
+        <StatCard icon={Wrench} tone="amber" label="Em instalação" value={loading ? '…' : stats.emInstalacao} hint="Aguardando check-in" />
+        <StatCard icon={Flag} tone="gray" label="Finalizadas no mês" value={loading ? '…' : stats.finalizadasMes} />
+        <StatCard icon={Banknote} tone="blue" label="Valor em veiculação" value={loading ? '…' : formatBRL(stats.valorEmVeiculacao)} />
+      </StatGrid>
 
       {/* Tabs */}
       <Tabs defaultValue="active" className="space-y-6">
@@ -295,11 +275,12 @@ export function Campaigns() {
       </Tabs>
 
       {/* Info do Fluxo */}
-      <div className="mt-6 p-4 bg-blue-50 rounded-lg">
-        <div className="flex items-start justify-between gap-3">
+      <div className="om-tip mt-6">
+        <Lightbulb className="om-tip-ic" />
+        <div className="om-tip-body">
           <div>
-            <p className="text-sm text-blue-900 mb-2" data-tour="campaigns-create">💡 Fluxo de Campanhas</p>
-            <p className="text-sm text-blue-700" data-tour="campaigns-reports">
+            <p className="om-tip-title" data-tour="campaigns-create">Como funciona uma campanha</p>
+            <p data-tour="campaigns-reports">
               A campanha é criada sozinha quando a proposta é aprovada. Ela passa por:{' '}
               <strong>Em instalação</strong> → <strong>Em veiculação</strong> (no ar) →{' '}
               <strong>Finalizada</strong> (ou <strong>Cancelada</strong>, por exemplo por falta de pagamento)
@@ -310,7 +291,6 @@ export function Campaigns() {
             variant="outline"
             size="sm"
             onClick={() => openModuleTutorial('campaigns-create-flow', { trackProgress: false })}
-            className="border-blue-200 bg-white text-blue-700 hover:bg-blue-100"
           >
             Tutorial rápido
           </Button>
