@@ -1002,3 +1002,27 @@
 .om-kv > div { background: #f8fafc; border: 1px solid #eef0f4; border-radius: 12px; padding: 12px 14px; }
 .om-kv > div > p:first-child { font-size: 12px; margin-bottom: 4px; }
 .om-kv > div > p:nth-child(2) { font-weight: 600; color: #0f172a; }
+
+/* Leva 4: Configurações com submenu lateral */
+.om-set { display: grid !important; grid-template-columns: 260px minmax(0, 1fr); gap: 24px; align-items: start; }
+body.om-app .om-set-nav { display: flex !important; flex-direction: column; align-items: stretch; height: auto !important; width: 100%; background: #fff !important; border: 1px solid #e6e8ef; border-radius: 14px; padding: 8px !important; position: sticky; top: 76px; gap: 2px; }
+.om-set-group + .om-set-group { margin-top: 6px; }
+.om-set-label { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #94a3b8; padding: 8px 10px 4px; }
+body.om-app .om-set-item { display: flex !important; width: 100%; justify-content: flex-start !important; align-items: flex-start !important; gap: 10px; padding: 9px 10px !important; border-radius: 10px !important; text-align: left; white-space: normal !important; height: auto !important; border: 0 !important; box-shadow: none !important; background: transparent !important; color: #334155 !important; }
+body.om-app .om-set-item:hover { background: #f6f7fb !important; }
+body.om-app .om-set-item[data-state="active"] { background: #eff6ff !important; color: #1d4ed8 !important; }
+.om-set-ic { width: 18px; height: 18px; margin-top: 1px; flex-shrink: 0; color: #64748b; }
+.om-set-item[data-state="active"] .om-set-ic { color: #2563eb; }
+.om-set-txt { display: flex; flex-direction: column; min-width: 0; }
+.om-set-name { font-size: 14px; font-weight: 600; line-height: 20px; }
+.om-set-hint { font-size: 12px; font-weight: 400; color: #64748b; line-height: 16px; }
+.om-set-body { min-width: 0; }
+@media (max-width: 900px) {
+  .om-set { grid-template-columns: 1fr; gap: 16px; }
+  body.om-app .om-set-nav { position: static; flex-direction: row; overflow-x: auto; padding: 6px !important; }
+  .om-set-group { display: flex; gap: 4px; flex-shrink: 0; }
+  .om-set-group + .om-set-group { margin-top: 0; }
+  .om-set-label, .om-set-hint { display: none; }
+  body.om-app .om-set-item { width: auto; white-space: nowrap !important; align-items: center !important; }
+}
+@media (max-width: 900px) { .om-app-root [data-tour="settings-preferences"] { padding: 4px 12px 16px !important; } }
