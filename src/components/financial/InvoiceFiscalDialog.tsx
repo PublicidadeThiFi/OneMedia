@@ -67,6 +67,11 @@ export function InvoiceFiscalDialog({ invoice, onOpenChange, onChanged }: Props)
       setFiscal(f);
       toast.success(ok);
       onChanged();
+      // Recarrega a prévia: depois de cancelar (ou de um erro na prefeitura) a
+      // fatura volta a aceitar nota nova, e o aviso antigo não pode ficar na tela.
+      if (!nfseBlocksNew(f?.nfseStatus)) {
+        loadPreview(serviceCode ? { serviceCode } : {}).catch(() => undefined);
+      }
     } catch (e: any) {
       toast.error(errMsg(e, 'Não foi possível concluir agora.'));
     } finally {
