@@ -1089,22 +1089,22 @@ body.om-app .dooh-ui .text-indigo-950 { color: #172554; }
 .om-dsheet-head { padding: 22px 28px 16px; border-bottom: 1px solid #e2e8f0; }
 .om-dsheet-body { flex: 1; overflow-y: auto; padding: 20px 28px 28px; }
 .om-dsheet-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 28px; border-top: 1px solid #e2e8f0; background: #fafbfc; }
-.om-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 6px; margin-top: 16px; list-style: none; padding: 0; }
-.om-step { display: flex; align-items: center; gap: 10px; font-size: 17px; color: #64748b; background: none; border: 0; padding: 4px 6px; border-radius: 10px; cursor: pointer; }
-.om-step:disabled { cursor: default; }
-.om-step:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
-.om-step i { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #cbd5e1; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-weight: 700; font-size: 16px; }
-.om-step[data-state="done"] i { background: #16a34a; border-color: #16a34a; color: #fff; }
-.om-step[data-state="current"] { color: #0f172a; font-weight: 700; }
-.om-step[data-state="current"] i { background: #2563eb; border-color: #2563eb; color: #fff; }
-.om-step-sep { width: 22px; height: 2px; background: #cbd5e1; }
+.om-dsteps { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 6px; margin-top: 16px; list-style: none; padding: 0; }
+.om-dstep { display: flex; align-items: center; gap: 10px; font-size: 17px; color: #64748b; background: none; border: 0; padding: 4px 6px; border-radius: 10px; cursor: pointer; }
+.om-dstep:disabled { cursor: default; }
+.om-dstep:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.om-dstep i { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #cbd5e1; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-weight: 700; font-size: 16px; }
+.om-dstep[data-state="done"] i { background: #16a34a; border-color: #16a34a; color: #fff; }
+.om-dstep[data-state="current"] { color: #0f172a; font-weight: 700; }
+.om-dstep[data-state="current"] i { background: #2563eb; border-color: #2563eb; color: #fff; }
+.om-dstep-sep { width: 22px; height: 2px; background: #cbd5e1; }
 .om-dnext { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; background: #fff; border: 2px solid #2563eb; border-radius: 16px; padding: 18px 20px; }
 .om-dnext-text { flex: 1; min-width: 240px; font-size: 18px; line-height: 1.4; color: #0f172a; }
 .om-dnext-btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border-radius: 12px; background: #2563eb; color: #fff; font-size: 17px; font-weight: 600; white-space: nowrap; }
 .om-dnext-btn:hover { background: #1d4ed8; }
 .om-dnext-btn:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
 .om-dnext-text small { display: block; font-size: 15px; color: #64748b; margin-top: 2px; }
-@media (max-width: 640px) { .om-dsheet-head, .om-dsheet-body, .om-dsheet-foot { padding-left: 16px; padding-right: 16px; } .om-step-sep { display: none; } }
+@media (max-width: 640px) { .om-dsheet-head, .om-dsheet-body, .om-dsheet-foot { padding-left: 16px; padding-right: 16px; } .om-dstep-sep { display: none; } }
 
 /* Leva 6: celular */
 .om-tabbar { display: none; }

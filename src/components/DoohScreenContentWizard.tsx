@@ -327,10 +327,10 @@ export function DoohScreenContentWizard({ screen, onClose, initialMediaId }: Pro
     <div className="om-dsheet-head">
       <div className="flex flex-wrap items-center gap-2 pr-8"><SheetTitle asChild><h2 ref={heading} tabIndex={-1} className="om-scard-title">O que aparece em “{screen.name}”</h2></SheetTitle><span data-tone={badge.tone} className="om-pill">{badge.label}</span></div>
       <p className="om-dooh-sub">Nada muda na tela até você publicar no final.</p>
-      {enabled && loaded && writable && <ol aria-label="Etapas" className="om-steps">
+      {enabled && loaded && writable && <ol aria-label="Etapas" className="om-dsteps">
         {steps.map((label, i) => { const n = (i + 1) as 1 | 2 | 3; return <li key={label} className="flex items-center gap-1.5">
-          {i > 0 && <span aria-hidden="true" className="om-step-sep" />}
-          <button type="button" className="om-step" aria-current={view === n ? 'step' : undefined} data-state={view === n ? 'current' : view > n ? 'done' : 'todo'} disabled={stepLocked && view !== n} onClick={() => goTo(n)}><i>{view > n ? '✓' : n}</i>{label}</button>
+          {i > 0 && <span aria-hidden="true" className="om-dstep-sep" />}
+          <button type="button" className="om-dstep" aria-current={view === n ? 'step' : undefined} data-state={view === n ? 'current' : view > n ? 'done' : 'todo'} disabled={stepLocked && view !== n} onClick={() => goTo(n)}><i>{view > n ? '✓' : n}</i>{label}</button>
         </li>; })}
       </ol>}
     </div>
