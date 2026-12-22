@@ -171,15 +171,10 @@ export function DoohMediaLibraryReadOnly() {
     Seu perfil não tem acesso às mídias. Peça acesso a um administrador.
   </div>;
 
-  return <section aria-label="Minhas mídias DOOH" className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="space-y-1">
-        <h2 className="text-lg font-bold text-gray-900">Minhas mídias</h2>
-      </div>
-      <div className="flex flex-wrap gap-2">{accessMode === 'FULL' && <Button type="button" onClick={() => setView('upload')}>Adicionar mídia</Button>}<Button type="button" variant="outline" disabled={loading} onClick={() => setReload((value) => value + 1)}>Atualizar</Button></div>
-    </div>
-    <DoohWorkspaceTabs label="Ações de mídia" selected={view} onSelect={setView} tabs={[
-      { id: 'media', label: 'Arquivos', description: 'Filtre por pasta, situação ou nome.' },
+  return <section aria-label="Minhas mídias DOOH" className="space-y-5">
+    <h2 className="sr-only">Minhas mídias</h2>
+    <DoohWorkspaceTabs label="Ações de mídia" selected={view} onSelect={setView} actions={<><Button type="button" variant="ghost" disabled={loading} onClick={() => setReload((value) => value + 1)}>↻ Atualizar</Button>{accessMode === 'FULL' && <Button type="button" onClick={() => setView('upload')}>+ Enviar mídia</Button>}</>} tabs={[
+      { id: 'media', label: 'Arquivos' },
       ...(view === 'upload' ? [{ id: 'upload' as const, label: 'Adicionar mídia', description: 'Escolha o arquivo, o nome e, se quiser, a pasta. Enviar não publica nada nas telas.' }] : []),
       ...(!pilot.autoProcessingEnabled || view === 'processing' ? [{ id: 'processing' as const, label: 'Preparação e recuperação', description: 'Acompanhe o resultado ou recupere um arquivo quando autorizado.' }] : []),
       { id: 'organize', label: 'Pastas', description: 'Crie, renomeie ou mova pastas. Para renomear ou mover um arquivo, use o menu ⋯ no próprio arquivo.' },
@@ -204,7 +199,7 @@ export function DoohMediaLibraryReadOnly() {
       </label>
       <label className="space-y-1 text-sm"><span className="block">Nome do arquivo</span>
         <input aria-label="Buscar nome de mídia DOOH" className="w-full rounded-md border border-gray-300 p-2"
-          value={typedSearch} maxLength={120} placeholder="Buscar pelo nome em toda a biblioteca"
+          value={typedSearch} maxLength={120} placeholder="Procurar pelo nome" title="Procura o nome em todas as mídias da pasta escolhida e mostra até 100 resultados."
           onChange={(event) => setTypedSearch(event.target.value)} />
       </label>
     </div>}
@@ -215,7 +210,6 @@ export function DoohMediaLibraryReadOnly() {
         recentChecks >= 60 ? 'A preparação ainda não foi concluída. Use Atualizar para consultar novamente.' :
         `Preparando “${recent.name}”. Você pode continuar navegando; atualizaremos esta lista automaticamente.`}
     </p>}
-    {view === 'media' && <p className="text-xs text-gray-600">A busca procura o nome em todas as mídias da pasta escolhida e mostra até 100 resultados.</p>}
     {loading && <p role="status" className="text-sm text-gray-600">Carregando biblioteca…</p>}
     {error && <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {visible && <>
@@ -227,7 +221,7 @@ export function DoohMediaLibraryReadOnly() {
       </div>}
       {view === 'media' && <>
         <div className="flex flex-wrap justify-between gap-2 text-xs text-gray-600">
-          <p>{filtered.length} de {visible.media.length} mídia(s) encontradas neste filtro · {visible.folders.length} pasta(s)</p>
+          <p>{filtered.length === visible.media.length ? `${visible.media.length} ${visible.media.length === 1 ? 'mídia' : 'mídias'}` : `${filtered.length} de ${visible.media.length} mídias neste filtro`}</p>
           <p>Atualizado {visible.fetchedAt}</p>
         </div>
         {filtered.length === 0 ? <p className="rounded-lg bg-gray-50 p-4 text-sm text-gray-600">Nenhuma mídia encontrada. Ajuste o filtro ou adicione um arquivo.</p> :

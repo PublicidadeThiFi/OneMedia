@@ -50,6 +50,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
     <Comp
       ref={ref}
       data-slot="button"
+      data-size={size ?? undefined}
       className={cn(buttonVariants({ variant, size, className }))}
       // IMPORTANT: ensure buttons do not accidentally submit a surrounding <form>
       // (common cause of "white page" due to full page reload on Vercel).

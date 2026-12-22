@@ -19,10 +19,10 @@ import { guidedContentError, guidedSnapshotToCas, parseGuidedContentCapabilities
 import type { OperationalScreen } from '../lib/doohOperationalScreenContract';
 import { DoohScreenPublicationWizard } from './DoohScreenPublicationWizard';
 import { DoohPublishedPlaylistPicker } from './DoohPublishedPlaylistPicker';
+import { Sheet, SheetContent, SheetTitle } from './ui/sheet';
 
 interface Props { screen: OperationalScreen; onClose: () => void; initialMediaId?: string }
 const DURATION_SHORTCUTS = ['5', '10', '15', '30'];
-const BADGE_CLASS = { ok: 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200', warn: 'bg-amber-50 text-amber-900 ring-1 ring-amber-200', error: 'bg-red-50 text-red-800 ring-1 ring-red-200', info: 'bg-indigo-50 text-indigo-800 ring-1 ring-indigo-200', muted: 'bg-gray-100 text-gray-700 ring-1 ring-gray-200' } as const;
 
 /** UX10/F3A: friendly, tenant-scoped content draft editor. NEVER publishes schedules or manifests. */
 export function DoohScreenContentWizard({ screen, onClose, initialMediaId }: Props) {
@@ -71,6 +71,7 @@ export function DoohScreenContentWizard({ screen, onClose, initialMediaId }: Pro
   const [checks, setChecks] = useState(0);
   const [loadingVersions, setLoadingVersions] = useState(false);
   const [loadingList, setLoadingList] = useState(false);
+  const [view, setView] = useState<1 | 2 | 3>(1);
 
   useEffect(() => {
     inFlight.current?.abort(); setDraft(null); setMedia([]); setFolders([]); setEnabled(false); setDenied(false); setLoadFailed(false); autoRetried.current = false; setLoaded(false);
@@ -315,28 +316,40 @@ export function DoohScreenContentWizard({ screen, onClose, initialMediaId }: Pro
     finally { if (inFlight.current === controller) inFlight.current = null; if (valid()) setBusy(false); }
   }
 
-  return <section aria-label={`Conteúdo de ${screen.name}`} className="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/30 p-4">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <div><div className="flex flex-wrap items-center gap-2"><h4 ref={heading} tabIndex={-1} className="font-semibold text-gray-900">Conteúdo de {screen.name}</h4>{(() => { const badge = screenStatusBadge(screen); return <span data-tone={badge.tone} className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${BADGE_CLASS[badge.tone]}`}>{badge.label}</span>; })()}</div><p className="text-xs text-gray-600">Escolha os arquivos e organize a sequência. Nada começa a tocar antes de publicar.</p></div>
-      <Button variant="outline" type="button" onClick={() => void (async () => { if (!orderDirty || await ask('Descartar a ordem ainda não salva?', 'Descartar')) onClose(); })()} disabled={busy || uploadOpen}>Fechar</Button>
+  const requestClose = () => void (async () => { if (busy || uploadOpen) return; if (!orderDirty || await ask('Descartar a ordem ainda não salva?', 'Descartar')) onClose(); })();
+  const steps = ['Escolher mídias', 'Arrumar a ordem', 'Quando exibir e publicar'] as const;
+  const stepLocked = busy || loadingList || uploadOpen || orderDirty;
+  const goTo = (target: 1 | 2 | 3) => { if (target === view || (stepLocked && target !== view)) return; setView(target); };
+  const badge = screenStatusBadge(screen);
+  return <Sheet open onOpenChange={open => { if (!open) requestClose(); }}>
+    <SheetContent side="right" className="om-dsheet dooh-ui" aria-describedby={undefined} onInteractOutside={event => event.preventDefault()}>
+  <section aria-label={`Conteúdo de ${screen.name}`} className="flex h-full min-h-0 flex-col">
+    <div className="om-dsheet-head">
+      <div className="flex flex-wrap items-center gap-2 pr-8"><SheetTitle asChild><h2 ref={heading} tabIndex={-1} className="om-scard-title">O que aparece em “{screen.name}”</h2></SheetTitle><span data-tone={badge.tone} className="om-pill">{badge.label}</span></div>
+      <p className="om-dooh-sub">Nada muda na tela até você publicar no final.</p>
+      {enabled && loaded && writable && <ol aria-label="Etapas" className="om-steps">
+        {steps.map((label, i) => { const n = (i + 1) as 1 | 2 | 3; return <li key={label} className="flex items-center gap-1.5">
+          {i > 0 && <span aria-hidden="true" className="om-step-sep" />}
+          <button type="button" className="om-step" aria-current={view === n ? 'step' : undefined} data-state={view === n ? 'current' : view > n ? 'done' : 'todo'} disabled={stepLocked && view !== n} onClick={() => goTo(n)}><i>{view > n ? '✓' : n}</i>{label}</button>
+        </li>; })}
+      </ol>}
     </div>
-    {!writable && <p className="text-sm text-amber-800">Sua conta permite consultar esta tela, mas não editar o conteúdo.</p>}
-    {loadingList && <p role="status" className="text-sm text-gray-600">Buscando arquivos e sequência…</p>}
-    {loaded && denied && <p className="text-sm text-amber-800">A preparação guiada ficará disponível quando a atualização do servidor for ativada para esta empresa.</p>}
-    {loaded && !enabled && !denied && loadFailed && writable && <div className="flex flex-wrap items-center gap-2 text-sm text-gray-700"><span>Não conseguimos carregar o conteúdo desta tela agora.</span><Button type="button" size="sm" variant="outline" disabled={loadingList} onClick={() => setRefresh(n => n + 1)}>Tentar de novo</Button></div>}
-    {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-    {notice && <p role="status" className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">{notice}</p>}
-    {enabled && loaded && writable && <>
-      {(() => { const step = orderDirty ? 2 : guidance.action === 'publish' ? 3 : items.length > 0 && !selectedMedia && !uploadOpen ? 2 : 1; return <ol aria-label="Passos" className="flex flex-wrap gap-2 text-sm">
-        {['Mídias', 'Ordem', 'Quando exibir'].map((label, i) => <li key={label} aria-current={step === i + 1 ? 'step' : undefined} className={`flex items-center gap-2 rounded-full px-3 py-1 ${step === i + 1 ? 'bg-indigo-600 text-white' : step > i + 1 ? 'bg-indigo-100 text-indigo-900' : 'bg-white text-gray-600 ring-1 ring-gray-200'}`}><span className="font-semibold">{i + 1}</span>{label}</li>)}
-      </ol>; })()}
-      <p role="status" className="rounded-lg bg-indigo-100 p-3 text-sm text-indigo-950"><strong>Próximo passo:</strong> {guidance.text}</p>
-      <div className="flex flex-wrap gap-2"><Button variant="outline" type="button" disabled={busy || loadingList || orderDirty || uploadOpen} onClick={() => setRefresh(n => n + 1)}>Atualizar arquivos</Button><Button type="button" variant={guidance.action === 'upload' && !uploadOpen ? 'default' : 'outline'} disabled={busy || orderDirty || loadingList} onClick={() => setUploadOpen(value => !value)}>{uploadOpen ? 'Ocultar envio' : 'Enviar nova mídia'}</Button></div>
-      {uploadOpen && <DoohMediaUpload companyId={companyId} folders={folders} onChanged={(mediaId, auto) => { setUploadedId(mediaId); setAutoProcessing(auto); setChecks(0); setUploadOpen(false); setRefresh(n => n + 1); }} />}
-      {uploadedId && <p className="text-sm text-gray-700">{lastUploaded?.status === 'READY' ? 'Seu arquivo está pronto para adicionar à sequência.' : lastUploaded?.status === 'ERROR' ? 'O arquivo precisa ser corrigido antes de usá-lo.' : !autoProcessing ? 'Arquivo recebido. Abra a Biblioteca para iniciar a preparação manual, se ainda necessária.' : checks >= 60 ? 'O preparo ainda não foi confirmado. Use Atualizar arquivos para consultar novamente.' : 'Arquivo recebido. Aguarde a preparação; a lista será atualizada automaticamente.'}</p>}
-      {renderPlaylistPicker('media')}
-      <div className="space-y-3 rounded-lg border bg-white p-4">
-        <h5 className="font-semibold">1. Escolha a mídia</h5>
+    <div className="om-dsheet-body space-y-4">
+      {!writable && <p className="text-sm text-amber-800">Sua conta permite consultar esta tela, mas não editar o conteúdo.</p>}
+      {loadingList && <p role="status" className="text-sm text-gray-600">Buscando arquivos e sequência…</p>}
+      {loaded && denied && <p className="text-sm text-amber-800">A preparação guiada ficará disponível quando a atualização do servidor for ativada para esta empresa.</p>}
+      {loaded && !enabled && !denied && loadFailed && writable && <div className="flex flex-wrap items-center gap-2 text-sm text-gray-700"><span>Não conseguimos carregar o conteúdo desta tela agora.</span><Button type="button" size="sm" variant="outline" disabled={loadingList} onClick={() => setRefresh(n => n + 1)}>Tentar de novo</Button></div>}
+      {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+      {notice && <p role="status" className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">{notice}</p>}
+      {enabled && loaded && writable && <>
+      {view === 1 && <div className="space-y-4">
+        <div><h3 className="text-lg font-bold text-gray-900">Quais imagens ou vídeos vão passar?</h3><p className="text-sm text-gray-600">Clique numa mídia, escolha o tempo e toque em “Adicionar à sequência”. Repita para cada mídia.</p></div>
+        <p role="status" className="rounded-lg bg-indigo-50 px-3 py-2 text-sm text-indigo-950"><strong>Próximo passo:</strong> {guidance.text}</p>
+        <div className="flex flex-wrap gap-2"><Button type="button" variant={guidance.action === 'upload' && !uploadOpen ? 'default' : 'outline'} disabled={busy || orderDirty || loadingList} onClick={() => setUploadOpen(value => !value)}>{uploadOpen ? 'Ocultar envio' : '+ Enviar nova mídia'}</Button><Button variant="ghost" type="button" disabled={busy || loadingList || orderDirty || uploadOpen} onClick={() => setRefresh(n => n + 1)}>↻ Atualizar arquivos</Button></div>
+        {uploadOpen && <DoohMediaUpload companyId={companyId} folders={folders} onChanged={(mediaId, auto) => { setUploadedId(mediaId); setAutoProcessing(auto); setChecks(0); setUploadOpen(false); setRefresh(n => n + 1); }} />}
+        {uploadedId && <p className="text-sm text-gray-700">{lastUploaded?.status === 'READY' ? 'Seu arquivo está pronto para adicionar à sequência.' : lastUploaded?.status === 'ERROR' ? 'O arquivo precisa ser corrigido antes de usá-lo.' : !autoProcessing ? 'Arquivo recebido. Abra a Biblioteca para iniciar a preparação manual, se ainda necessária.' : checks >= 60 ? 'O preparo ainda não foi confirmado. Use Atualizar arquivos para consultar novamente.' : 'Arquivo recebido. Aguarde a preparação; a lista será atualizada automaticamente.'}</p>}
+        {renderPlaylistPicker('media')}
+        <div className="space-y-3">
         {readyMedia.length > 0 && <div role="radiogroup" aria-label="Mídia para a tela" className="grid max-h-96 grid-cols-2 gap-3 overflow-y-auto p-1 sm:grid-cols-3 lg:grid-cols-4">
           {readyMedia.map(m => { const chosen = selectedMedia === m.id; const label = doohMediaDisplayName(m.name, m.kind); return <button key={m.id} type="button" role="radio" aria-checked={chosen} disabled={busy} onClick={() => { setSelectedMedia(chosen ? '' : m.id); setVersions([]); setVersionId(''); setError(''); }}
             className={`space-y-1 rounded-xl border bg-white p-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${chosen ? 'border-indigo-500 ring-2 ring-indigo-500' : 'border-gray-200 hover:border-indigo-300'}`}>
@@ -358,9 +371,10 @@ export function DoohScreenContentWizard({ screen, onClose, initialMediaId }: Pro
         {selectedMedia && !seconds && <p id="ux12-duration-help" className="text-xs text-red-700">Informe um tempo em segundos, por exemplo 10 ou 7,5.</p>}
         <Button type="button" variant={guidance.action === 'add' ? 'default' : 'outline'} disabled={!canAdd} onClick={() => void mutate('add')}>{busy ? 'Salvando…' : 'Adicionar à sequência'}</Button>
         {readyMedia.length === 0 && <p className="text-sm text-gray-600">Ainda não há arquivos prontos. Use “Enviar nova mídia” acima e aguarde a preparação.</p>}
-      </div>
-      <div className="space-y-3 rounded-lg border bg-white p-4">
-        <h5 className="font-semibold">2. Ordem de exibição</h5>
+        </div>
+      </div>}
+      {view === 2 && <div className="space-y-3">
+        <div><h3 className="text-lg font-bold text-gray-900">Em que ordem elas aparecem?</h3><p className="text-sm text-gray-600">Use as setas ou arraste. O que está na tela só muda depois de publicar.</p></div>
         {items.length === 0 ? <p className="text-sm text-gray-600">Sua sequência está vazia. Você pode deixar a tela cadastrada sem conteúdo.</p> : <ol className="space-y-2">{plannedOrder.map((id, index) => {
           const item = items.find(v => v.id === id);
           if (!item) return null;
@@ -369,9 +383,23 @@ export function DoohScreenContentWizard({ screen, onClose, initialMediaId }: Pro
         {draft && (() => { const snapshot = guidedSnapshotToCas(draft); return snapshot && draftOrderChanged(snapshot, plannedOrder) ? <Button type="button" disabled={busy || loadingList || uploadOpen} onClick={() => void saveOrder()}>Salvar ordem</Button> : null; })()}
         {orderDirty && <Button type="button" variant="outline" disabled={busy || loadingList} onClick={() => void (async () => { if (await ask('Descartar a ordem ainda não salva?', 'Descartar')) { setPlannedOrder(items.map(item => item.id)); setRefresh(n => n + 1); } })()}>Descartar alteração de ordem</Button>}
         <p className="text-xs text-gray-600">Arraste para mudar a ordem. O que está na tela só muda depois de publicar.</p>
+      </div>}
+      {view === 3 && <div className="space-y-3">
+        <div><h3 className="text-lg font-bold text-gray-900">Quando essa sequência deve aparecer?</h3><p className="text-sm text-gray-600">Escolha o período e, se quiser, os dias e horários. Depois toque em publicar.</p></div>
+        <DoohScreenPublicationWizard screen={screen} draft={draft} editorBlocked={editingBusy||loadingList||orderDirty||uploadOpen} recommendPublication={guidance.action === 'publish'} onPublishingChange={setPublishing} onChanged={() => setRefresh(n => n + 1)} playlistPicker={renderPlaylistPicker('schedule')} choosingPlaylist={playlistPlacement !== null} onHidePublication={() => { if (playlistPlacement === 'schedule') closePlaylistPicker(); }} embedded />
+      </div>}
+      </>}
+    </div>
+    <div className="om-dsheet-foot">
+      <span className="text-sm text-gray-700">{enabled && loaded ? <><strong>{items.length}</strong> {items.length === 1 ? 'mídia na sequência' : 'mídias na sequência'}{orderDirty ? ' · salve a nova ordem para continuar' : ''}</> : null}</span>
+      <div className="flex flex-wrap gap-2">
+        {enabled && loaded && writable && view > 1 && <Button type="button" variant="outline" disabled={stepLocked} onClick={() => goTo((view - 1) as 1 | 2)}>Voltar</Button>}
+        {enabled && loaded && writable && view < 3 ? <Button type="button" disabled={stepLocked} onClick={() => goTo((view + 1) as 2 | 3)}>Continuar →</Button>
+          : <Button type="button" variant="outline" disabled={busy || uploadOpen} onClick={requestClose}>Fechar</Button>}
       </div>
-      <DoohScreenPublicationWizard screen={screen} draft={draft} editorBlocked={editingBusy||loadingList||orderDirty||uploadOpen} recommendPublication={guidance.action === 'publish'} onPublishingChange={setPublishing} onChanged={() => setRefresh(n => n + 1)} playlistPicker={renderPlaylistPicker('schedule')} choosingPlaylist={playlistPlacement !== null} onHidePublication={() => { if (playlistPlacement === 'schedule') closePlaylistPicker(); }} />
-    </>}
+    </div>
     {confirmUi}
-  </section>;
+  </section>
+    </SheetContent>
+  </Sheet>;
 }

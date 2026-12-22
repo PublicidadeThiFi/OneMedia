@@ -237,16 +237,10 @@ function OperationalScreensForContext({ initialMediaId, contentOnly, attentionOn
       </ul>}
     </section>;
   }
-  return <section aria-label="Telas operacionais" className="space-y-4 rounded-2xl border border-gray-200 bg-gray-50/60 p-5">
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <h2 className="text-lg font-bold text-gray-900">{contentOnly ? "Escolha a tela para programar" : "Minhas telas"}</h2>
-      <div className="flex flex-wrap gap-2">
-        {mode === 'enabled' && writable && !contentOnly && screenList?.total !== 0 && !createOpen && <Button type="button" disabled={busy || editorOpen} onClick={() => setCreateOpen(true)}>Adicionar tela</Button>}
-        <Button type="button" variant="outline" disabled={mode === 'loading' || busy || editorOpen} onClick={() => setReload(v => v + 1)}>Atualizar</Button>
-      </div>
-    </div>
+  return <section aria-label="Telas operacionais" className="space-y-4">
+    {contentOnly ? <h2 className="text-lg font-bold text-gray-900">Escolha a tela para programar</h2> : <h2 className="sr-only">Minhas telas</h2>}
     {mode === 'loading' && <p role="status" className="text-sm text-gray-600">Carregando telas…</p>}
-    {mode === 'error' && <p role="alert" className="text-sm text-red-700">{error}</p>}
+    {mode === 'error' && <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-red-700"><span>{error}</span><Button type="button" variant="outline" size="sm" onClick={() => setReload(v => v + 1)}>Tentar de novo</Button></div>}
     {mode === 'enabled' && <>
       {preferredMediaId && <p role="status" className="rounded-lg bg-indigo-50 p-3 text-sm">Escolha a tela onde deseja usar a mídia selecionada.</p>}
       {writable && (screenList?.total !== 0 && !createOpen ? null : <form onSubmit={e => void createScreen(e)} className="space-y-3 rounded-lg bg-indigo-50 p-4">
@@ -265,9 +259,14 @@ function OperationalScreensForContext({ initialMediaId, contentOnly, attentionOn
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {message && <p role="status" className="text-sm text-green-700">{message}</p>}
       {screenList?.total === 0 && <p className="rounded-lg border border-dashed p-4 text-sm text-gray-600">{writable ? 'Nenhuma tela cadastrada. Comece pelo nome no formulário acima.' : 'Nenhuma tela cadastrada nesta empresa.'}</p>}
-      {screenList && screenList.items.length > 0 && (() => { const attentionCount = screenList.items.filter(s => screenNeedsAttention(s)).length; return <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <p className="text-gray-700">{attentionCount === 0 ? 'Nenhuma tela precisa de atenção.' : <><strong>{attentionCount}</strong> de {screenList.items.length} {screenList.items.length === 1 ? 'tela precisa' : 'telas precisam'} de atenção.</>} <span className="text-xs text-gray-500">Atualiza sozinho a cada 20 segundos.</span></p>
-        {attentionCount > 0 && <Button type="button" size="sm" variant={onlyAttention ? 'default' : 'outline'} aria-pressed={onlyAttention} disabled={busy || editorOpen} onClick={() => { setOnlyAttention(v => !v); setDiagnosticId(''); }}>{onlyAttention ? 'Mostrar todas' : 'Só com problema'}</Button>}
+      {screenList && screenList.items.length > 0 && (() => { const attentionCount = screenList.items.filter(s => screenNeedsAttention(s)).length; return <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="om-chips" role="group" aria-label="Filtrar telas">
+          <button type="button" className="om-chip" aria-pressed={!onlyAttention} disabled={busy || editorOpen} onClick={() => { setOnlyAttention(false); setDiagnosticId(''); }}>Todas ({screenList.items.length})</button>
+          <button type="button" className="om-chip" aria-pressed={onlyAttention} disabled={busy || editorOpen || attentionCount === 0} onClick={() => { setOnlyAttention(true); setDiagnosticId(''); }}>Precisam de atenção ({attentionCount})</button>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="ghost" size="sm" title="A lista também se atualiza sozinha a cada 20 segundos." disabled={mode !== 'enabled' || busy || editorOpen} onClick={() => setReload(v => v + 1)}>↻ Atualizar</Button>
+          {writable && !contentOnly && !createOpen && <Button type="button" disabled={busy || editorOpen} onClick={() => setCreateOpen(true)}>+ Adicionar tela</Button>}</div>
       </div>; })()}
       {onlyAttention && screenList?.items.length && !screenList.items.some(s=>screenNeedsAttention(s)) ? <p className="text-sm text-gray-600">Nenhuma tela desta página sinalizada.</p> : null}
       <div className={contentOnly ? "grid gap-2" : "grid gap-3 lg:grid-cols-2 2xl:grid-cols-3"}>{screenList?.items.filter(s=>!onlyAttention || screenNeedsAttention(s) || s.id===contentScreenId || s.id===pairScreenId).map(screen => { const next = screenAwaitingDeviceConnection(screen) ? { action: 'wait', text: 'O aparelho está concluindo a conexão. Isso leva alguns segundos com a tela do Player aberta.' } : screen.player?.credentialActive === false ? { action: 'attention', text: 'Verifique a autorização do aparelho na área de diagnóstico.' } : screenNextStep(screen, writable); const summary = screenOperationalSummary(screen); const badge = screenStatusBadge(screen); const showDevice = screen.player && (screen.player.name !== screen.name || screen.commercialUnit); const lastSeen = screen.player?.lastSeenAt && Number.isFinite(Date.parse(screen.player.lastSeenAt)) ? screen.player.lastSeenAt : '';
@@ -280,27 +279,36 @@ function OperationalScreensForContext({ initialMediaId, contentOnly, attentionOn
           </div>
           {writable && !editorOpen && <Button type="button" variant={screen.player ? 'default' : 'outline'} disabled={busy || mode !== 'enabled'} onClick={() => setContentScreenId(screen.id)}>{preferredMediaId ? 'Usar mídia nesta tela' : 'Editar programação'}</Button>}
         </article>;
-        return <article key={screen.id} className="space-y-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+        // DOOH clareza: o cartão responde "como está", "o que fazer" e "qual botão apertar".
+        const attention = next.action === 'attention';
+        const contentLabel = preferredMediaId ? 'Usar mídia nesta tela' : screen.status === 'WAITING_FOR_PROGRAMMING' || !screen.player ? 'Escolher conteúdo' : 'Mudar o que aparece';
+        const primary: 'connect' | 'diagnostic' | 'content' | 'none' = !writable ? (screen.player && attention ? 'diagnostic' : 'none') : preferredMediaId ? 'content' : !screen.player ? 'connect' : attention ? 'diagnostic' : 'content';
+        const details = [screen.locationLabel, screen.orientation === 'LANDSCAPE' ? 'Horizontal' : 'Vertical', screen.fitMode === 'CONTAIN' ? 'Mostrar inteira' : 'Preencher a tela'].filter(Boolean).join(' · ');
+        const okState = next.action === 'content' && screen.status === 'PLAYING';
+        return <article key={screen.id} data-tone={badge.tone} className="om-scard">
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0"><h3 className="truncate font-semibold text-gray-900">{screen.name}</h3>
-            <p className="text-xs text-gray-500">{screen.orientation === 'LANDSCAPE' ? 'Horizontal' : 'Vertical'} · {screen.fitMode === 'CONTAIN' ? 'Mostrar inteira' : 'Preencher a tela'}{screen.locationLabel ? ` · ${screen.locationLabel}` : ''}</p></div>
-          <span data-tone={badge.tone} className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${BADGE_CLASS[badge.tone]}`}><span aria-hidden="true" className={`size-2 rounded-full ${BADGE_DOT[badge.tone]}`} />{badge.label}</span>
+          <h3 className="om-scard-title min-w-0">{screen.name}</h3>
+          <span data-tone={badge.tone} className="om-pill">{badge.label}</span>
         </div>
-        {screen.player && <div className="space-y-0.5 text-sm">
-          {summary.programming !== badge.label && <p className="text-gray-800">{summary.programming}</p>}
-          {lastSeen && <p className="text-xs text-gray-500">Última comunicação: <time dateTime={lastSeen} title={doohFullDate(lastSeen)}>{doohFriendlyDate(lastSeen)}</time></p>}
-          {screen.status === 'INSTALL_FAILED' && playerErrorText(screen.player.runtime?.lastErrorCode) && <p role="alert" className="text-xs text-red-700">{playerErrorText(screen.player.runtime?.lastErrorCode)}</p>}
-        </div>}
-        <p className={next.action === 'attention' ? 'rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900' : 'text-sm text-gray-600'}>{next.text}</p>
+        {okState ? <p className="om-scard-state">Tudo certo. A tela está exibindo a programação.</p>
+          : next.action === 'view' || next.action === 'wait' ? <p className="om-scard-state">{next.text}</p>
+          : <p className="om-scard-todo" data-tone={attention ? 'attention' : undefined}><b>O que fazer:</b> {next.text}</p>}
+        {screen.player && summary.programming !== badge.label && !okState && <p className="om-scard-state">{summary.programming}</p>}
+        {screen.status === 'INSTALL_FAILED' && screen.player && playerErrorText(screen.player.runtime?.lastErrorCode) && <p role="alert" className="text-sm text-red-700">{playerErrorText(screen.player.runtime?.lastErrorCode)}</p>}
+        <p className="om-scard-meta">{details}{lastSeen && <> · último contato <time dateTime={lastSeen} title={doohFullDate(lastSeen)}>{doohFriendlyDate(lastSeen)}</time></>}{showDevice && screen.player && <> · aparelho {screen.player.name}{screen.commercialUnit ? ` · inventário ${screen.commercialUnit.label}` : ''}</>}</p>
         {screen.player && !editorOpen && <DoohScreenTimeline screenId={screen.id} versionKey={`${screen.playerId}:${screen.player.currentManifestVersion ?? ''}`} />}
         {diagnosticId===screen.id && companyId && !editorOpen && <div className="space-y-2"><DoohScreenDiagnostic key={`${companyId}:${screen.id}:${screen.playerId}`} companyId={companyId} screen={screen} /><Button type="button" size="sm" variant="ghost" onClick={()=>setDiagnosticId('')}>Fechar diagnóstico</Button></div>}
-        {!editorOpen && <div className="flex flex-wrap items-center gap-2">
-          {writable && <Button type="button" variant={screen.player ? 'default' : 'outline'} disabled={busy || mode !== 'enabled'} onClick={() => setContentScreenId(screen.id)}>{preferredMediaId ? 'Usar mídia nesta tela' : screen.status === 'WAITING_FOR_PROGRAMMING' ? 'Adicionar conteúdo' : 'Gerenciar conteúdo'}</Button>}
-          {next.action === 'attention' && <Button type="button" variant="outline" disabled={busy} onClick={() => setReload(v => v + 1)}>Atualizar situação</Button>}
+        {!editorOpen && <div className="om-scard-acts">
+          {primary === 'connect' && <Button type="button" disabled={busy} onClick={() => setPairScreenId(screen.id)}>Conectar aparelho</Button>}
+          {primary === 'diagnostic' && <Button type="button" variant="outline" disabled={busy} onClick={() => setDiagnosticId(v => v === screen.id ? '' : screen.id)}>{diagnosticId === screen.id ? 'Fechar diagnóstico' : 'Como resolver'}</Button>}
+          {primary === 'content' && <Button type="button" disabled={busy || mode !== 'enabled'} onClick={() => setContentScreenId(screen.id)}>{contentLabel}</Button>}
           {(screen.player || (writable && editId !== screen.id)) && <div className="relative ml-auto" data-screen-menu>
-            <Button type="button" variant="ghost" aria-haspopup="menu" aria-expanded={menuId === screen.id} aria-label={`Mais opções de ${screen.name}`} disabled={busy} onClick={() => setMenuId(v => v === screen.id ? '' : screen.id)}>Mais opções ⋯</Button>
-            {menuId === screen.id && <div role="menu" className="absolute right-0 z-10 mt-1 w-56 rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
-              {screen.player && <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => { setMenuId(''); setDiagnosticId(v => v === screen.id ? '' : screen.id); }}>{diagnosticId === screen.id ? 'Fechar diagnóstico' : 'Diagnóstico'}</button>}
+            <Button type="button" variant="outline" aria-haspopup="menu" aria-expanded={menuId === screen.id} aria-label={`Mais opções de ${screen.name}`} disabled={busy} onClick={() => setMenuId(v => v === screen.id ? '' : screen.id)}>Mais opções ⋯</Button>
+            {menuId === screen.id && <div role="menu" className="absolute right-0 z-10 mt-1 w-64 rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
+              {writable && primary === 'connect' && <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => { setMenuId(''); setContentScreenId(screen.id); }}>Preparar conteúdo</button>}
+              {writable && primary === 'diagnostic' && <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => { setMenuId(''); setContentScreenId(screen.id); }}>{contentLabel}</button>}
+              {attention && <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => { setMenuId(''); setReload(v => v + 1); }}>Atualizar situação</button>}
+              {screen.player && primary !== 'diagnostic' && <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => { setMenuId(''); setDiagnosticId(v => v === screen.id ? '' : screen.id); }}>{diagnosticId === screen.id ? 'Fechar diagnóstico' : 'Diagnóstico'}</button>}
               {writable && <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => { setMenuId(''); startEdit(screen); }}>Editar tela</button>}
               {writable && screen.player && <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => { setMenuId(''); setEditId(''); setArchiveId(''); setUnbindId(screen.id); }}>Desconectar aparelho</button>}
               {writable && !screen.player && !screen.commercialUnit && <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => { setMenuId(''); setEditId(''); setUnbindId(''); setArchiveId(screen.id); }}>Arquivar tela</button>}
@@ -332,8 +340,7 @@ function OperationalScreensForContext({ initialMediaId, contentOnly, attentionOn
           <p>Desconectar <strong>{screen.player.name}</strong> desta tela? O aparelho continua pareado à empresa e pode ser conectado a outra tela. A programação desta tela não é apagada.</p>
           <div className="flex gap-2"><Button type="button" disabled={busy} onClick={() => void unbindPlayer(screen)}>Desconectar</Button><Button type="button" variant="ghost" disabled={busy} onClick={() => setUnbindId('')}>Cancelar</Button></div>
         </div>}
-        {screen.player ? (showDevice && <p className="text-xs text-gray-500">Aparelho: <span className="font-medium text-gray-700">{screen.player.name}</span>{screen.commercialUnit ? ` · Inventário: ${screen.commercialUnit.label}` : ''}</p>) : writable && !editorOpen ? <div className="space-y-2 rounded-lg border border-dashed border-gray-300 p-3">
-          <Button type="button" variant={deviceChoice[screen.id] ? "outline" : "default"} disabled={busy} onClick={() => setPairScreenId(screen.id)}>Conectar um novo aparelho</Button>
+        {!screen.player && writable && !editorOpen ? <div className="space-y-2">
           <details className="text-sm"><summary className="cursor-pointer text-gray-700">Usar um aparelho já pareado</summary><div className="mt-2 space-y-2">
           <form onSubmit={e => { e.preventDefault(); setPlayerQuery(playerQueryInput.trim()); }} className="flex gap-2">
             <input aria-label="Buscar aparelho pelo nome" placeholder="Nome do aparelho" className="min-w-0 flex-1 rounded-md border p-2 text-sm" value={playerQueryInput} maxLength={120} onChange={e => setPlayerQueryInput(e.target.value)} />

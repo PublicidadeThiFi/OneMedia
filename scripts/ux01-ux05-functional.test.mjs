@@ -8,7 +8,7 @@ const read = file => readFileSync(join(process.cwd(), 'src', file), 'utf8');
 
 test('UX01: mantém rotas, exibe próxima ação e evita afirmar reprodução por registros', () => {
   const nav=read('lib/productNavigation.ts');
-  assert.match(nav, /'\/app\/dooh\/screens'/); assert.match(nav, /'Telas e dispositivos'/);
+  assert.match(nav, /'\/app\/dooh\/screens'/); assert.match(nav, /'Minhas telas'/);
   // F12: the next action lives on each screen card (screenNextStep), not in a separate pilot guide.
   assert.match(read('components/DoohOperationalScreensPanel.tsx'),/screenNextStep\(screen, writable\)/);
 });

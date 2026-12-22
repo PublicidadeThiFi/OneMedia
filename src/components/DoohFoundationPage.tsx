@@ -21,7 +21,7 @@ type ScreensTask = 'my-screens' | 'technical';
 type ProgrammingTask = 'screens' | 'advanced' | 'marketplace';
 // F12: one place for screens. Connecting, renaming and disconnecting happen on each screen card.
 const screenTasks = [
-  { id: 'my-screens', label: 'Minhas telas', description: 'Crie uma tela, conecte o aparelho pelo código e escolha o que exibir.' },
+  { id: 'my-screens', label: 'Minhas telas' },
 ] as const;
 // Support-only tools stay reachable for TI, out of everyone else's way.
 const technicalTask = { id: 'technical', label: 'Suporte técnico', description: 'Aparelhos, grupos e histórico de comandos, para a equipe de TI.' } as const;
@@ -32,13 +32,18 @@ const programmingTasks = [
 ] as const;
 type AdvancedView = 'playlists' | 'schedules';
 const explanations: Record<DoohFoundationSection, string> = {
-  home: 'Veja o que está passando em cada tela e o que precisa da sua atenção.',
-  screens: 'Crie suas telas, conecte os aparelhos e escolha o que cada uma exibe.',
-  library: 'Envie imagens e vídeos e escolha onde exibir.',
-  playlists: 'Monte uma lista de mídias na ordem desejada e deixe pronta para usar em qualquer tela.',
-  scheduling: 'Escolha o conteúdo e os horários de cada tela.',
-  reports: 'Veja quantas vezes cada mídia foi exibida em cada tela.',
+  home: 'Veja o que precisa de você hoje.',
+  screens: 'Veja como cada tela está e o que ela exibe.',
+  library: 'Suas imagens e vídeos.',
+  playlists: 'Listas de mídias prontas para usar em qualquer tela.',
+  scheduling: 'O que cada tela exibe e quando.',
+  reports: 'Quantas vezes cada mídia foi exibida em cada tela.',
 };
+function greeting(firstName: string) {
+  const hour = Number(new Intl.DateTimeFormat('pt-BR', { hour: 'numeric', hour12: false, timeZone: 'America/Sao_Paulo' }).format(new Date()));
+  const part = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
+  return firstName ? `${part}, ${firstName}` : part;
+}
 
 export function DoohFoundationPage({ section }: { section: DoohFoundationSection }) {
   const { snapshot } = useProductAccess();
@@ -60,13 +65,12 @@ export function DoohFoundationPage({ section }: { section: DoohFoundationSection
   return <DoohClockProvider enabled={canReadClock}><main className="dooh-ui mx-auto max-w-[1440px] space-y-5 p-4 pb-12 md:p-7">
     <header className="om-dooh-head">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-3xl space-y-2">
-          <p className="om-ph-eyebrow">Telas digitais</p>
-          <h1 className="om-dooh-title">{section === 'home' ? 'Vamos colocar sua tela para funcionar' : DOOH_SECTION_LABELS[section]}</h1>
-          <p className="text-sm leading-6 text-gray-600">{explanations[section]}</p>
+        <div className="max-w-3xl">
+          <h1 className="om-dooh-title">{section === 'home' ? greeting((user?.name ?? '').trim().split(/\s+/)[0] ?? '') : DOOH_SECTION_LABELS[section]}</h1>
+          <p className="om-dooh-sub">{explanations[section]}</p>
         </div>
-        <div className="space-y-2">{canReadClock && <DoohClockDisplay />}
-        {mode !== 'FULL' && <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900" aria-label="Permissão do módulo">
+        <div className="space-y-2">{canReadClock && section === 'scheduling' && <DoohClockDisplay />}
+        {mode !== 'FULL' && <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900" aria-label="Permissão do módulo">
           {mode === 'READ_ONLY' ? 'Acesso somente para consulta' : 'Acesso não concedido'}
         </p>}</div>
       </div>
@@ -80,7 +84,7 @@ export function DoohFoundationPage({ section }: { section: DoohFoundationSection
       {screenTabs.length > 1 && <DoohWorkspaceTabs tabs={screenTabs} selected={screenTask} onSelect={setScreenTask} label="Tarefas de telas e dispositivos" />}
       {screenTask === 'my-screens' && <>
         <DoohOperationalScreensPanel initialMediaId={new URLSearchParams(window.location.search).get('media') ?? undefined} />
-        <details className="rounded-xl border border-gray-200 bg-white p-4"><summary className="cursor-pointer font-medium text-gray-800">Ligar uma tela a um ponto do Marketplace <span className="font-normal text-gray-500">(opcional)</span></summary><DoohPlayerPairingAndAssignment /></details>
+        <details className="rounded-xl border border-gray-200 bg-white p-4"><summary className="cursor-pointer text-gray-700">Ligar uma tela a um ponto do Marketplace <span className="font-normal text-gray-500">(opcional)</span></summary><DoohPlayerPairingAndAssignment /></details>
       </>}
       {screenTask === 'technical' && isTechnical && <div className="space-y-4">
         <DoohPlayerInventoryReadOnly /><DoohPlayerOperations /><DoohPlayerAuditReadOnly /><DoohGroupMembersSafeEditor />

@@ -85,21 +85,19 @@ export function DoohPlaylistCatalogReadOnly({ standalone = false }: { standalone
   </div>;
   const selected = detail?.key === detailKey && selectedExists ? detail.item : null;
   return <section aria-label="Listas de exibição DOOH" className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="space-y-1">
-        <h2 className="text-lg font-bold text-gray-900">{standalone ? 'Minhas playlists' : 'Minhas sequências'}</h2>
-        <p className="text-sm text-gray-600">{standalone
-          ? 'Adicione mídias, organize a ordem e deixe a playlist pronta. Ao programar uma tela, escolha “Usar playlist pronta”.'
-          : 'Monte uma sequência de mídias e publique. Depois escolha os horários e as telas em “Horários e telas”.'}</p>
+    <div className={`flex flex-wrap items-start gap-3 ${standalone ? 'justify-end' : 'justify-between'}`}>
+      <div className={standalone ? 'sr-only' : 'space-y-1'}>
+        <h2 className={standalone ? 'sr-only' : 'text-lg font-bold text-gray-900'}>{standalone ? 'Minhas playlists' : 'Minhas sequências'}</h2>
+        {!standalone && <p className="text-sm text-gray-600">Monte uma sequência de mídias e publique. Depois escolha os horários e as telas em “Horários e telas”.</p>}
         
       </div>
-      <div className="flex flex-wrap gap-2"><Button type="button" onClick={() => setAction('create')}>{standalone ? 'Criar playlist' : 'Criar sequência'}</Button><Button type="button" variant="outline" disabled={loading} onClick={() => setRefresh((n) => n + 1)}>Atualizar</Button></div>
+      <div className="flex flex-wrap gap-2"><Button type="button" variant="ghost" disabled={loading} onClick={() => setRefresh((n) => n + 1)}>↻ Atualizar</Button><Button type="button" onClick={() => setAction('create')}>{standalone ? '+ Criar playlist' : '+ Criar sequência'}</Button></div>
     </div>
     {/* F13: no third level of tabs; each row has its own actions. */}
     {action !== 'list' && <Button type="button" variant="ghost" size="sm" onClick={() => { setAction('list'); setSelectedId(''); }}>← {standalone ? 'Voltar às playlists' : 'Voltar às sequências'}</Button>}
     {entries?.length === 100 && <p className="text-xs text-gray-600">Mostrando as 100 {standalone ? 'playlists' : 'sequências'} mais recentes.</p>}
     <details className="text-xs text-gray-600"><summary className="cursor-pointer">Como funciona</summary>
-      <p className="mt-1">{standalone ? 'Aqui você organiza e salva playlists independentes. Para escolher onde e quando exibir, abra Programação no menu.' : 'Publicar uma sequência deixa ela pronta para usar. Ela só vai para as TVs depois que você escolher horários e telas.'}</p>
+      <p className="mt-1">{standalone ? 'Adicione mídias, organize a ordem e deixe a playlist pronta. Ao programar uma tela, escolha “Usar playlist pronta”. Aqui você organiza e salva playlists independentes. Para escolher onde e quando exibir, abra Programação no menu.' : 'Publicar uma sequência deixa ela pronta para usar. Ela só vai para as TVs depois que você escolher horários e telas.'}</p>
     </details>
     {successMessage && <p role="status" className="rounded-xl bg-indigo-50 p-3 text-sm text-indigo-900">{successMessage}</p>}
     {loading && <p role="status" className="text-sm text-gray-600">Carregando sequências…</p>}
@@ -115,7 +113,7 @@ export function DoohPlaylistCatalogReadOnly({ standalone = false }: { standalone
             <td className="p-3" title={doohFullDate(playlist.updatedAt)}>{dateText(playlist.updatedAt)}</td>
             <td className="p-3"><div className="flex flex-wrap justify-end gap-2">
               {playlist.status === 'ACTIVE' && <Button type="button" variant="outline" size="sm" aria-label={`Editar ${playlist.name}`} onClick={() => { setSelectedId(playlist.id); setAction('edit'); setSuccessMessage(''); }}>Editar</Button>}
-              {playlist.status === 'ACTIVE' && <Button type="button" variant="outline" size="sm" aria-label={`${standalone ? 'Deixar pronta' : 'Publicar'} ${playlist.name}`} disabled={!canPrepareReusablePlaylist(playlist)} onClick={() => { setSelectedId(playlist.id); setAction('publish'); setSuccessMessage(''); }}>{standalone ? 'Deixar pronta' : 'Publicar'}</Button>}
+              {playlist.status === 'ACTIVE' && canPrepareReusablePlaylist(playlist) && <Button type="button" size="sm" aria-label={`${standalone ? 'Deixar pronta' : 'Publicar'} ${playlist.name}`} onClick={() => { setSelectedId(playlist.id); setAction('publish'); setSuccessMessage(''); }}>{standalone ? 'Deixar pronta' : 'Publicar'}</Button>}
               <Button type="button" variant="ghost" size="sm" aria-label={`Versões de ${playlist.name}`} onClick={() => { setSelectedId(playlist.id); setAction('history'); setSuccessMessage(''); }}>Versões</Button>
             </div></td>
           </tr>)}</tbody>

@@ -47,7 +47,7 @@ test('diagnóstico começa por 3 linhas simples e mantém o resto para o suporte
 
 test('editor: passos, miniaturas, atalhos de tempo e ações secundárias recolhidas', () => {
   const wizard = read('src/components/DoohScreenContentWizard.tsx');
-  assert.match(wizard, /'Mídias', 'Ordem', 'Quando exibir'/);
+  assert.match(wizard, /'Escolher mídias', 'Arrumar a ordem', 'Quando exibir e publicar'/);
   assert.match(wizard, /role="radiogroup" aria-label="Mídia para a tela"/);
   assert.match(wizard, /DURATION_SHORTCUTS = \['5', '10', '15', '30'\]/);
   assert.match(wizard, /duration\.replace\(',', '\.'\)/);

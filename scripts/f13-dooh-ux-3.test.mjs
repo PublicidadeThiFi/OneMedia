@@ -19,13 +19,13 @@ test('datas amigáveis: hoje, ontem, amanhã, mesmo ano e outro ano', () => {
 test('última comunicação usa data amigável com a completa ao passar o mouse', () => {
   const panel = read('src/components/DoohOperationalScreensPanel.tsx');
   assert.match(panel, /title=\{doohFullDate\(lastSeen\)\}>\{doohFriendlyDate\(lastSeen\)\}/);
-  assert.match(panel, /'Mostrar todas' : 'Só com problema'/);
+  assert.match(panel, /Precisam de atenção \({attentionCount}\)/);
 });
 
 test('cor principal índigo só dentro do módulo DOOH', () => {
   assert.match(read('src/components/DoohFoundationPage.tsx'), /<main className="dooh-ui /);
   const css = read('src/styles/dooh-utilities.css');
-  assert.match(css, /\.dooh-ui \{\s*--primary: oklch\(0\.511 0\.262 276\.966\);/);
+  assert.match(css, /\.dooh-ui \{\s*--primary: #2563eb;/);
   assert.doesNotMatch(read('src/index.css'), /\.dooh-ui/);
 });
 
