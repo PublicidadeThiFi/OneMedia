@@ -2,7 +2,7 @@
  * Textos legais da OneMedia (Termos de Uso e Política de Privacidade).
  * Ao mudar qualquer texto, atualize LEGAL_UPDATED_AT com a data da publicação.
  */
-export const LEGAL_UPDATED_AT = '12/12/2026';
+export const LEGAL_UPDATED_AT = '22/12/2026';
 
 export const LEGAL_COMPANY = {
   name: 'THIFI SOLUÇÕES DIGITAIS LTDA',
@@ -47,7 +47,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
   {
     title: '4. Conta e segurança',
     paragraphs: [
-      'Você deve informar dados verdadeiros e mantê-los atualizados. Login e senha são pessoais; o titular da conta responde pelo que for feito com eles. A verificação em duas etapas é obrigatória para o perfil Administrativo a partir de 01/02/2027. Avise-nos imediatamente se suspeitar de uso indevido.',
+      'Você deve informar dados verdadeiros e mantê-los atualizados. Login e senha são pessoais; o titular da conta responde pelo que for feito com eles. A verificação em duas etapas é obrigatória para o perfil Administrativo a partir de 15/01/2027. Avise-nos imediatamente se suspeitar de uso indevido.',
       'Quem cadastra a empresa é o Dono da conta: ele convida usuários, define permissões e responde pelos acessos que concede.',
     ],
   },
