@@ -43,6 +43,7 @@ const STATIC_ROUTES = [
   { path: '/contato', index: true, title: 'Contato | OneMedia', description: 'Fale com a equipe OneMedia.' },
   { path: '/termos', index: true, title: 'Termos de uso | OneMedia' },
   { path: '/privacidade', index: true, title: 'Política de privacidade | OneMedia' },
+  { path: '/seguranca', index: true, title: 'Como reconhecer uma mensagem da OneMedia', description: 'Saiba conferir se um e-mail, WhatsApp ou cobrança é mesmo da OneMedia e o que fazer se desconfiar de golpe.' },
   { path: '/menu', index: true, title: 'Cardápio de pontos de mídia | OneMedia', description: 'Escolha estado, cidade e pontos de mídia exterior e envie seu pedido direto ao exibidor.' },
   { path: '/menu/uf', index: false, title: 'Escolha o estado | OneMedia' },
   { path: '/menu/cidades', index: false, title: 'Escolha a cidade | OneMedia' },

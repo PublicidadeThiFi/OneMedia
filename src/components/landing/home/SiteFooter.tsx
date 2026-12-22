@@ -119,6 +119,15 @@ export function HomeFooter() {
             >
               Termos
             </a>
+            <a
+              href="/seguranca"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate(`/seguranca?returnUrl=${returnUrl}`);
+              }}
+            >
+              Evite golpes
+            </a>
           </span>
         </div>
       </div>
