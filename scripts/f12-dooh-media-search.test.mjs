@@ -14,7 +14,7 @@ test('F12 5c: busca de mídia vai ao servidor com espera curta', () => {
 test('F12 5c: texto deixa de dizer que a busca é limitada aos resultados carregados', () => {
   assert.doesNotMatch(src, /não é uma pesquisa global/);
   assert.doesNotMatch(src, /Buscar entre os resultados carregados/);
-  assert.match(src, /Buscar pelo nome em toda a biblioteca/);
+  assert.match(src, /Procura o nome em todas as mídias da pasta escolhida/);
   assert.match(src, /maxLength=\{120\}/);
 });
 

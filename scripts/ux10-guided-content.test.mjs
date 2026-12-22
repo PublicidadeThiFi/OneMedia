@@ -60,7 +60,7 @@ test('UX10: interface não publica lista, agenda nem manifesto antes da orquestr
 });
 test('UX10: playlist é oferecida antes das mídias avulsas e também em Quando exibir', () => {
   const wizard = readFileSync(new URL('../src/components/DoohScreenContentWizard.tsx', import.meta.url), 'utf8');
-  assert.match(wizard, /renderPlaylistPicker\('media'\)[\s\S]*1\. Escolha a mídia/);
+  assert.match(wizard, /renderPlaylistPicker\('media'\)[\s\S]*role="radiogroup"/);
   assert.match(wizard, /playlistPicker=\{renderPlaylistPicker\('schedule'\)\}/);
   assert.match(wizard, /expectedDraft:[\s\S]+draft\.items\.map/);
   const scheduling = readFileSync(new URL('../src/components/DoohScreenPublicationWizard.tsx', import.meta.url), 'utf8');

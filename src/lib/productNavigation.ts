@@ -23,8 +23,8 @@ export const DOOH_SECTION_PATHS: Record<DoohFoundationSection, string> = {
 };
 
 export const DOOH_SECTION_LABELS: Record<DoohFoundationSection, string> = {
-  home: 'Visão geral',
-  screens: 'Telas e dispositivos',
+  home: 'Início',
+  screens: 'Minhas telas',
   library: 'Mídias',
   playlists: 'Playlists',
   scheduling: 'Programação',

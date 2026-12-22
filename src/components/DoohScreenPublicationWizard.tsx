@@ -55,12 +55,12 @@ function dailyInput(day: string, minute: number) {
   return Number.isFinite(midnight) ? new Date(midnight + minute * 60_000).toISOString().slice(0, 16) : '';
 }
 const WEEKDAYS = ['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
-interface Props { screen: OperationalScreen; draft: GuidedContentDraft|null; onChanged: () => void; editorBlocked?: boolean; recommendPublication?: boolean; onPublishingChange?: (value:boolean)=>void; playlistPicker?: ReactNode; choosingPlaylist?: boolean; onHidePublication?: () => void; }
+interface Props { screen: OperationalScreen; draft: GuidedContentDraft|null; onChanged: () => void; editorBlocked?: boolean; recommendPublication?: boolean; onPublishingChange?: (value:boolean)=>void; playlistPicker?: ReactNode; choosingPlaylist?: boolean; onHidePublication?: () => void; embedded?: boolean; }
 type Caps = {guided:boolean;playlist:boolean;schedule:boolean;qaOnly:boolean;manifest:boolean;mode:'PILOT'|'QA'|'DISABLED'};
 const DENIED: Caps = {guided:false,playlist:false,schedule:false,qaOnly:true,manifest:false,mode:'DISABLED'};
 
 /** UX10/F3B: explicit, independently confirmable CAS stages. No automatic retries or background publication. */
-export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocked=false,recommendPublication=false,onPublishingChange,playlistPicker,choosingPlaylist=false,onHidePublication}:Props) {
+export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocked=false,recommendPublication=false,onPublishingChange,playlistPicker,choosingPlaylist=false,onHidePublication,embedded=false}:Props) {
   const { now: serverNow, localZone } = useDoohClock();
   const scheduleZone = DOOH_PLATFORM_ZONE;
   const { ask, confirmUi } = useInlineConfirm();
@@ -96,7 +96,7 @@ export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocke
   const [consent,setConsent]=useState(false);
   const [review,setReview]=useState<ManifestPreflightView|null>(null);
   const [manifestWindow,setManifestWindow]=useState<{from:string;to:string}|null>(null);
-  const [show,setShow]=useState(false);
+  const [show,setShow]=useState(embedded);
   const [single,setSingle]=useState(false);
   const [linkedSchedule,setLinkedSchedule]=useState<DoohScheduleSummary|null>(null);
   const replacementZone = linkedSchedule?.timezone ?? scheduleZone;
@@ -510,8 +510,8 @@ export function DoohScreenPublicationWizard({screen,draft,onChanged,editorBlocke
             </>}
           </details>;
   if(!allowed)return <p className="text-sm text-gray-600">Só administradores com acesso completo podem publicar.</p>;
-  return <div className="rounded-lg border border-indigo-200 bg-white p-4 space-y-3" aria-label={`Publicação guiada da tela ${screen.name}`}>
-    <div className="flex justify-between gap-2 items-center"><h5 className="font-semibold">3. Quando exibir</h5><Button type="button" variant={recommendPublication && !show ? "default" : "outline"} size="sm" disabled={busy||editorBlocked} aria-expanded={show} onClick={()=>{if(show)onHidePublication?.();setShow(!show);}}>{show?'Recolher':'Escolher quando exibir e publicar'}</Button></div>
+  return <div className={embedded ? "space-y-3" : "rounded-lg border border-indigo-200 bg-white p-4 space-y-3"} aria-label={`Publicação guiada da tela ${screen.name}`}>
+    {!embedded && <div className="flex justify-between gap-2 items-center"><h5 className="font-semibold">3. Quando exibir</h5><Button type="button" variant={recommendPublication && !show ? "default" : "outline"} size="sm" disabled={busy||editorBlocked} aria-expanded={show} onClick={()=>{if(show)onHidePublication?.();setShow(!show);}}>{show?'Recolher':'Escolher quando exibir e publicar'}</Button></div>}
     {!show?<p className="text-xs text-gray-600">Use mídias avulsas ou uma playlist pronta. Depois, escolha quando exibir e publique na TV.</p>:<>
       {!loaded&&<p role="status" className="text-sm">Carregando…</p>}
       {error&&<p role="alert" className="rounded border border-red-200 bg-red-50 p-2 text-sm text-red-800">{error}</p>}
