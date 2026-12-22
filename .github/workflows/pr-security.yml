@@ -1,0 +1,49 @@
+name: Segurança do PR
+
+# Roda em todo PR para a master, antes do merge. Repositório público: os minutos são gratuitos.
+# Usa "pull_request" (nunca "pull_request_target"): PR de fora roda sem segredos e só com leitura.
+on:
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  seguranca:
+    name: Segurança
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VITE_API_URL: https://api.example.com
+      VITE_APP_URL: https://app.example.com
+      URL_ONE_MEDIA: https://www.example.com
+      VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Senhas e chaves esquecidas no código
+        run: npm run security:scan
+
+      - name: Dependências com falha conhecida
+        run: npm run security:audit
+
+      - name: Configuração pública do site
+        run: npm run validate:public-env
+
+      - name: Compilar o painel
+        run: npm run build
