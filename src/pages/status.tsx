@@ -99,7 +99,7 @@ export default function StatusPage() {
         )}
 
         <p className="text-xs text-gray-500">
-          Telas digitais (DOOH) continuam exibindo a programação salva por até 24 horas mesmo sem conexão.
+          Telas digitais (DOOH) continuam exibindo a programação salva mesmo sem conexão, enquanto a conta estiver em dia.
         </p>
       </div>
     </div>
