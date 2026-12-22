@@ -35,6 +35,7 @@ const Dashboard = lazy(() => import('./pages/dashboard'));
 const Contato = lazy(() => import('./pages/contato'));
 const Termos = lazy(() => import('./pages/termos'));
 const Privacidade = lazy(() => import('./pages/privacidade'));
+const Seguranca = lazy(() => import('./pages/seguranca'));
 const StatusPage = lazy(() => import('./pages/status'));
 const Descadastrar = lazy(() => import('./pages/descadastrar'));
 const Planos = lazy(() => import('./pages/planos'));
@@ -346,6 +347,8 @@ export default function App() {
         return wrap('marketing', <Suspended><Termos /></Suspended>);
       case '/privacidade':
         return wrap('marketing', <Suspended><Privacidade /></Suspended>);
+      case '/seguranca':
+        return wrap('marketing', <Suspended><Seguranca /></Suspended>);
       case '/status':
         return wrap('none', <Suspended><StatusPage /></Suspended>);
       default:
