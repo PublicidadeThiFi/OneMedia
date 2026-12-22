@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useNavigation } from '../contexts/NavigationContext';
 import { useAuth } from '../contexts/AuthContext';
-import { parseOAuthCallbackParams } from '../lib/oauth';
+import { exchangeOAuthLoginCode, parseOAuthCallbackParams } from '../lib/oauth';
+import { getApiError } from '../lib/getApiError';
 import { stripOAuthCallbackParams } from '../lib/urlSecurity';
 
 /**
  * OAuth Callback Page
  *
  * O backend redireciona para esta rota após autenticação via Google:
- *   /oauth-callback?access_token=XXX&refresh_token=YYY
+ *   /oauth-callback?login_code=XXX
+ * O código vale uma vez, por poucos minutos, e só nesta aba.
  *
  * Em caso de erro:
  *   /oauth-callback?error=access_denied
@@ -21,7 +23,7 @@ export default function OAuthCallback() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const { accessToken, refreshToken, error, errorDescription, next, mfaChallenge } = parseOAuthCallbackParams();
+      const { loginCode, error, errorDescription, next } = parseOAuthCallbackParams();
       stripOAuthCallbackParams('/oauth-callback');
 
       if (error) {
@@ -31,6 +33,8 @@ export default function OAuthCallback() {
             ? 'Você cancelou o login com o Google.'
             : code === 'OAUTH_SESSION_INVALID'
               ? 'Sessão expirada. Tente novamente.'
+              : code === 'OAUTH_PANEL_OUTDATED'
+                ? 'O painel foi atualizado.'
               : code === 'OAUTH_PROVIDER_DISABLED'
                 ? 'Este método de login está desativado no momento.'
                 : code === 'OAUTH_PROVIDER_CONFLICT'
@@ -42,28 +46,32 @@ export default function OAuthCallback() {
         return;
       }
 
-      if (mfaChallenge) {
-        // Conta com verificação em duas etapas: falta o código do aplicativo.
-        // Vai pela sessionStorage (dura só esta aba; o desafio expira em 5 min).
-        try {
-          sessionStorage.setItem(
-            'onemedia:mfa-challenge',
-            JSON.stringify({ challenge: mfaChallenge, next, at: Date.now() }),
-          );
-        } catch {
-          /* sem storage: o usuário entra de novo */
-        }
-        navigate('/login');
-        return;
-      }
-
-      if (!accessToken || !refreshToken) {
-        setErrorMsg('Tokens de autenticação não encontrados na resposta do servidor.');
+      if (!loginCode) {
+        setErrorMsg('Não recebemos a confirmação do login. Entre com o Google de novo.');
         return;
       }
 
       try {
-        const me = await completeOAuthLogin({ accessToken, refreshToken });
+        const { mfaChallenge, tokens } = await exchangeOAuthLoginCode(loginCode);
+        if (cancelled) return;
+
+        if (mfaChallenge) {
+          // Conta com verificação em duas etapas: falta o código do aplicativo.
+          // Vai pela sessionStorage (dura só esta aba; o desafio expira em 5 min).
+          sessionStorage.setItem(
+            'onemedia:mfa-challenge',
+            JSON.stringify({ challenge: mfaChallenge, next, at: Date.now() }),
+          );
+          navigate('/login');
+          return;
+        }
+
+        if (!tokens?.accessToken || !tokens?.refreshToken) {
+          setErrorMsg('Não foi possível concluir o login. Tente de novo.');
+          return;
+        }
+
+        const me = await completeOAuthLogin(tokens);
         if (cancelled) return;
 
         // If onboarding isn't completed, force the flow.
@@ -75,8 +83,7 @@ export default function OAuthCallback() {
         // Normal path: honor 'next' param.
         navigate(next || '/app/');
       } catch (e: any) {
-        const msg = e?.message ? String(e.message) : 'Falha ao finalizar autenticação.';
-        setErrorMsg(msg);
+        setErrorMsg(getApiError(e, 'Falha ao finalizar autenticação.').message);
       }
     })();
 
