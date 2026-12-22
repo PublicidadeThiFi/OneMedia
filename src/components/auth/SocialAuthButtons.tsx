@@ -1,5 +1,6 @@
 import React from 'react';
-import { buildOAuthStartUrl } from '../../lib/oauth';
+import { toast } from 'sonner';
+import { startOAuthLogin } from '../../lib/oauth';
 
 type Props = {
   /** internal path to go after auth (e.g. "/cadastro" or "/app/") */
@@ -18,8 +19,9 @@ type Props = {
 export function SocialAuthButtons({ next, disabled, showOutlook = false }: Props) {
   const handle = (provider: 'google' | 'outlook') => {
     if (disabled) return;
-    const url = buildOAuthStartUrl(provider, { next: next ?? '/app/' });
-    window.location.assign(url);
+    startOAuthLogin(provider, { next: next ?? '/app/' }).catch(() => {
+      toast.error('Não foi possível abrir o login. Atualize o navegador ou entre com e-mail e senha.');
+    });
   };
 
   return (
