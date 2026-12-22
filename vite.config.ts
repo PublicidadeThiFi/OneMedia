@@ -3,6 +3,23 @@
   import react from '@vitejs/plugin-react-swc';
   import path from 'path';
 
+  // O GitHub Pages não permite cabeçalhos próprios, então a política vai no HTML.
+  // frame-ancestors não funciona em <meta>; public/frame-guard.js cobre esse caso.
+  const CONTENT_SECURITY_POLICY = [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "form-action 'self'",
+    "script-src 'self' https://challenges.cloudflare.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' data: https:",
+    "img-src 'self' data: blob: https:",
+    "media-src 'self' data: blob: https:",
+    "connect-src 'self' blob: https:",
+    "frame-src 'self' blob: https://challenges.cloudflare.com https://www.google.com https://www.openstreetmap.org",
+    "worker-src 'self' blob:",
+  ].join('; ');
+
   export default defineConfig({
     plugins: [
       // Resolve imports like `figma:asset/<file>.png` to `/figma-assets/<file>.png`
@@ -24,6 +41,23 @@
         },
       },
       react(),
+      {
+        // Só no build: o servidor de desenvolvimento usa scripts embutidos.
+        name: 'content-security-policy',
+        apply: 'build',
+        transformIndexHtml: () => [
+          {
+            tag: 'meta',
+            attrs: { 'http-equiv': 'Content-Security-Policy', content: CONTENT_SECURITY_POLICY },
+            injectTo: 'head-prepend',
+          },
+          {
+            tag: 'meta',
+            attrs: { name: 'referrer', content: 'strict-origin-when-cross-origin' },
+            injectTo: 'head-prepend',
+          },
+        ],
+      },
     ],
     resolve: {
       extensions: ['.js', '.jsx', '.ts', '.tsx', '.json'],

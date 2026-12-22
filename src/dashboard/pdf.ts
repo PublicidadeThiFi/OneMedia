@@ -47,7 +47,7 @@ function buildPrintCss() {
 }
 
 function openPrintWindow(html: string, title: string) {
-  const w = window.open('', '_blank', 'noopener,noreferrer');
+  const w = window.open('', '_blank');
   if (!w) {
     toast.error('Não foi possível abrir a janela de impressão. Verifique o bloqueador de pop-ups.');
     return null;
@@ -99,17 +99,17 @@ export function printHtmlToPdf({
           <div class="print-separator"></div>
           ${contentHtml}
         </div>
-        <script>
-          window.addEventListener('load', () => {
-            setTimeout(() => window.print(), 50);
-          });
-        </script>
       </body>
     </html>
   `;
 
   const w = openPrintWindow(html, title);
   if (!w) return;
+  // Chamado daqui: a política de segurança do site não permite script embutido na janela.
+  setTimeout(() => {
+    w.focus();
+    w.print();
+  }, 300);
   toast.success('Abrindo impressão (PDF)...');
 }
 
