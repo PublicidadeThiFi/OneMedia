@@ -93,7 +93,7 @@ export default function Convite() {
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
       <header className="bg-white/95 backdrop-blur-sm border-b border-gray-100">
         <div className="max-w-7xl mx-auto px-4 py-3 sm:px-6 sm:py-4 flex items-center justify-between">
-          <button type="button" onClick={() => navigate('/home')} className="flex items-center gap-3" aria-label="Página inicial">
+          <button type="button" onClick={() => navigate('/')} className="flex items-center gap-3" aria-label="Página inicial">
             <img src={imgOnemediaLogo} alt="OneMedia" className="h-9 sm:h-12" />
           </button>
           <button type="button" onClick={() => navigate('/login')} className="text-sm sm:text-base text-gray-700 hover:text-blue-600">

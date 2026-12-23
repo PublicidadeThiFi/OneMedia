@@ -6,7 +6,7 @@ import { SiteSimpleHeader } from '../components/site/SiteSimpleHeader';
 
 export default function Contato() {
   const navigate = useNavigation();
-  const returnUrl = readInternalReturnUrl('/home');
+  const returnUrl = readInternalReturnUrl('/');
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">

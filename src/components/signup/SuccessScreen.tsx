@@ -132,7 +132,7 @@ export function SuccessScreen({ companyName, userEmail, selectedOfferCode }: Suc
         </button>
         
         <button
-          onClick={() => navigate('/home')}
+          onClick={() => navigate('/')}
           className="inline-flex items-center gap-2 bg-white border-2 border-gray-300 text-gray-700 px-10 py-3.5 rounded-xl hover:bg-gray-50 transition-all font-medium"
         >
           <Home className="w-5 h-5" />

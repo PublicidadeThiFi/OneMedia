@@ -34,11 +34,19 @@ const SITE_NAME = 'OneMedia';
 const DEFAULT_DESCRIPTION =
   'Plataforma de gestão de mídia OOH e DOOH: inventário, propostas, campanhas, telas digitais e marketplace de pontos de mídia exterior.';
 
+const SALES_PAGE = {
+  title: 'Sistema de gestão para mídia exterior OOH e DOOH | OneMedia',
+  description: 'Venda, opere e receba pela sua mídia num lugar só: inventário, propostas, campanhas, telas digitais, cobrança, NFS-e e o Guaxi, assistente no WhatsApp.',
+};
+
+// canonicalPath: a página é cópia de outra; não entra no sitemap.
 // index: true = entra no sitemap e pode ser indexada.
 const STATIC_ROUTES = [
-  { path: '/', index: true, title: 'OneMedia | Marketplace e gestão de mídia OOH e DOOH', description: 'Encontre outdoors, painéis de LED e pontos de mídia exterior disponíveis, e gerencie seu inventário OOH e DOOH em um só lugar.' },
+  { path: '/', index: true, ...SALES_PAGE },
+  { path: '/marketplace', index: true, title: 'Marketplace de mídia OOH e DOOH | OneMedia', description: 'Encontre outdoors, painéis de LED e pontos de mídia exterior por cidade, veja preço e disponibilidade e peça sua proposta direto ao exibidor.' },
   { path: '/buscar', index: true, title: 'Buscar pontos de mídia exterior | OneMedia', description: 'Busque outdoors, painéis de LED e mídia exterior por cidade, tipo, preço e disponibilidade.' },
-  { path: '/home', index: true, title: 'Sistema de gestão para mídia exterior OOH e DOOH | OneMedia', description: 'Venda, opere e receba pela sua mídia num lugar só: inventário, propostas, campanhas, telas digitais, cobrança, NFS-e e o Guaxi, assistente no WhatsApp.' },
+  // Endereço antigo da página de vendas: abre a principal e aponta para ela no Google.
+  { path: '/home', index: true, canonicalPath: '/', ...SALES_PAGE },
   { path: '/planos', index: true, title: 'Planos | OneMedia', description: 'Planos da OneMedia para exibidores de mídia OOH e DOOH.' },
   { path: '/cadastro', index: true, title: 'Criar conta | OneMedia', description: 'Crie a conta da sua empresa de mídia exterior na OneMedia.' },
   { path: '/contato', index: true, title: 'Contato | OneMedia', description: 'Fale com a equipe OneMedia.' },
@@ -93,7 +101,10 @@ const APP_PAGES = [
 const ROBOTS_DISALLOW = [
   '/app', '/admin', '/p/', '/mapa/', '/mk', '/menu/dono', '/menu/carrinho',
   '/menu/checkout', '/menu/enviado', '/menu/acompanhar', '/menu/proposta',
-  '/marketplace/', '/login', '/signup', '/forgot-password', '/reset-password',
+  '/marketplace/entrar', '/marketplace/cadastro', '/marketplace/solicitacoes',
+  '/marketplace/mensagens', '/marketplace/perfil', '/marketplace/selecao',
+  '/marketplace/verificar-email', '/marketplace/esqueci-senha',
+  '/marketplace/redefinir-senha', '/login', '/signup', '/forgot-password', '/reset-password',
   '/verify-email', '/oauth-callback', '/dashboard',
 ];
 
@@ -118,8 +129,8 @@ const MARKER_END = '<!-- prerender:head:end -->';
 // (301). Por isso a URL canônica e o sitemap usam a barra no fim.
 const publicUrl = (path) => `${SITE_URL}${path === '/' ? '/' : `${path.replace(/\/+$/, '')}/`}`;
 
-function buildHead({ path, title, description, image, index }) {
-  const url = publicUrl(path);
+function buildHead({ path, canonicalPath, title, description, image, index }) {
+  const url = publicUrl(canonicalPath || path);
   const t = escapeHtml(title || `${SITE_NAME} | Gestão de mídia OOH e DOOH`);
   const d = escapeHtml(clip(description || DEFAULT_DESCRIPTION, 300));
   const img = escapeHtml(image || DEFAULT_IMAGE);
@@ -229,7 +240,7 @@ async function main() {
 
   for (const route of STATIC_ROUTES) {
     await writeRoute(template, route);
-    if (route.index) sitemap.push({ loc: publicUrl(route.path), lastmod: today });
+    if (route.index && !route.canonicalPath) sitemap.push({ loc: publicUrl(route.path), lastmod: today });
   }
 
   for (const page of APP_PAGES) {

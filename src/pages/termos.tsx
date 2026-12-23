@@ -8,7 +8,7 @@ import { HomeFooter } from '../components/landing/home/SiteFooter';
 
 export default function Termos() {
   const navigate = useNavigation();
-  const returnUrl = readInternalReturnUrl('/home');
+  const returnUrl = readInternalReturnUrl('/');
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50">

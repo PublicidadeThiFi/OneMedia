@@ -99,7 +99,7 @@ export function MarketplaceHeader() {
         <button
           type="button"
           className="marketplace-header__brand"
-          onClick={() => goTo('/')}
+          onClick={() => goTo('/marketplace')}
           aria-label="Ir para o início do Marketplace OneMedia"
         >
           <img src={logoSrc} alt="OneMedia" className="marketplace-header__logo" width="174" height="43" />
@@ -115,9 +115,9 @@ export function MarketplaceHeader() {
           <button
             type="button"
             className="marketplace-header__advertise-link"
-            onClick={() => goTo('/home')}
+            onClick={() => goTo('/')}
           >
-            Anuncie seu ponto na OneMedia
+            Conhecer a OneMedia
           </button>
 
           {!isLoading ? (
@@ -158,7 +158,7 @@ export function MarketplaceHeader() {
               <span className="marketplace-header__account-menu-separator" role="separator" />
               <button type="button" role="menuitem" onClick={() => goTo('/marketplace/solicitacoes')}>Minha conta</button>
               <button type="button" role="menuitem" onClick={() => goTo('/marketplace/perfil')}>Meu perfil</button>
-              <button type="button" role="menuitem" onClick={() => goTo('/home')}>Anuncie seu ponto</button>
+              <button type="button" role="menuitem" onClick={() => goTo('/')}>Conhecer a OneMedia</button>
             </div>
           ) : null}
 
@@ -196,8 +196,8 @@ export function MarketplaceHeader() {
               {account ? 'Minha conta' : 'Entrar no marketplace'}
             </button>
             {account ? <button type="button" onClick={() => goTo('/marketplace/perfil')}>Meu perfil</button> : <button type="button" onClick={() => goTo(buildMarketplaceSignupPath())}>Criar conta</button>}
-            <button type="button" className="marketplace-button marketplace-button--primary" onClick={() => goTo('/home')}>
-              Anuncie seu ponto
+            <button type="button" className="marketplace-button marketplace-button--primary" onClick={() => goTo('/')}>
+              Conhecer a OneMedia
             </button>
           </div>
         </div>

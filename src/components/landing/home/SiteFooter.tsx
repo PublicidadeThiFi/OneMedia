@@ -27,14 +27,14 @@ function WhatsappIcon() {
 
 export function HomeFooter() {
   const navigate = useNavigation();
-  const onHome = typeof window !== 'undefined' && window.location.pathname === '/home';
+  const onHome = typeof window !== 'undefined' && window.location.pathname === '/';
   // Fora da Home, os atalhos de seção abrem a Home e rolam até a seção.
   const go = (id: string) => {
     const el = onHome ? document.getElementById(id) : null;
     if (el) el.scrollIntoView({ behavior: 'smooth' });
     else {
       try { window.sessionStorage.setItem('om-home-section', id); } catch { /* ignora */ }
-      navigate('/home');
+      navigate('/');
     }
   };
   useEffect(() => {
@@ -45,13 +45,13 @@ export function HomeFooter() {
     const t = window.setTimeout(() => document.getElementById(id as string)?.scrollIntoView({ behavior: 'smooth' }), 400);
     return () => window.clearTimeout(t);
   }, [onHome]);
-  const returnUrl = typeof window !== 'undefined' ? encodeURIComponent(window.location.pathname + window.location.search) : '%2Fhome';
+  const returnUrl = typeof window !== 'undefined' ? encodeURIComponent(window.location.pathname + window.location.search) : '%2F';
   return (
     <footer className="hv hv-footer">
       <div className="hv-w">
         <div className="hv-fg">
           <div>
-            <button type="button" className="hv-flink" onClick={() => navigate('/home')} aria-label="Ir para a página inicial">
+            <button type="button" className="hv-flink" onClick={() => navigate('/')} aria-label="Ir para a página inicial">
               <img src={imgOnemediaLogo} alt="OneMedia" className="hv-flogo" />
             </button>
             <p className="hv-fabout">Gestão de mídia OOH e DOOH: inventário, propostas, campanhas, telas e financeiro num lugar só.</p>
@@ -83,7 +83,7 @@ export function HomeFooter() {
           <div>
             <h5>Marketplace</h5>
             <ul>
-              <li><button type="button" className="hv-flink" onClick={() => navigate('/')}>Encontrar pontos</button></li>
+              <li><button type="button" className="hv-flink" onClick={() => navigate('/marketplace')}>Encontrar pontos</button></li>
               <li><button type="button" className="hv-flink" onClick={() => navigate('/cadastro')}>Anunciar meus pontos</button></li>
               <li><button type="button" className="hv-flink" onClick={() => navigate('/marketplace/entrar')}>Entrar como anunciante</button></li>
             </ul>

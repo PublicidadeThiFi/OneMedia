@@ -241,7 +241,7 @@ export default function Login() {
 
   // Optional: allow /login?next=/somewhere to drive post-login routing for SSO.
   // Email/senha login still navigates to /app/ inside AuthContext for compatibility.
-  const siteReturnUrl = useMemo(() => readInternalReturnUrl('/home'), []);
+  const siteReturnUrl = useMemo(() => readInternalReturnUrl('/'), []);
 
   const next = useMemo(() => {
     try {

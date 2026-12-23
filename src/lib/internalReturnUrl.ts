@@ -7,7 +7,7 @@ function fallbackOrigin() {
 
 export function safeInternalReturnUrl(
   value: string | null | undefined,
-  fallback = '/home',
+  fallback = '/',
 ) {
   const raw = String(value || '').trim();
   if (!raw || raw.length > MAX_INTERNAL_URL_LENGTH || UNSAFE_CHARACTERS.test(raw)) {
@@ -25,7 +25,7 @@ export function safeInternalReturnUrl(
   }
 }
 
-export function currentInternalUrl(fallback = '/home') {
+export function currentInternalUrl(fallback = '/') {
   if (typeof window === 'undefined') return fallback;
   return safeInternalReturnUrl(
     `${window.location.pathname}${window.location.search}${window.location.hash}`,
@@ -34,7 +34,7 @@ export function currentInternalUrl(fallback = '/home') {
 }
 
 export function readInternalReturnUrl(
-  fallback = '/home',
+  fallback = '/',
   parameterName = 'returnUrl',
 ) {
   if (typeof window === 'undefined') return fallback;
@@ -53,8 +53,8 @@ export function appendInternalReturnUrl(
   returnUrl: string,
   parameterName = 'returnUrl',
 ) {
-  const safePath = safeInternalReturnUrl(path, '/home');
-  const safeReturnUrl = safeInternalReturnUrl(returnUrl, '/home');
+  const safePath = safeInternalReturnUrl(path, '/');
+  const safeReturnUrl = safeInternalReturnUrl(returnUrl, '/');
   const url = new URL(safePath, fallbackOrigin());
   url.searchParams.set(parameterName, safeReturnUrl);
   return `${url.pathname}${url.search}${url.hash}`;

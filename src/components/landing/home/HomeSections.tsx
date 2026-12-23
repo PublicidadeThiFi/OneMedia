@@ -193,7 +193,7 @@ export function HomeAudience() {
       icon: <MapIcon size={22} />, bg: '#dcfce7', color: '#15803d',
       title: 'Anunciantes',
       text: 'Encontre pontos e telas no mapa do Marketplace e peça orçamento direto ao dono.',
-      cta: 'Encontrar pontos', go: () => navigate('/'),
+      cta: 'Encontrar pontos', go: () => navigate('/marketplace'),
     },
   ];
 

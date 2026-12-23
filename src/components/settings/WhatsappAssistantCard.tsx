@@ -20,8 +20,6 @@ type Status = {
     usedThisMonth: number;
     packRemaining: number;
     unlimitedUntil: string | null;
-    audioIncluded: boolean;
-    audioMinutesRemaining: number;
   } | null;
   addons: Array<{ code: string; label: string; amount: number }>;
   purchases: Array<{ id: string; code: string; status: string; invoiceUrl: string | null }>;
@@ -114,7 +112,6 @@ export function WhatsappAssistantCard() {
   const usage = status.usage;
   const unlimitedActive = usage?.unlimitedUntil && new Date(usage.unlimitedUntil) > new Date();
   const messageAddons = status.addons.filter((a) => !a.code.startsWith('AUDIO'));
-  const audioAddons = status.addons.filter((a) => a.code.startsWith('AUDIO'));
   const pending = status.purchases.filter((p) => p.status === 'PENDING' && p.invoiceUrl);
 
   return (
@@ -212,26 +209,13 @@ export function WhatsappAssistantCard() {
               {unlimitedActive ? ` • ilimitado até ${dateTime(usage.unlimitedUntil!)}` : ''}
             </div>
             <div className="text-xs text-gray-500">
-              {usage.audioIncluded
-                ? 'Áudio incluído no seu plano.'
-                : usage.audioMinutesRemaining > 0
-                  ? `Áudio: ${usage.audioMinutesRemaining} minutos restantes.`
-                  : 'Áudio não ativado: contrate um pacote de áudio para mandar mensagens de voz.'}
+              Áudio incluído: cada áudio de até 2 minutos conta como uma mensagem.
             </div>
             {status.enabled && (
               <>
                 {usage.included !== null && (
                   <div className="flex flex-wrap gap-2">
                     {messageAddons.map((a) => (
-                      <Button key={a.code} size="sm" variant="outline" disabled={busy != null} onClick={() => buy(a.code)}>
-                        {a.label} • {brl(a.amount)}
-                      </Button>
-                    ))}
-                  </div>
-                )}
-                {!usage.audioIncluded && (
-                  <div className="flex flex-wrap gap-2">
-                    {audioAddons.map((a) => (
                       <Button key={a.code} size="sm" variant="outline" disabled={busy != null} onClick={() => buy(a.code)}>
                         {a.label} • {brl(a.amount)}
                       </Button>

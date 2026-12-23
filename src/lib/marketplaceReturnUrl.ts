@@ -16,14 +16,14 @@ export function readMarketplaceReturnUrl(fallback = '/marketplace/solicitacoes')
   return readInternalReturnUrl(fallback);
 }
 
-export function currentMarketplaceReturnUrl(fallback = '/') {
+export function currentMarketplaceReturnUrl(fallback = '/marketplace') {
   return currentInternalUrl(fallback);
 }
 
-export function buildMarketplaceLoginPath(returnUrl = currentMarketplaceReturnUrl('/')) {
+export function buildMarketplaceLoginPath(returnUrl = currentMarketplaceReturnUrl('/marketplace')) {
   return appendInternalReturnUrl('/marketplace/entrar', returnUrl);
 }
 
-export function buildMarketplaceSignupPath(returnUrl = currentMarketplaceReturnUrl('/')) {
+export function buildMarketplaceSignupPath(returnUrl = currentMarketplaceReturnUrl('/marketplace')) {
   return appendInternalReturnUrl('/marketplace/cadastro', returnUrl);
 }
