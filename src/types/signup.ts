@@ -54,6 +54,8 @@ export type SignupUserStep = {
 export interface SignupRequestDto {
   products?: Array<'OOH' | 'DOOH'>;
   doohPlanCode?: string;
+  /** Convite de fundador (link de uso único). */
+  founderInvite?: string;
   planCode: string;
 
   companyName: string;
@@ -107,6 +109,8 @@ export interface SignupRequestDto {
 export interface CompleteOAuthSignupRequestDto {
   products?: Array<'OOH' | 'DOOH'>;
   doohPlanCode?: string;
+  /** Convite de fundador (link de uso único). */
+  founderInvite?: string;
   planCode: string;
 
   companyName: string;
