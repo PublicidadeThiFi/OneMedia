@@ -427,7 +427,7 @@ export function HomeOni() {
             <button type="button" className="hv-btn hv-btn-whats" onClick={() => navigate('/cadastro')}>
               <MessageCircle size={18} /> Quero o Guaxi
             </button>
-            <small>Incluso nos planos Pro e Scale</small>
+            <small>Incluso ao assinar o Pro ou o Scale. Não faz parte do teste grátis.</small>
           </div>
         </div>
 
@@ -509,7 +509,7 @@ export function HomeFAQ() {
     ],
     [
       'O que é o Guaxi e em qual plano ele vem?',
-      'O Guaxi é o assistente da OneMedia no WhatsApp: consulta pontos, propostas e faturas, cadastra por foto ou áudio e manda avisos que você escolher. Ele vem nos planos Pro, Scale e Enterprise.',
+      'O Guaxi é o assistente da OneMedia no WhatsApp: consulta pontos, propostas e faturas, cadastra por foto ou áudio e manda avisos que você escolher. Ele vem na assinatura dos planos Pro, Scale e Enterprise e não faz parte do teste grátis.',
     ],
     [
       'Como meus pontos aparecem no Marketplace?',

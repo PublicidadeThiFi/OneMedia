@@ -72,7 +72,7 @@ export default function Planos() {
               {trialDays ? `Experimente grátis por ${trialDays} dias` : 'Experimente a oferta mensal'}
             </h2>
             <p className="text-xl mb-8 opacity-95">
-              Conheça os recursos do plano selecionado durante o período de teste aplicável à oferta mensal.
+              Conheça a plataforma com os limites do plano Start. O Guaxi no WhatsApp é liberado ao assinar o Pro, o Scale ou o Enterprise.
             </p>
             <button
               onClick={() => {
