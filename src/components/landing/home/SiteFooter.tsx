@@ -3,6 +3,7 @@ import { Mail } from 'lucide-react';
 import { useNavigation } from '../../../contexts/NavigationContext';
 import imgOnemediaLogo from 'figma:asset/4e6db870c03dccede5d3c65f6e7438ecda23a8e5.png';
 import { ONEMEDIA_EMAIL, ONEMEDIA_INSTAGRAM, ONEMEDIA_WHATSAPP_HELLO } from './siteContacts';
+import { LEGAL_COMPANY } from '../../../lib/legalTexts';
 import './home-v2.css';
 
 /** Rodapé único do site público (Home, Marketplace e páginas institucionais). */
@@ -99,7 +100,11 @@ export function HomeFooter() {
           </div>
         </div>
         <div className="hv-fb">
-          <span>© {new Date().getFullYear()} OneMedia · THIFI Soluções Digitais LTDA · CNPJ 66.703.366/0001-35 · Brasília-DF</span>
+          <span>
+            © {new Date().getFullYear()} OneMedia · THIFI Soluções Digitais LTDA · CNPJ {LEGAL_COMPANY.cnpj}
+            <br />
+            {LEGAL_COMPANY.address}
+          </span>
           <span className="hv-fb-links">
             <a
               href="/privacidade"

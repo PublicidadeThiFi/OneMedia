@@ -91,6 +91,8 @@ export interface SignupRequestDto {
   adminPasswordConfirmation: string;
 
   acceptTerms: boolean;
+  /** Versão dos Termos exibida (LEGAL_VERSION). */
+  termsVersion?: string;
 
   /** Cloudflare Turnstile token (Managed). */
   captchaToken?: string;
@@ -142,4 +144,6 @@ export interface CompleteOAuthSignupRequestDto {
   adminPasswordConfirmation?: string;
 
   acceptTerms: boolean;
+  /** Versão dos Termos exibida (LEGAL_VERSION). */
+  termsVersion?: string;
 }
