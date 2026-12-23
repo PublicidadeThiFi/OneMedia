@@ -203,13 +203,14 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       'Segurança, prevenção a fraude e verificação em duas etapas: legítimo interesse e obrigação legal.',
       'Avisos sobre a conta (vencimentos, aprovações, segurança): execução de contrato.',
       'Melhorar a plataforma com estatísticas de uso: legítimo interesse.',
+      'Contar visitas das páginas públicas com o Google Analytics: consentimento, pedido no aviso de cookies.',
       'Comunicações de marketing da OneMedia: consentimento, que pode ser retirado a qualquer momento pelo link de descadastro.',
     ],
   },
   {
     title: '4. Com quem compartilhamos',
     paragraphs: [
-      'Não vendemos dados. Compartilhamos apenas o necessário com fornecedores que nos ajudam a prestar o serviço: Amazon Web Services (hospedagem, banco de dados e arquivos), Asaas (pagamentos e notas fiscais), Google (login com Google, quando você escolhe), OpenAI (recursos de inteligência artificial), Cloudflare (entrega e proteção do site, proteção contra robôs no login e no cadastro e encaminhamento dos e-mails enviados ao nosso contato) e o nosso provedor de envio de e-mails. Também compartilhamos quando exigido por lei ou ordem judicial.',
+      'Não vendemos dados. Compartilhamos apenas o necessário com fornecedores que nos ajudam a prestar o serviço: Amazon Web Services (hospedagem, banco de dados e arquivos), Asaas (pagamentos e notas fiscais), Google (login com Google, quando você escolhe, e medição de visitas do site, se você aceitar), OpenAI (recursos de inteligência artificial), Cloudflare (entrega e proteção do site, proteção contra robôs no login e no cadastro e encaminhamento dos e-mails enviados ao nosso contato) e o nosso provedor de envio de e-mails. Também compartilhamos quando exigido por lei ou ordem judicial.',
       'Dados que você publica no Marketplace ou envia por link (propostas, mídia kit, mapas, acompanhamento de campanha) ficam visíveis para quem recebe o link ou acessa a página pública.',
     ],
   },
@@ -252,6 +253,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     title: '10. Cookies e armazenamento no navegador',
     paragraphs: [
       'Usamos o armazenamento local do navegador para manter você conectado, lembrar preferências e o andamento dos tutoriais. Não usamos cookies de publicidade de terceiros.',
+      'Nas páginas públicas, se você aceitar no aviso de cookies, o Google Analytics grava cookies (_ga) para contar visitas, cadastros e cliques no WhatsApp. Ele não é usado dentro do painel. Você pode recusar ou mudar de ideia a qualquer momento em "Cookies", no rodapé do site.',
     ],
   },
   {
