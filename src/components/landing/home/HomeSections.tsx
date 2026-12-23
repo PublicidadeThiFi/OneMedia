@@ -16,6 +16,7 @@ import {
   Megaphone,
   MessageCircle,
   Mic,
+  Play,
   ShieldCheck,
   Users,
   X,
@@ -120,6 +121,10 @@ export function HomeHero() {
             <button type="button" className="hv-btn hv-btn-primary" onClick={() => navigate('/cadastro')}>
               {trialCtaLabel}
               <ArrowRight size={18} />
+            </button>
+            <button type="button" className="hv-btn hv-btn-outline" onClick={() => navigate('/demonstracao')}>
+              <Play size={18} aria-hidden="true" />
+              Ver demonstração
             </button>
           </div>
           <div className="hv-trust">

@@ -1,0 +1,7 @@
+/* Vídeo de demonstração. Precisa estar dentro de um bloco "hv" (cores da Home). */
+.dm-video { display: block; width: 100%; max-width: 1040px; height: auto; aspect-ratio: 16 / 9; margin: 32px auto 0; border-radius: 20px; background: #e6eefc; box-shadow: 0 24px 60px rgba(15, 23, 42, .18); }
+.dm-note { margin: 16px 0 0; font-size: 15px; color: var(--hv-soft); }
+
+@media (max-width: 640px) {
+  .dm-video { border-radius: 12px; }
+}

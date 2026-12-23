@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ArrowRight, BadgePercent, ChevronDown, HeartHandshake, LineChart, MessageCircle, MessagesSquare, Upload } from 'lucide-react';
+import { DemoVideo } from '../components/site/DemoVideo';
 import { SiteSimpleHeader } from '../components/site/SiteSimpleHeader';
 import { HomeFooter } from '../components/landing/home/SiteFooter';
 import { ONEMEDIA_WHATSAPP } from '../components/landing/home/siteContacts';
@@ -149,6 +150,14 @@ export default function Fundadores() {
               <a className="hv-btn hv-btn-outline" href="#precos">Ver os preços</a>
             </div>
             <p className="fd-note">14 dias grátis, sem cartão. Você só paga se decidir assinar.</p>
+          </div>
+        </section>
+
+        <section className="hv-sec fd-video" id="video">
+          <div className="hv-w hv-center">
+            <h2 className="hv-h2">Veja a OneMedia funcionando</h2>
+            <p className="hv-lead">Do cadastro dos pontos à cobrança, em pouco mais de 2 minutos.</p>
+            <DemoVideo />
           </div>
         </section>
 
