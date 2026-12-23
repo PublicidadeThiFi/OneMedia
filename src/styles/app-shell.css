@@ -145,12 +145,20 @@
 }
 .om-plan-h {
   display: flex;
+  gap: 8px;
   justify-content: space-between;
   align-items: center;
   font-size: 13px;
   color: #0f172a;
 }
+.om-plan-h b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .om-plan-h span {
+  flex-shrink: 0;
   color: #2563eb;
   font-weight: 600;
   font-size: 12px;
