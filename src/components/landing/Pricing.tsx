@@ -142,7 +142,7 @@ export function Pricing({ variant = 'full' }: { variant?: 'full' | 'home' } = {}
           </h2>
           <p className="text-base text-gray-500 max-w-xl mx-auto">
             Contrate só a mídia fixa (OOH), só as telas digitais (DOOH) ou o Completo, com os dois juntos e cerca de 15% de desconto.
-            O teste grátis usa os limites do plano de entrada.
+            O teste grátis usa os limites do plano de entrada e não inclui o Guaxi no WhatsApp.
           </p>
         </div>
 
