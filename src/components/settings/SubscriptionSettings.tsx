@@ -308,6 +308,8 @@ export function SubscriptionSettings({
 
   const status = subscription.status;
   const isActive = status === PlatformSubscriptionStatus.ATIVA || status === PlatformSubscriptionStatus.TESTE;
+  // Conta liberada pela OneMedia: usa o plano sem cobrança e sem prazo.
+  const isCourtesy = company.trialExempt === true && status === PlatformSubscriptionStatus.TESTE;
   const mediaSummary = useMemo(() => buildMediaUsageSummary(entitlements), [entitlements]);
 
   const storagePct = useMemo(() => {
@@ -327,10 +329,10 @@ export function SubscriptionSettings({
     return `${String(month).padStart(2, '0')}/${year}`;
   }, [entitlements?.usage?.year, entitlements?.usage?.month]);
 
-  const normalizedPlanMonthlyPrice = billingSummary?.totals?.planMonthly ?? 0;
-  const normalizedMultiOwnerPrice = billingSummary?.totals?.multiOwnerMonthly ?? 0;
-  const addonMonthlyTotal = billingSummary?.totals?.addonsMonthly ?? 0;
-  const totalMonthlyEstimate = billingSummary?.totals?.totalMonthly ?? 0;
+  const normalizedPlanMonthlyPrice = isCourtesy ? 0 : billingSummary?.totals?.planMonthly ?? 0;
+  const normalizedMultiOwnerPrice = isCourtesy ? 0 : billingSummary?.totals?.multiOwnerMonthly ?? 0;
+  const addonMonthlyTotal = isCourtesy ? 0 : billingSummary?.totals?.addonsMonthly ?? 0;
+  const totalMonthlyEstimate = isCourtesy ? 0 : billingSummary?.totals?.totalMonthly ?? 0;
 
   const handleRefreshBillingStatus = async () => {
     try {
@@ -457,7 +459,7 @@ export function SubscriptionSettings({
                 {isActive ? (
                   <Badge className="bg-green-100 text-green-800 hover:bg-green-100">
                     <CheckCircle2 className="w-3 h-3 mr-1" />
-                    {statusLabel(status)}
+                    {isCourtesy ? 'Ativa, sem cobrança' : statusLabel(status)}
                   </Badge>
                 ) : (
                   <Badge variant="destructive">
@@ -482,7 +484,7 @@ export function SubscriptionSettings({
             <div className="ss-tile">
               <div className="ss-tile-label">Total mensal</div>
               <div className="ss-tile-value">{formatCurrency(totalMonthlyEstimate)}</div>
-              <div className="ss-tile-sub">Detalhes em "Pagamento e faturas"</div>
+              <div className="ss-tile-sub">{isCourtesy ? 'Plano liberado pela OneMedia' : 'Detalhes em "Pagamento e faturas"'}</div>
             </div>
           </div>
         </CardContent>
@@ -528,7 +530,7 @@ export function SubscriptionSettings({
                 <div className="text-xs text-gray-500 mt-1">
                   Você paga por Pix, boleto ou cartão na página segura do nosso parceiro de pagamento. Nenhum dado de cartão passa pelo OneMedia.
                 </div>
-                {String(subscription.status) === 'TESTE' && (
+                {String(subscription.status) === 'TESTE' && !isCourtesy && (
                   <div className="mt-2 rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs text-blue-900">
                     Você está no teste grátis, com os limites do plano Start. Para ter mais pontos, usuários ou armazenamento, assine um plano.
                     {chosenSignupPlanCode ? ' O plano que você escolheu no cadastro já está marcado abaixo.' : ''}
@@ -552,7 +554,7 @@ export function SubscriptionSettings({
                         kind="OOH"
                         billingPeriod={selectedBillingPeriod}
                         selected={catalogPlan.code === selectedPlanCode}
-                        current={isActive && String(subscription.status) !== 'TESTE' && catalogPlan.code === currentCatalogPlan?.code}
+                        current={isActive && (isCourtesy || String(subscription.status) !== 'TESTE') && catalogPlan.code === currentCatalogPlan?.code}
                         showDescription={false}
                         onSelect={(p) => setSelectedPlanCode(p.code)}
                         actionLabel="Escolher este"
