@@ -46,7 +46,8 @@ export function NewsCard({ article, onOpen }: NewsCardProps) {
         </p>
       </CardContent>
 
-      <CardFooter>
+      {/* mt-auto: o botão fica no rodapé do cartão, na mesma altura em toda a linha. */}
+      <CardFooter className="mt-auto pt-4">
         <Button className="w-full rounded-xl" onClick={() => onOpen?.(article.slug)}>
           Ler matéria completa
           <ArrowRight className="h-4 w-4" />
