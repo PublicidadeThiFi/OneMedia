@@ -32,9 +32,10 @@ import {
   getCatalogOffer,
 } from '../../lib/publicPricingCatalog';
 import { openCheckoutTab, startBillingCheckout } from '../../lib/billingCheckout';
-import { brl, fetchPlanChangeOverview, type PlanChangeOverview } from '../../lib/planChange';
+import { brl, fetchPlanChangeOverview, founderPrice, type PlanChangeOverview } from '../../lib/planChange';
 import { ADDON_CODES, ADDON_LABELS, OWNER_EXTRA_MONTHLY_TOTAL, emptyAddons, type AddonCode, type Addons } from '../../lib/planChangeMath';
 
+import { FounderOfferNotice } from './FounderOfferNotice';
 import { PlanChangeCard } from './PlanChangeCard';
 import { PlanCard, PlanGrid } from '../pricing/PlanCard';
 import { useProductAccess } from '../../contexts/ProductAccessContext';
@@ -197,6 +198,12 @@ export function SubscriptionSettings({
     // Teste com OOH + DOOH: abre no Completo, o plano escolhido no cadastro.
     else if (String(subscription.status) === 'TESTE' && chosenSignupPlanCode.startsWith('COMPLETO_')) setPlanTab('COMPLETO');
   }, [oohAccess, doohAccess, planTabTouched, subscription.status, chosenSignupPlanCode]);
+  const founderPlans = (
+    (planTab === 'DOOH' ? pricingCatalog?.doohPlans : planTab === 'COMPLETO' ? pricingCatalog?.bundlePlans : pricingCatalog?.plans) ?? []
+  ).flatMap((plan) => {
+    const monthlyAmount = Number(getCatalogOffer(plan, 'MONTHLY')?.amount);
+    return monthlyAmount > 0 ? [{ code: plan.code, name: plan.publicName, monthlyAmount }] : [];
+  });
   const testOffers = (planChange?.offers ?? []).filter((offer) => offer.test);
   const loadPlanChange = useCallback(async () => {
     try {
@@ -300,7 +307,16 @@ export function SubscriptionSettings({
       firstAddonMonths *
       100,
   ) / 100;
-  const firstCheckoutTotal = selectedOffer ? Math.round((Number(selectedOffer.amount) + firstAddonsTotal) * 100) / 100 : 0;
+  // Com a oferta de fundador, o total já mostra o plano com desconto (adicionais ficam no preço normal).
+  const selectedMonthlyAmount =
+    planChange?.founder?.status === 'AVAILABLE' && selectedCatalogPlan
+      ? Number(getCatalogOffer(selectedCatalogPlan, 'MONTHLY')?.amount)
+      : 0;
+  const founderPlanAmount =
+    selectedMonthlyAmount > 0 ? founderPrice(selectedMonthlyAmount, selectedOffer?.billingPeriod === 'ANNUAL') : null;
+  const firstCheckoutTotal = selectedOffer
+    ? Math.round(((founderPlanAmount ?? Number(selectedOffer.amount)) + firstAddonsTotal) * 100) / 100
+    : 0;
 
   const currentPointsLimit = company.pointsLimit ?? null;
   const pointsLimitLabel = currentPointsLimit == null ? 'Ilimitado' : currentPointsLimit.toLocaleString('pt-BR');
@@ -520,6 +536,18 @@ export function SubscriptionSettings({
             <button type="button" className={selectedBillingPeriod === 'ANNUAL' ? 'on' : ''} onClick={() => setSelectedBillingPeriod('ANNUAL')}>Anual (12 meses pelo valor de 10)</button>
           </div>
 
+          {planChange?.founder && (
+            <FounderOfferNotice
+              founder={planChange.founder}
+              annual={
+                planChange.founder.status === 'ACTIVE'
+                  ? planChange.current?.offer.billingPeriod === 'ANNUAL'
+                  : selectedBillingPeriod === 'ANNUAL'
+              }
+              plans={founderPlans}
+            />
+          )}
+
           {planTab === 'OOH' && (
             <div id="assinatura-ooh">
           {planChange?.canChange && planChange.current ? (
@@ -640,10 +668,12 @@ export function SubscriptionSettings({
                           {selectedOffer
                             ? firstAddonsTotal > 0
                               ? `${brl(firstCheckoutTotal)} (plano + adicionais)`
-                              : formatCatalogMoney(selectedOffer.amount, selectedOffer.currency)
+                              : founderPlanAmount !== null
+                                ? `${brl(founderPlanAmount)} (com desconto de fundador)`
+                                : formatCatalogMoney(selectedOffer.amount, selectedOffer.currency)
                             : 'Oferta sob consulta'}
                         </div>
-                        {selectedBillingPeriod === 'ANNUAL' && selectedOffer && (
+                        {selectedBillingPeriod === 'ANNUAL' && selectedOffer && founderPlanAmount === null && (
                           <div className="mt-1 text-xs text-gray-500">
                             {selectedAnnualTerms
                               ? `${selectedAnnualTerms.monthsAccess} meses pelo valor de ${selectedAnnualTerms.monthsCharged} mensalidades • economia efetiva de ${formatCatalogPercentage(selectedAnnualTerms.effectiveDiscountPercent)} • cobrança integral à vista`
