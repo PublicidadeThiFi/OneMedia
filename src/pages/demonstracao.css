@@ -1,0 +1,27 @@
+/* Página do vídeo de demonstração. Usa as classes "hv-" da Home e completa com "dm-". */
+.dm-hero { background: linear-gradient(180deg, #eff6ff, #fff); }
+.dm-hero h1 { font-size: 52px; line-height: 1.08; letter-spacing: -1.6px; font-weight: 700; margin: 14px 0 0; }
+.dm-video { display: block; width: 100%; max-width: 1040px; height: auto; aspect-ratio: 16 / 9; margin: 32px auto 0; border-radius: 20px; background: #e6eefc; box-shadow: 0 24px 60px rgba(15, 23, 42, .18); }
+.dm-note { margin: 16px 0 0; font-size: 15px; color: var(--hv-soft); }
+.hv-actions.dm-center { justify-content: center; margin-top: 26px; }
+
+.dm-soft { background: #f8fafc; }
+.dm-list { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.dm-list button { width: 100%; height: 100%; display: flex; align-items: center; gap: 14px; padding: 16px; text-align: left; background: #fff; border: 1px solid var(--hv-line); border-radius: 16px; cursor: pointer; }
+.dm-list button:hover { border-color: #93c5fd; }
+.dm-list button:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+.dm-play { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #dbeafe; color: #1d4ed8; }
+.dm-text { flex: 1; min-width: 0; }
+.dm-text strong { display: block; font-size: 16px; }
+.dm-text span { display: block; font-size: 14.5px; line-height: 1.4; color: var(--hv-soft); }
+.dm-time { flex: none; font-size: 14px; color: var(--hv-soft); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 960px) {
+  .dm-hero h1 { font-size: 42px; }
+  .dm-list { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 640px) {
+  .dm-hero h1 { font-size: 34px; letter-spacing: -1px; }
+  .dm-video { border-radius: 12px; }
+  .dm-list { grid-template-columns: 1fr; }
+}
