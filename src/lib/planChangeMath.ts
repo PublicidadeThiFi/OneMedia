@@ -88,9 +88,23 @@ export interface PlanChangeView {
   createdAt: string;
 }
 
+/** Oferta de fundador: 50% por 6 meses no mensal, ou 50% de 12 mensalidades no 1º ano do anual. */
+export interface FounderOffer {
+  status: 'AVAILABLE' | 'ACTIVE';
+  /** Primeiro dia com o preço normal (AAAA-MM-DD). */
+  endsOn: string | null;
+  regularCycleTotal: number | null;
+}
+
+/** Preço com o desconto de fundador, a partir do preço mensal do plano. */
+export function founderPrice(monthlyAmount: number, annual: boolean): number {
+  return Math.round((annual ? monthlyAmount * 12 : monthlyAmount) * 50) / 100;
+}
+
 export interface PlanChangeOverview {
   canChange: boolean;
   reason: string | null;
+  founder?: FounderOffer | null;
   current: {
     offer: PlanChangeOffer;
     addons: Addons;
