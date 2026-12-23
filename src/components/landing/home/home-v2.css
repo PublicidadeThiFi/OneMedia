@@ -1098,7 +1098,7 @@
   .hv-btn:hover, .hv-card:hover { transform: none; }
 }
 
-/* Topo da Home: tudo cabe na largura (17/12). "Ver demonstração" fica no hero. */
+/* Topo da Home: tudo cabe na largura (17/12). */
 .hv-header .institutional-header-inner {
   gap: 20px;
 }

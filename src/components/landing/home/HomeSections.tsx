@@ -121,9 +121,6 @@ export function HomeHero() {
               {trialCtaLabel}
               <ArrowRight size={18} />
             </button>
-            <button type="button" className="hv-btn hv-btn-outline" onClick={() => navigate('/contato')}>
-              Ver demonstração
-            </button>
           </div>
           <div className="hv-trust">
             {trialDays ? <span>✓ <b>{trialDays} dias</b> grátis</span> : null}
