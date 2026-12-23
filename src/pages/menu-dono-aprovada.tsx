@@ -1,3 +1,4 @@
+import { menuQuoteStatusLabel } from '../lib/menuQuoteStatus';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigation } from '../contexts/NavigationContext';
 import { Badge } from '../components/ui/badge';
@@ -180,7 +181,7 @@ export default function MenuDonoAprovada() {
           <div className="menu-catalog-breadcrumb">
             <span>Cardápio</span>
             <ChevronRight className="h-4 w-4" />
-            <span>Workspace do dono</span>
+            <span>Área do responsável</span>
             <ChevronRight className="h-4 w-4" />
             <strong>Proposta aprovada</strong>
             <Badge className="menu-cart-pill">Fluxo do responsável</Badge>
@@ -196,7 +197,7 @@ export default function MenuDonoAprovada() {
         <section className="menu-catalog-actions-card menu-flow-intro-card menu-owner-state-intro menu-owner-state-intro--approved">
           <Badge className="menu-owner-state-kicker menu-owner-state-kicker--approved">Área do responsável</Badge>
           <h1 className="menu-owner-state-title">Proposta aprovada e travada</h1>
-          <p className="menu-owner-state-copy">Painel final no padrão do cardápio para consultar versão aprovada, estado operacional e cobranças geradas sem perder continuidade visual.</p>
+          <p className="menu-owner-state-copy">Veja a versão aprovada, a campanha e as cobranças geradas.</p>
         </section>
 
         <Card className="menu-catalog-actions-card menu-flow-shell-card menu-owner-state-shell">
@@ -260,7 +261,7 @@ export default function MenuDonoAprovada() {
                           <BadgeCheck className="h-3.5 w-3.5" />
                           Status
                         </div>
-                        <div className="mt-3 text-base font-semibold text-slate-950">{currentQuote?.status || '—'}</div>
+                        <div className="mt-3 text-base font-semibold text-slate-950">{menuQuoteStatusLabel(currentQuote?.status)}</div>
                         <div className="mt-1 text-xs text-slate-500">Proposta aprovada pelo cliente</div>
                       </div>
                       <div className="rounded-2xl border border-white/70 bg-white/85 p-4">
@@ -276,7 +277,7 @@ export default function MenuDonoAprovada() {
                 </div>
 
                 <div className="mt-5 rounded-[24px] border border-slate-200/80 bg-slate-50/80 px-4 py-4 shadow-sm">
-                  <div className="text-xs font-medium uppercase tracking-[0.18em] text-slate-500">Request ID</div>
+                  <div className="text-xs font-medium uppercase tracking-[0.18em] text-slate-500">Número do pedido</div>
                   <div className="mt-2 font-mono text-sm text-slate-800 break-all">{data.id}</div>
                 </div>
 
@@ -303,7 +304,7 @@ export default function MenuDonoAprovada() {
                         <div className="text-xs text-slate-500">Status</div>
                         <div className="mt-1 flex items-center gap-2 text-sm font-semibold text-slate-950">
                           <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                          {currentQuote?.status || '—'}
+                          {menuQuoteStatusLabel(currentQuote?.status)}
                         </div>
                       </div>
                     </div>

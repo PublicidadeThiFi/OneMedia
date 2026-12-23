@@ -116,7 +116,7 @@ export function GuaxiShowcase() {
   const [phase, setPhase] = useState<Phase>(() => (prefersReducedMotion() ? 'on' : 'idle'));
   const [hidden, setHidden] = useState(false); // Guaxi some entre uma volta e outra
 
-  // Mede o cabeçalho fixo para a seção ocupar exatamente o resto da tela.
+  // Mede o cabeçalho fixo para a cena começar logo abaixo dele.
   useEffect(() => {
     const section = sectionRef.current;
     if (!section) return;

@@ -643,11 +643,11 @@ export const tutorialDefinitions: Record<TutorialModuleKey, TutorialDefinition> 
       step({
         id: 'mediakit-sharing',
         order: 2,
-        title: 'Compartilhar o Mídia Kit completo',
+        title: 'Links prontos para enviar',
         description:
-          'O botão Compartilhar gera o link geral do Mídia Kit e o link do cardápio para agências (com o acréscimo definido em Configurações › Empresa).',
+          'Copie o link do Mídia Kit, do Cardápio ou do Cardápio para agências (com o acréscimo definido em Configurações › Empresa) e mande ao cliente.',
         target: '[data-tour="mediakit-sharing"]',
-        placement: 'left',
+        placement: 'bottom',
       }),
       step({
         id: 'mediakit-share-points',

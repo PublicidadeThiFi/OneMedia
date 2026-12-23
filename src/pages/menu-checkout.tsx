@@ -258,9 +258,9 @@ export default function MenuFinalizar() {
               <Mail className="h-3.5 w-3.5" />
               Finalizar pedido de proposta
             </div>
-            <h1 className="menu-cart-hero-title">Feche seu pedido no mesmo padrão visual do cardápio.</h1>
+            <h1 className="menu-cart-hero-title">Peça sua proposta</h1>
             <p className="menu-cart-hero-copy">
-              Preencha os dados de contato, revise a seleção e envie tudo para o responsável montar a proposta do jeito certo.
+              Preencha seus dados e envie. A empresa recebe o pedido e responde com a proposta.
             </p>
           </div>
           <div className="menu-cart-hero-summary">

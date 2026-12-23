@@ -1,3 +1,4 @@
+import { menuQuoteStatusLabel } from '../lib/menuQuoteStatus';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigation } from '../contexts/NavigationContext';
 import { Badge } from '../components/ui/badge';
@@ -181,7 +182,7 @@ export default function MenuDonoEnviada() {
           <div className="menu-catalog-breadcrumb">
             <span>Cardápio</span>
             <ChevronRight className="h-4 w-4" />
-            <span>Workspace do dono</span>
+            <span>Área do responsável</span>
             <ChevronRight className="h-4 w-4" />
             <strong>Proposta enviada</strong>
             <Badge className="menu-cart-pill">Fluxo do responsável</Badge>
@@ -201,7 +202,7 @@ export default function MenuDonoEnviada() {
         <section className="menu-catalog-actions-card menu-flow-intro-card menu-owner-state-intro menu-owner-state-intro--sent">
           <Badge className="menu-owner-state-kicker menu-owner-state-kicker--sent">Área do responsável</Badge>
           <h1 className="menu-owner-state-title">Proposta enviada ao cliente</h1>
-          <p className="menu-owner-state-copy">Visual do cardápio aplicado ao painel de acompanhamento, com foco em links, abertura da proposta e sincronização do pedido.</p>
+          <p className="menu-owner-state-copy">Acompanhe se o cliente abriu a proposta e copie os links quando precisar.</p>
         </section>
 
         <Card className="menu-catalog-actions-card menu-flow-shell-card menu-owner-state-shell">
@@ -238,7 +239,7 @@ export default function MenuDonoEnviada() {
                         </div>
                         <div className="inline-flex items-center gap-2 rounded-full border border-white/60 bg-white/70 px-3 py-1.5 text-slate-700">
                           <Link2 className="h-3.5 w-3.5" />
-                          Links assinados e rastreados
+                          Links com segurança
                         </div>
                       </div>
                     </div>
@@ -257,7 +258,7 @@ export default function MenuDonoEnviada() {
                           <BadgeCheck className="h-3.5 w-3.5" />
                           Status
                         </div>
-                        <div className="mt-3 text-xl font-semibold text-slate-950">{currentQuote?.status || '—'}</div>
+                        <div className="mt-3 text-xl font-semibold text-slate-950">{menuQuoteStatusLabel(currentQuote?.status)}</div>
                         <div className="mt-1 text-xs text-slate-500">Situação da versão atual</div>
                       </div>
                       <div className="rounded-2xl border border-white/70 bg-white/85 p-4">
@@ -281,7 +282,7 @@ export default function MenuDonoEnviada() {
                 </div>
 
                 <div className="mt-5 rounded-[24px] border border-slate-200/80 bg-slate-50/80 px-4 py-4 shadow-sm">
-                  <div className="text-xs font-medium uppercase tracking-[0.18em] text-slate-500">Request ID</div>
+                  <div className="text-xs font-medium uppercase tracking-[0.18em] text-slate-500">Número do pedido</div>
                   <div className="mt-2 font-mono text-sm text-slate-800 break-all">{data.id}</div>
                 </div>
 
@@ -297,7 +298,7 @@ export default function MenuDonoEnviada() {
                       </div>
                       <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
                         <div className="text-xs text-slate-500">Status</div>
-                        <div className="mt-1 text-lg font-semibold text-slate-950">{currentQuote?.status || '—'}</div>
+                        <div className="mt-1 text-lg font-semibold text-slate-950">{menuQuoteStatusLabel(currentQuote?.status)}</div>
                       </div>
                     </div>
                     <div className="mt-4 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-sm text-slate-700">

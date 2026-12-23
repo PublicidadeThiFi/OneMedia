@@ -75,7 +75,7 @@ export default function MenuEnviado() {
               <CheckCircle2 className="h-3.5 w-3.5" />
               Pedido enviado com sucesso
             </div>
-            <h1 className="menu-sent-hero-title">Seu pedido entrou no fluxo e agora o acompanhamento acontece pelo mesmo padrão do cardápio.</h1>
+            <h1 className="menu-sent-hero-title">Pedido enviado! A empresa já recebeu.</h1>
             <p className="menu-sent-hero-copy">
               O responsável já recebeu sua solicitação. A partir daqui, este link concentra o andamento, a chegada da proposta e os próximos passos até a aprovação.
             </p>
@@ -116,11 +116,11 @@ export default function MenuEnviado() {
                       O que acontece agora
                     </div>
                     <p className="menu-cart-section-copy">
-                      O link abaixo acompanha o mesmo fluxo do cardápio: status do pedido, proposta disponível e eventual solicitação de revisão.
+                      Guarde o link de acompanhamento. Nele você vê o andamento, abre a proposta e pede ajustes.
                     </p>
                   </div>
                   <Badge variant="secondary" className="menu-sent-soft-badge">
-                    Jornada contínua
+                    Próximos passos
                   </Badge>
                 </div>
 
@@ -139,7 +139,7 @@ export default function MenuEnviado() {
 
                 {rid ? (
                   <div className="menu-sent-request-box">
-                    <div className="menu-cart-panel-label">Request ID</div>
+                    <div className="menu-cart-panel-label">Número do pedido</div>
                     <div className="menu-copy-wrap menu-sent-request-value">{rid}</div>
                   </div>
                 ) : null}

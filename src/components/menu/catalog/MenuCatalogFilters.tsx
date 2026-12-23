@@ -187,16 +187,16 @@ export function MenuCatalogFilters({
       </div>
 
       <div className="menu-catalog-summary">
-        <h3>Mostrando {filteredPoints} de {totalPoints} veículos.</h3>
+        <h3>Mostrando {filteredPoints} de {totalPoints} pontos.</h3>
         <div className="meta">
           <span><strong>{totalUnits}</strong> telas/faces</span>
           <span>•</span>
           <span><strong>{totalImpressionsLabel}</strong> impacto total</span>
           <span>•</span>
-          <span>{occupiedCount} Ocupados</span>
-          {partialCount > 0 ? <><span>|</span><span>{partialCount} Parciais</span></> : null}
+          <span>{occupiedCount} {occupiedCount === 1 ? 'ocupado' : 'ocupados'}</span>
+          {partialCount > 0 ? <><span>|</span><span>{partialCount} {partialCount === 1 ? 'parcial' : 'parciais'}</span></> : null}
           <span>|</span>
-          <span>{availableCount} Disponíveis</span>
+          <span>{availableCount} {availableCount === 1 ? 'disponível' : 'disponíveis'}</span>
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-2">

@@ -317,9 +317,9 @@ export default function MenuAcompanhar() {
                 </div>
                 <div className="menu-track-hero-meta-row">
                   <Badge className={`menu-track-status-chip ${statusMeta.chipClass}`}>{statusMeta.label}</Badge>
-                  <Badge variant="secondary" className="menu-track-request-chip">Request ID {data.id}</Badge>
+                  <Badge variant="secondary" className="menu-track-request-chip">Pedido {data.id}</Badge>
                 </div>
-                <h1 className="menu-track-hero-title">Acompanhe a evolução do seu pedido no mesmo fluxo visual do cardápio.</h1>
+                <h1 className="menu-track-hero-title">Acompanhe seu pedido</h1>
                 <p className="menu-track-hero-copy">{statusMeta.description}</p>
                 <div className="menu-track-hero-actions">
                   <Button className="menu-cart-primary-button gap-2" disabled={!hasQuote} onClick={() => navigate(propostaUrl)}>

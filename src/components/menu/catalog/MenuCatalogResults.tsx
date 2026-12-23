@@ -30,7 +30,7 @@ export function MenuCatalogResults({
       <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div>
           <div className="text-xl font-semibold tracking-tight text-slate-950">
-            Mostrando {filteredPoints} de {totalPoints} veículos.
+            Mostrando {filteredPoints} de {totalPoints} pontos.
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
             <span>{totalUnits} telas/faces</span>

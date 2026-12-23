@@ -3410,3 +3410,18 @@
 .menu-cart-marketplace-merge .menu-marketplace-strip-button {
   justify-content: center;
 }
+
+/* Topo do Cardápio, igual ao do Mídia Kit público (23/12/2026). */
+.menu-hero { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 22px; padding: 26px 28px; border: 1px solid #dbe6fb; border-radius: 22px; background: linear-gradient(180deg, #e6efff, #fff); }
+.menu-hero-logo { width: 104px; height: 104px; display: grid; place-items: center; overflow: hidden; padding: 12px; border: 1px solid #e2e8f0; border-radius: 22px; background: #fff; color: #2563eb; }
+.menu-hero-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.menu-hero-text { min-width: 0; }
+.menu-hero p { margin: 0; font-size: 16px; color: #52607a; }
+.menu-hero h1 { margin: 2px 0 6px; font-size: 36px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; overflow-wrap: anywhere; color: #0f172a; }
+.menu-hero .menu-hero-eyebrow { font-size: 14px; font-weight: 700; color: #2563eb; }
+.menu-hero .menu-hero-updated { grid-column: 1 / -1; font-size: 13.5px; }
+@media (max-width: 640px) {
+  .menu-hero { grid-template-columns: 1fr; padding: 18px; }
+  .menu-hero-logo { width: 72px; height: 72px; padding: 8px; border-radius: 16px; }
+  .menu-hero h1 { font-size: 25px; }
+}
