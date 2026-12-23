@@ -1,8 +1,6 @@
 /* Página do vídeo de demonstração. Usa as classes "hv-" da Home e completa com "dm-". */
 .dm-hero { background: linear-gradient(180deg, #eff6ff, #fff); }
 .dm-hero h1 { font-size: 52px; line-height: 1.08; letter-spacing: -1.6px; font-weight: 700; margin: 14px 0 0; }
-.dm-video { display: block; width: 100%; max-width: 1040px; height: auto; aspect-ratio: 16 / 9; margin: 32px auto 0; border-radius: 20px; background: #e6eefc; box-shadow: 0 24px 60px rgba(15, 23, 42, .18); }
-.dm-note { margin: 16px 0 0; font-size: 15px; color: var(--hv-soft); }
 .hv-actions.dm-center { justify-content: center; margin-top: 26px; }
 
 .dm-soft { background: #f8fafc; }
@@ -22,6 +20,5 @@
 }
 @media (max-width: 640px) {
   .dm-hero h1 { font-size: 34px; letter-spacing: -1px; }
-  .dm-video { border-radius: 12px; }
   .dm-list { grid-template-columns: 1fr; }
 }

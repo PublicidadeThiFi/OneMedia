@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { ArrowRight, MessageCircle, Play } from 'lucide-react';
+import { DemoVideo } from '../components/site/DemoVideo';
 import { SiteSimpleHeader } from '../components/site/SiteSimpleHeader';
 import { HomeFooter } from '../components/landing/home/SiteFooter';
 import { ONEMEDIA_WHATSAPP } from '../components/landing/home/siteContacts';
@@ -52,11 +53,7 @@ export default function Demonstracao() {
             <p className="hv-eyebrow">Demonstração</p>
             <h1>Veja a OneMedia <span className="hv-grad">funcionando</span></h1>
             <p className="hv-lead">Do cadastro dos pontos à cobrança, em pouco mais de 2 minutos.</p>
-            <video ref={video} className="dm-video" controls playsInline preload="metadata" poster="/video/capa.webp" width={1600} height={900}>
-              <source src="/video/onemedia-demonstracao.mp4" type="video/mp4" />
-              <track kind="captions" src="/video/onemedia-demonstracao.vtt" srcLang="pt-BR" label="Português" />
-            </video>
-            <p className="dm-note">As empresas, pessoas e valores do vídeo são fictícios.</p>
+            <DemoVideo videoRef={video} />
             <div className="hv-actions dm-center">
               <button type="button" className="hv-btn hv-btn-primary" onClick={() => navigate('/cadastro')}>
                 Testar grátis por 14 dias <ArrowRight size={18} aria-hidden="true" />

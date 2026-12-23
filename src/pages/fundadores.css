@@ -39,3 +39,6 @@
   .fd-hero h1 { font-size: 34px; letter-spacing: -1px; }
   .hv-steps.fd-steps { grid-template-columns: 1fr; }
 }
+
+/* O vídeo vem logo depois da abertura, sem repetir o espaço entre as duas. */
+.hv-sec.fd-video { padding-top: 0; }
