@@ -355,7 +355,7 @@ function LegacyMessagesContent() {
         <p className="text-gray-600">Conversas de cada proposta e campanha</p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1 min-h-0">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1">
         <div className="lg:col-span-1">
           <Card className="h-full" data-tour="messages-list">
             <CardContent className="pt-6 h-full">
