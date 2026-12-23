@@ -29,6 +29,7 @@ import { LEGAL_VERSION } from '../lib/legalTexts';
 import { useAuth } from '../contexts/AuthContext';
 import { SocialAuthButtons } from '../components/auth/SocialAuthButtons';
 import { stripOAuthErrorParams } from '../lib/urlSecurity';
+import { checkFounderInvite, forgetFounderInvite, readFounderInvite } from '../lib/founderInvite';
 
 export default function Cadastro() {
   const navigate = useNavigation();
@@ -92,6 +93,26 @@ export default function Cadastro() {
     confirmPassword: '',
     acceptedTerms: false,
   });
+
+  // Convite de fundador: link de uso único enviado pela OneMedia.
+  const [founderInvite] = useState<string | null>(readFounderInvite);
+  const [inviteStatus, setInviteStatus] = useState<'checking' | 'valid' | 'invalid' | 'error'>('checking');
+  useEffect(() => {
+    if (!founderInvite) return;
+    let cancelled = false;
+    checkFounderInvite(founderInvite)
+      .then((valid) => {
+        if (cancelled) return;
+        setInviteStatus(valid ? 'valid' : 'invalid');
+        if (!valid) forgetFounderInvite();
+      })
+      // Sem resposta agora: o convite segue junto e é conferido no envio do cadastro.
+      .catch(() => !cancelled && setInviteStatus('error'));
+    return () => {
+      cancelled = true;
+    };
+  }, [founderInvite]);
+  const inviteField = founderInvite && inviteStatus !== 'invalid' ? { founderInvite } : {};
 
   // Errors
   const [step1Error, setStep1Error] = useState<string | null>(null);
@@ -460,10 +481,12 @@ export default function Cadastro() {
             : {}),
           acceptTerms: !!step3Data.acceptedTerms,
           termsVersion: LEGAL_VERSION,
+          ...inviteField,
         };
 
         await apiClient.post('/signup/oauth/complete', dto);
         trackEvent('sign_up');
+        forgetFounderInvite();
         await refreshMe();
 
         // O teste grátis (Start) começa agora; o plano escolhido é pago só ao fim do teste, se a pessoa continuar.
@@ -506,6 +529,7 @@ export default function Cadastro() {
 
           acceptTerms: !!step3Data.acceptedTerms,
           termsVersion: LEGAL_VERSION,
+          ...inviteField,
 
           captchaToken: captchaSiteKey ? captchaToken : undefined,
         };
@@ -513,6 +537,7 @@ export default function Cadastro() {
         await publicApiClient.post('/signup', dto);
         // Sem pagamento agora: o teste grátis é do Start e o plano escolhido é sugerido ao fim do teste.
         trackEvent('sign_up');
+        forgetFounderInvite();
         setIsSuccess(true);
       }
     } catch (err: any) {
@@ -528,6 +553,11 @@ export default function Cadastro() {
       );
 
       setStep3Errors({ api: message });
+      if (err?.response?.data?.code === 'FOUNDER_INVITE_INVALID') {
+        // Quem enviar de novo se cadastra sem o desconto, como o aviso explica.
+        forgetFounderInvite();
+        setInviteStatus('invalid');
+      }
       // O token do captcha vale uma vez: pede outro sozinho para a próxima tentativa.
       setCaptchaToken('');
       setCaptchaResetKey((k) => k + 1);
@@ -554,6 +584,19 @@ export default function Cadastro() {
           </div>
         ) : (
           <>
+            {founderInvite && inviteStatus === 'valid' && (
+              <div role="status" className="mb-5 rounded-2xl border border-green-100 bg-green-50 px-4 py-3 text-sm text-green-900">
+                <b>Convite de fundador.</b> Você testa 14 dias grátis. Se assinar depois, paga metade do preço do plano: por 6
+                meses no mensal, ou no primeiro ano no anual. O desconto entra sozinho na hora de pagar.
+              </div>
+            )}
+            {founderInvite && inviteStatus === 'invalid' && (
+              <div role="status" className="mb-5 rounded-2xl border border-gray-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                Este convite de fundador já foi usado ou venceu. Peça um novo a quem enviou. Se preferir, continue o cadastro
+                normal, com 14 dias grátis e sem o desconto.
+              </div>
+            )}
+
             {/* Stepper */}
             <SignupStepper currentStep={currentStep} steps={stepTitles} />
 
