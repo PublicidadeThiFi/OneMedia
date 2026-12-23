@@ -83,7 +83,7 @@ export function Footer() {
               <Instagram className="w-5 h-5" />
             </a>
             <a
-              href="mailto:thifi.contato.oficial@gmail.com"
+              href="mailto:contato@onemediaap.com.br"
               className="text-gray-600 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
             >
               <Mail className="w-5 h-5" />

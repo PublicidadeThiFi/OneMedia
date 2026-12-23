@@ -23,7 +23,7 @@ export default function Contato() {
         <div className="grid md:grid-cols-2 gap-6 mb-12">
           {/* Email */}
           <a
-            href="mailto:thifi.contato.oficial@gmail.com"
+            href="mailto:contato@onemediaap.com.br"
             className="bg-white rounded-2xl p-5 sm:p-8 border-2 border-gray-200 hover:border-blue-600 transition-all hover:shadow-xl group"
           >
             <div className="w-12 h-12 sm:w-16 sm:h-16 bg-blue-50 rounded-2xl flex items-center justify-center mb-4 sm:mb-5 group-hover:bg-gradient-to-br group-hover:from-blue-600 group-hover:to-blue-700 transition-all shadow-lg shadow-transparent group-hover:shadow-blue-500/30">
@@ -31,7 +31,7 @@ export default function Contato() {
             </div>
             <h3 className="text-base sm:text-xl font-semibold text-gray-900 mb-2">E-mail</h3>
             <p className="text-sm sm:text-base text-gray-600 mb-3 sm:mb-4">Envie um e-mail para nossa equipe comercial</p>
-            <p className="text-blue-600 font-medium text-sm sm:text-base group-hover:text-blue-700">thifi.contato.oficial@gmail.com</p>
+            <p className="text-blue-600 font-medium text-sm sm:text-base group-hover:text-blue-700">contato@onemediaap.com.br</p>
           </a>
 
           {/* WhatsApp */}
