@@ -1,0 +1,19 @@
+.tfs { margin: 16px 16px 0; padding: 18px 20px; background: #fff; border: 1px solid #d3ddee; border-radius: 14px; }
+@media (min-width: 768px) { .tfs { margin: 24px 24px 0; } }
+.tfs-h { display: flex; justify-content: space-between; gap: 16px; }
+.tfs-h h2 { margin: 0; font-size: 18px; font-weight: 700; color: #101b33; }
+.tfs-h p { margin: 4px 0 0; font-size: 14px; line-height: 1.5; color: #4a5872; }
+.tfs-x { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; color: #4a5872; }
+.tfs-x:hover { background: #eef3fb; }
+.tfs-x svg { width: 18px; height: 18px; }
+.tfs-l { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+@media (min-width: 900px) { .tfs-l { grid-template-columns: repeat(3, 1fr); } }
+.tfs-s { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; text-align: left; background: #eef3fb; border: 1px solid transparent; border-radius: 10px; color: #101b33; }
+.tfs-s:hover { border-color: #1d4ed8; }
+.tfs-n { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: #1d4ed8; color: #fff; font-size: 14px; font-weight: 700; }
+.tfs-n svg { width: 16px; height: 16px; }
+.tfs-t { flex: 1; font-size: 15px; font-weight: 600; }
+.tfs-t small { display: block; font-size: 12px; font-weight: 500; color: #21703f; }
+.tfs-a { width: 18px; height: 18px; color: #1d4ed8; }
+.tfs-done { background: #eef8f1; }
+.tfs-done .tfs-n { background: #2f9457; }

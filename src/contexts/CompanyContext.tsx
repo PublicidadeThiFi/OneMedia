@@ -79,7 +79,6 @@ interface CompanyContextValue {
   isBlocked: boolean;
   blockReason: AccessBlockReason | null;
   blockMessage: string | null;
-  isTrialEndingSoon: boolean;
 
   // Actions
   updateCompanyData: (updates: Partial<Company>) => Promise<void>;
@@ -304,12 +303,6 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
     return Math.max(0, diffDays);
   }, [isTrialActive, company?.trialEndsAt]);
 
-  const isTrialEndingSoon = useMemo(() => {
-    if (!isTrialActive) return false;
-    if (daysRemainingInTrial == null) return false;
-    return daysRemainingInTrial > 0 && daysRemainingInTrial <= 3;
-  }, [isTrialActive, daysRemainingInTrial]);
-
   const pointsLimit = company?.pointsLimit == null ? Number.POSITIVE_INFINITY : company.pointsLimit;
   const canAddMorePoints = pointsLimit === Number.POSITIVE_INFINITY ? true : pointsUsed < pointsLimit;
 
@@ -402,7 +395,6 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
     isBlocked,
     blockReason,
     blockMessage,
-    isTrialEndingSoon,
 
     updateCompanyData,
     updateBillingProfile,

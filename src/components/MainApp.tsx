@@ -27,6 +27,8 @@ import { PlatformAnnouncementsBanner } from "./announcements/PlatformAnnouncemen
 import { TwoFactorDeadlineBanner, TwoFactorRequiredScreen, needsTwoFactorSetup } from "./security/TwoFactorGate";
 import { MarketplaceFixGuide } from "./marketplace/MarketplaceFixGuide";
 import { useTrialCard } from "../lib/trialCard";
+import { closeTrialNotice, isTrialNoticeClosed, trialEndLabel, trialNoticeFor } from "../lib/trialNotices";
+import { TrialFirstSteps } from "./trial/TrialFirstSteps";
 import { NoticesBell } from "./header/NoticesBell";
 import type { Page } from "../types/app-page";
 import { useTutorial } from "../contexts/TutorialContext";
@@ -209,7 +211,6 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
     isBlocked,
     blockReason,
     blockMessage,
-    isTrialEndingSoon,
     daysRemainingInTrial,
     subscription,
     company,
@@ -224,7 +225,13 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
   const cardBound = trialCard?.status === "BOUND";
   const trialExpired = isBlocked && blockReason === "TRIAL_EXPIRED";
   // Fim do teste vale para a conta toda: o aviso aparece também no DOOH.
-  const trialNotice = trialExpired || isTrialEndingSoon;
+  const [compareClosed, setCompareClosed] = useState(false);
+  const activeTrialNotice = cardBound ? null : trialNoticeFor(daysRemainingInTrial);
+  const trialEnding =
+    activeTrialNotice === "compare" && (compareClosed || isTrialNoticeClosed("compare", company?.id))
+      ? null
+      : activeTrialNotice;
+  const trialNotice = trialExpired || trialEnding !== null;
 
   useEffect(() => {
     if (requestedModule !== "OOH" || currentPage === "dooh-intro") return;
@@ -504,7 +511,11 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
     navigate(DOOH_SECTION_PATHS[section]);
   };
 
-  // Render the current page content
+  // Só faz sentido nas telas iniciais; quem já perdeu o acesso vê o aviso de fim do teste.
+  const showFirstSteps =
+    daysRemainingInTrial !== null &&
+    (requestedModule === "DOOH" ? currentDoohSection === "home" : currentPage === "home");
+
   // Render the current page content
   const renderContent = () => {
     if (requestedModule === "DOOH") {
@@ -726,7 +737,7 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
 
           {(requestedModule === "OOH" || trialNotice) &&
             (isBlocked ||
-              (isTrialEndingSoon && !cardBound) ||
+              trialEnding !== null ||
               (pastDueGraceDaysLeft !== null && pastDueGraceDaysLeft > 0)) && (
             <div
               className={
@@ -736,13 +747,15 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
                   : "bg-amber-50 border-amber-200")
               }
             >
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="text-sm">
                   {isBlocked ? (
                     <span className="text-red-700">
                       {trialExpired && cardBound
                         ? "Seu teste grátis acabou. A cobrança no cartão cadastrado está em processamento e a conta é liberada assim que for confirmada."
-                        : blockMessage ?? "Sua conta está com acesso restrito."}
+                        : trialExpired
+                          ? "Seu teste terminou. Seus dados estão guardados. Assine para voltar a criar e alterar."
+                          : blockMessage ?? "Sua conta está com acesso restrito."}
                     </span>
                   ) : pastDueGraceDaysLeft !== null &&
                     pastDueGraceDaysLeft > 0 ? (
@@ -753,10 +766,9 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
                     </span>
                   ) : (
                     <span className="text-amber-800">
-                      Seu período de teste termina em{" "}
-                      {daysRemainingInTrial ?? 0} dia(s). Nada é cobrado
-                      automaticamente: para continuar depois, escolha um plano e
-                      coloque os dados do cartão (ou pague por Pix ou boleto).
+                      {trialEnding === "ending"
+                        ? `Seu teste termina em ${trialEndLabel(company?.trialEndsAt)}. Assine para continuar sem parar.`
+                        : `Seu teste vai até ${trialEndLabel(company?.trialEndsAt)}. Compare os planos com calma. Nada é cobrado automaticamente.`}
                     </span>
                   )}
                 </div>
@@ -765,12 +777,8 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
                   <button
                     type="button"
                     onClick={() => goToSubscriptionSettings()}
-                    className={
-                      "px-3 py-2 rounded-lg text-sm font-medium transition-colors " +
-                      (isBlocked
-                        ? "bg-red-600 text-white hover:opacity-95"
-                        : "bg-amber-600 text-white hover:opacity-95")
-                    }
+                    className="px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:opacity-95"
+                    style={{ background: isBlocked ? "#dc2626" : "#b45309", color: "#fff", whiteSpace: "nowrap" }}
                   >
                     {isBlocked
                       ? blockReason === "STORAGE_EXCEEDED" ||
@@ -779,10 +787,25 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
                         : trialExpired
                           ? cardBound
                             ? "Ver assinatura"
-                            : "Escolher plano e pagar"
+                            : "Assinar agora"
                           : "Regularizar assinatura"
-                      : "Ver planos"}
+                      : trialEnding === "ending"
+                        ? "Escolher meu plano"
+                        : "Ver planos"}
                   </button>
+                  {!isBlocked && trialEnding === "compare" ? (
+                    <button
+                      type="button"
+                      aria-label="Fechar aviso"
+                      className="px-3 py-2 rounded-lg text-sm font-medium text-amber-800"
+                      onClick={() => {
+                        closeTrialNotice("compare", company?.id);
+                        setCompareClosed(true);
+                      }}
+                    >
+                      Fechar
+                    </button>
+                  ) : null}
                 </div>
               </div>
             </div>
@@ -793,6 +816,7 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
             <AppErrorBoundary
               onReset={() => window.dispatchEvent(new Event("app:navigation"))}
             >
+              {showFirstSteps ? <TrialFirstSteps key={company?.id} companyId={company?.id} /> : null}
               <Suspense fallback={<PageFallback />}>{renderContent()}</Suspense>
             </AppErrorBoundary>
           </main>

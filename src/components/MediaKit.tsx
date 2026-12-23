@@ -83,6 +83,8 @@ export function MediaKit() {
       return;
     }
     setCopied(key);
+    // Marca o passo "Enviar o Mídia Kit" do teste grátis; falhar aqui não atrapalha a cópia.
+    void apiClient.post('/trial/media-kit-shared').catch(() => undefined);
     toast.success(`Link do ${title} copiado.`);
     window.setTimeout(() => setCopied((current) => (current === key ? null : current)), 1800);
   };
