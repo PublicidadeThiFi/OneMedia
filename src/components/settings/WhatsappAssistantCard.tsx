@@ -135,7 +135,7 @@ export function WhatsappAssistantCard() {
 
         {!status.enabled ? (
           <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700">
-            Em breve. Assim que o número oficial da OneMedia estiver ativo, você liga seu celular aqui.
+            O {name} está temporariamente indisponível. Tente de novo em alguns minutos.
           </div>
         ) : status.link?.status === 'VERIFIED' ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-900">
