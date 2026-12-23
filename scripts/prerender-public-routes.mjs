@@ -53,6 +53,8 @@ const STATIC_ROUTES = [
   { path: '/termos', index: true, title: 'Termos de uso | OneMedia' },
   { path: '/privacidade', index: true, title: 'Política de privacidade | OneMedia' },
   { path: '/seguranca', index: true, title: 'Como reconhecer uma mensagem da OneMedia', description: 'Saiba conferir se um e-mail, WhatsApp ou cobrança é mesmo da OneMedia e o que fazer se desconfiar de golpe.' },
+  // Só para quem recebe o link: fora do sitemap e com noindex.
+  { path: '/fundadores', index: false, title: 'Clientes fundadores | OneMedia', description: 'Até 10 exibidoras vão usar a OneMedia antes do lançamento, com 14 dias grátis e metade da mensalidade por 6 meses.' },
   { path: '/menu', index: true, title: 'Cardápio de pontos de mídia | OneMedia', description: 'Escolha estado, cidade e pontos de mídia exterior e envie seu pedido direto ao exibidor.' },
   { path: '/menu/uf', index: false, title: 'Escolha o estado | OneMedia' },
   { path: '/menu/cidades', index: false, title: 'Escolha a cidade | OneMedia' },
