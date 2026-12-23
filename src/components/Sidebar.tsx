@@ -222,7 +222,7 @@ export function Sidebar({
             title={subscription ? `Ver plano e pagamento · ${getMultiOwnerLabel(subscription.maxOwnersPerMediaPoint)}` : "Ver plano e pagamento"}
           >
             <span className="om-plan-h">
-              <b>{plan?.name ? `Plano ${plan.name}` : "Seu plano"}</b>
+              <b>{plan?.name ? `Plano ${plan.name.replace(/^plano\s+/i, "")}` : "Seu plano"}</b>
               <span>Gerenciar</span>
             </span>
             {finiteLimit ? (
