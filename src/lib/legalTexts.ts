@@ -2,7 +2,7 @@
  * Textos legais da OneMedia (Termos de Uso e Política de Privacidade).
  * Ao mudar qualquer texto, atualize LEGAL_UPDATED_AT com a data da publicação.
  */
-export const LEGAL_UPDATED_AT = '22/12/2026';
+export const LEGAL_UPDATED_AT = '23/12/2026';
 /** Versão gravada com o aceite no cadastro: a mesma data, em AAAA-MM-DD. */
 export const LEGAL_VERSION = LEGAL_UPDATED_AT.split('/').reverse().join('-');
 
@@ -10,7 +10,7 @@ export const LEGAL_COMPANY = {
   name: 'THIFI SOLUÇÕES DIGITAIS LTDA',
   cnpj: '66.703.366/0001-35',
   address: 'Quadra 205, Lote 9, Águas Claras (Sul), Brasília-DF, CEP 71.925-000',
-  email: 'thifi.contato.oficial@gmail.com',
+  email: 'contato@onemediaap.com.br',
   whatsapp: '(61) 98254-1672',
 };
 
@@ -209,7 +209,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   {
     title: '4. Com quem compartilhamos',
     paragraphs: [
-      'Não vendemos dados. Compartilhamos apenas o necessário com fornecedores que nos ajudam a prestar o serviço: Amazon Web Services (hospedagem, banco de dados e arquivos), Asaas (pagamentos e notas fiscais), Google (login com Google, quando você escolhe), OpenAI (recursos de inteligência artificial), Cloudflare (proteção contra robôs no login e no cadastro) e o nosso provedor de envio de e-mails. Também compartilhamos quando exigido por lei ou ordem judicial.',
+      'Não vendemos dados. Compartilhamos apenas o necessário com fornecedores que nos ajudam a prestar o serviço: Amazon Web Services (hospedagem, banco de dados e arquivos), Asaas (pagamentos e notas fiscais), Google (login com Google, quando você escolhe), OpenAI (recursos de inteligência artificial), Cloudflare (entrega e proteção do site, proteção contra robôs no login e no cadastro e encaminhamento dos e-mails enviados ao nosso contato) e o nosso provedor de envio de e-mails. Também compartilhamos quando exigido por lei ou ordem judicial.',
       'Dados que você publica no Marketplace ou envia por link (propostas, mídia kit, mapas, acompanhamento de campanha) ficam visíveis para quem recebe o link ou acessa a página pública.',
     ],
   },
