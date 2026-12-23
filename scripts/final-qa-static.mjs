@@ -21,7 +21,7 @@ const expectedRoutes = [
   "case '/privacidade':", "case '/planos':", "case '/landing-mobile':", "case '/cadastro':",
 ];
 for (const route of expectedRoutes) app.includes(route) ? report.pass(`Rota SPA presente: ${route.replace("case '", '').replace("':", '')}`, null, 'routing') : report.fail(`Rota SPA ausente: ${route}`, null, 'routing');
-app.includes('<ReplaceLocationTo path="/home" />') ? report.pass('/landing-mobile é somente redirect para /home', null, 'regression') : report.fail('/landing-mobile não está explicitamente redirecionando para /home', null, 'regression');
+app.includes('<ReplaceLocationTo path="/" />') ? report.pass('/landing-mobile é somente redirect para /', null, 'regression') : report.fail('/landing-mobile não está explicitamente redirecionando para /', null, 'regression');
 app.includes('isEnterpriseSignupEnabled()') && app.includes('ENTERPRISE_SIGNUP_WAITLIST_ORIGIN') ? report.pass('Cadastro empresarial fechado usa fluxo centralizado de waitlist', null, 'regression') : report.fail('Fluxo de cadastro empresarial/waitlist não encontrado', null, 'regression');
 
 const criticalFiles = [
