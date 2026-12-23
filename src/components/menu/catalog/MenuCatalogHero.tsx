@@ -1,3 +1,4 @@
+import { Building2 } from 'lucide-react';
 import { ImageWithFallback } from '../../figma/ImageWithFallback';
 
 function formatInSaoPaulo(value: string | null, options: Intl.DateTimeFormatOptions): string | null {
@@ -36,8 +37,6 @@ type MenuCatalogHeroProps = {
   lastInventoryChangeAt: string | null;
 };
 
-const HERO_BACKGROUND_IMAGE = "url('/fundo_capa_cardapio_global.png')";
-
 export function MenuCatalogHero({
   companyName,
   logoUrl,
@@ -47,35 +46,20 @@ export function MenuCatalogHero({
   const displayUpdatedAt = lastInventoryChangeAt ?? generatedAt;
 
   return (
-    <section>
-      <header className="menu-catalog-topbar">
-        <div className="menu-catalog-brand">
-          <span className="menu-catalog-brand-name">OneMedia</span>
-        </div>
-        <div className="menu-catalog-breadcrumb">
-          <strong>Mídia Kit</strong>
-          <span>|</span>
-          <span>{companyName}</span>
-        </div>
-      </header>
-
-      <div className="menu-catalog-hero-card">
-        <div className="menu-catalog-hero-surface" style={{ backgroundImage: HERO_BACKGROUND_IMAGE }}>
-          <div className="menu-catalog-hero-content">
-            <div className="menu-catalog-logo-box" aria-label={`Logo de ${companyName}`}>
-              {logoUrl ? (
-                <ImageWithFallback src={logoUrl} alt={companyName} className="menu-catalog-logo-image" />
-              ) : (
-                <div className="menu-catalog-logo-fallback">{companyName}</div>
-              )}
-            </div>
-
-            <div className="menu-catalog-hero-footer">
-              <div className="menu-catalog-updated">{formatGeneratedAt(displayUpdatedAt)}</div>
-            </div>
-          </div>
-        </div>
+    <section className="menu-hero">
+      <div className="menu-hero-logo">
+        {logoUrl ? (
+          <ImageWithFallback src={logoUrl} alt={`Logo de ${companyName}`} />
+        ) : (
+          <Building2 size={34} aria-hidden="true" />
+        )}
       </div>
+      <div className="menu-hero-text">
+        <p className="menu-hero-eyebrow">Cardápio de mídia</p>
+        <h1>{companyName}</h1>
+        <p>Escolha os pontos, monte o carrinho e peça uma proposta.</p>
+      </div>
+      <p className="menu-hero-updated">{formatGeneratedAt(displayUpdatedAt)}</p>
     </section>
   );
 }

@@ -3,8 +3,10 @@ import { Check, Copy, Eye, Link2, LoaderCircle, MapPin, RefreshCw, ShieldX, Tras
 import { toast } from 'sonner';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { Button } from '../../components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../../components/ui/dialog';
 import { getApiError } from '../../lib/getApiError';
+import { coordsOf } from '../../lib/mapCoords';
 import {
   createMediaKitShare,
   deleteMediaKitShare,
@@ -43,16 +45,6 @@ const previewMarkerIcon = new L.Icon({
   iconSize: [25, 41],
   iconAnchor: [12, 41],
 });
-
-/** Coordenada válida: null/'' viram 0 com Number() e jogavam o ponto no oceano (0,0). */
-function coordsOf(point: { latitude?: number | string | null; longitude?: number | string | null }): L.LatLngTuple | null {
-  const raw = [point.latitude, point.longitude];
-  if (raw.some((v) => v === null || v === undefined || String(v).trim() === '')) return null;
-  const [lat, lng] = raw.map(Number);
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-  if (Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) return null;
-  return [lat, lng];
-}
 
 function SharePreviewMap({ points }: { points: PreviewPoint[] }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -163,7 +155,7 @@ const visibilityGroups: Array<{
   { title: 'Contato', items: [['commercialContact', 'Contato comercial']] },
 ];
 
-async function copyText(text: string): Promise<boolean> {
+export async function copyText(text: string): Promise<boolean> {
   if (!text) return false;
   try {
     if (navigator.clipboard?.writeText) {
@@ -346,31 +338,15 @@ export function MediaKitShareManager({ points = [] }: { points?: PreviewPoint[] 
   };
 
   return (
-    <section id="media-kit-share-manager" className="border-b bg-slate-50">
-      <div className="mx-auto max-w-7xl px-6 py-8">
-        <h2 className="text-xl font-semibold text-slate-900">Mapa compartilhável</h2>
-        <p className="mt-1 text-sm text-slate-600">
-          Monte um link para mandar ao cliente. Ele abre um mapa com os seus pontos, sem precisar de login.
+    <section id="media-kit-share-manager" className="mk-sec">
+      <div>
+        <h2>Mapa compartilhável</h2>
+        <p className="share-lead">
+          Um link só com os pontos e as informações que você escolher. Dá para desativar quando quiser.
         </p>
-        <ol className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
-          {[
-            ['1', 'Escolha os pontos', 'Todos os publicados ou só algumas cidades/estados.'],
-            ['2', 'Escolha o que o cliente vê', 'Preço, fotos, disponibilidade e outros dados.'],
-            ['3', 'Gere e envie o link', 'Copie e mande por WhatsApp ou e-mail. Dá para desativar quando quiser.'],
-          ].map(([n, t, d]) => (
-            <li key={n} className="flex gap-3 rounded-xl border bg-white p-3">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-xs font-semibold text-white">{n}</span>
-              <span>
-                <span className="block font-medium text-slate-900">{t}</span>
-                <span className="block text-xs text-slate-600">{d}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-
-        <div className="share-configurator mt-5 grid gap-5 rounded-2xl border bg-white p-4 shadow-sm sm:p-5 lg:grid-cols-2">
+        <div className="share-configurator">
           <div data-tour="mediakit-share-points">
-            <h3 className="text-sm font-semibold text-slate-900">Pontos incluídos</h3>
+            <h3>1. Escolha os pontos</h3>
             <div className="mt-3 flex flex-wrap gap-4 text-sm">
               <label className="flex items-center gap-2">
                 <input type="radio" checked={scope === 'ALL'} onChange={() => setScope('ALL')} />
@@ -469,16 +445,16 @@ export function MediaKitShareManager({ points = [] }: { points?: PreviewPoint[] 
             <div className="mt-4 overflow-hidden rounded-xl border bg-slate-100">
               <div className="flex items-center justify-between border-b bg-white px-3 py-2">
                 <div>
-                  <p className="text-xs font-semibold text-slate-700">Prévia dos pontos compartilhados</p>
-                  <p className="text-[11px] text-slate-500">
-                    {previewPoints.length} ponto(s) no recorte atual
+                  <p className="font-semibold text-slate-900">Prévia no mapa</p>
+                  <p className="share-small text-slate-600">
+                    {previewPoints.length} {previewPoints.length === 1 ? 'ponto neste link' : 'pontos neste link'}
                     {previewPoints.length > previewPointsWithCoords.length
                       ? ` · ${previewPoints.length - previewPointsWithCoords.length} sem localização no mapa`
                       : ''}
                   </p>
                   {previewPoints.length > previewPointsWithCoords.length ? (
-                    <p className="mt-1 text-[11px] text-amber-700">
-                      Sem latitude/longitude salvas:{' '}
+                    <p className="share-small mt-1 text-amber-700">
+                      Sem localização salva:{' '}
                       {previewPoints
                         .filter((point) => coordsOf(point) === null)
                         .slice(0, 5)
@@ -510,16 +486,16 @@ export function MediaKitShareManager({ points = [] }: { points?: PreviewPoint[] 
           </div>
 
           <div data-tour="mediakit-share-fields">
-            <h3 className="text-sm font-semibold text-slate-900">Informações liberadas</h3>
-            <div className="mt-3 space-y-4">
+            <h3>2. Escolha o que o cliente vê</h3>
+            <div className="share-fields">
               {visibilityGroups.map((group) => (
                 <fieldset key={group.title}>
-                  <legend className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <legend>
                     {group.title}
                   </legend>
-                  <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  <div className="share-options">
                     {group.items.map(([key, label]) => (
-                      <label key={key} className="flex items-center gap-2 text-sm">
+                      <label key={key} className="flex items-center gap-2">
                         <input
                           type="checkbox"
                           checked={visibility[key]}
@@ -536,11 +512,12 @@ export function MediaKitShareManager({ points = [] }: { points?: PreviewPoint[] 
             </div>
           </div>
 
-          <div className="lg:col-span-2" data-tour="mediakit-share-generate">
-            <button
+          <div className="share-generate" data-tour="mediakit-share-generate">
+            <h3>3. Gere e envie o link</h3>
+            <Button
+              className="gap-2"
               disabled={busy !== null || (scope === 'REGIONS' && !chosen.length)}
               onClick={() => void create()}
-              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
             >
               {busy === 'create' ? (
                 <LoaderCircle className="h-4 w-4 animate-spin" />
@@ -548,13 +525,14 @@ export function MediaKitShareManager({ points = [] }: { points?: PreviewPoint[] 
                 <Link2 className="h-4 w-4" />
               )}{' '}
               Gerar link seguro
-            </button>
+            </Button>
           </div>
         </div>
 
-        <div className="mt-5 space-y-4" data-tour="mediakit-share-links">
+        <div className="mt-6 space-y-4" data-tour="mediakit-share-links">
+          <h3 className="share-h3">Links criados</h3>
           {items.length === 0 && (
-            <p className="rounded-xl border border-dashed bg-white p-4 text-sm text-slate-500">
+            <p className="share-none">
               Nenhum link criado ainda. Os links que você gerar aparecem aqui, com opção de copiar ou desativar.
             </p>
           )}
@@ -567,7 +545,7 @@ export function MediaKitShareManager({ points = [] }: { points?: PreviewPoint[] 
                     .join(', ');
 
             return (
-              <article key={item.shareId} className="rounded-2xl border bg-white p-5 shadow-sm">
+              <article key={item.shareId} className="share-item">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -586,8 +564,8 @@ export function MediaKitShareManager({ points = [] }: { points?: PreviewPoint[] 
                       {item.pointCount} {item.pointCount === 1 ? 'ponto compartilhado' : 'pontos compartilhados'}
                     </p>
                   </div>
-                  <div className="text-right text-xs text-slate-500">
-                    <div>{item.accessCount} acesso(s)</div>
+                  <div className="share-small text-slate-600">
+                    <div>{item.accessCount} {item.accessCount === 1 ? 'acesso' : 'acessos'}</div>
                     <div>Último acesso: {date(item.lastAccessAt)}</div>
                   </div>
                 </div>
@@ -596,7 +574,7 @@ export function MediaKitShareManager({ points = [] }: { points?: PreviewPoint[] 
                   <input
                     aria-label="Link do compartilhamento"
                     readOnly
-                    value={item.url || 'Link criado antes desta atualização — regenere para visualizar'}
+                    value={item.url || 'Link antigo. Clique em Regenerar para ver o endereço'}
                     onFocus={(event) => event.currentTarget.select()}
                     className="min-w-0 flex-1 rounded-xl border bg-slate-50 px-3 py-2 text-sm text-slate-700"
                   />
@@ -639,7 +617,7 @@ export function MediaKitShareManager({ points = [] }: { points?: PreviewPoint[] 
                   </button>
                 </div>
 
-                <dl className="mt-4 grid gap-2 border-t pt-4 text-xs text-slate-500 sm:grid-cols-2 lg:grid-cols-4">
+                <dl className="mt-4 grid gap-2 share-small border-t pt-4 text-slate-600 sm:grid-cols-2 lg:grid-cols-4">
                   <div>
                     <dt className="font-medium text-slate-700">Criado</dt>
                     <dd>{date(item.createdAt)}{item.createdBy ? ` por ${item.createdBy.name}` : ''}</dd>
@@ -653,10 +631,10 @@ export function MediaKitShareManager({ points = [] }: { points?: PreviewPoint[] 
                     <dd>{date(item.revokedAt)}{item.revokedBy ? ` por ${item.revokedBy.name}` : ''}</dd>
                   </div>
                   <div>
-                    <dt className="font-medium text-slate-700">Política</dt>
+                    <dt className="font-medium text-slate-700">Conteúdo do link</dt>
                     <dd className="mt-1">
                       <button type="button" onClick={() => setPolicyItem(item)} className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-semibold text-indigo-700 hover:bg-indigo-50">
-                        <Eye className="h-3.5 w-3.5" /> Ver política
+                        <Eye className="h-3.5 w-3.5" /> Ver o que ele mostra
                       </button>
                     </dd>
                   </div>
@@ -670,8 +648,8 @@ export function MediaKitShareManager({ points = [] }: { points?: PreviewPoint[] 
       <Dialog open={Boolean(policyItem)} onOpenChange={(open) => !open && setPolicyItem(null)}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Política do link compartilhado</DialogTitle>
-            <DialogDescription>Confira o recorte de pontos e as informações que este link permite consultar.</DialogDescription>
+            <DialogTitle>O que este link mostra</DialogTitle>
+            <DialogDescription>Confira os pontos e as informações que o cliente consegue ver.</DialogDescription>
           </DialogHeader>
           {policyItem ? (
             <div className="space-y-5">

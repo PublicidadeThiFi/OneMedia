@@ -1,3 +1,4 @@
+import { menuQuoteStatusLabel } from '../lib/menuQuoteStatus';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigation } from '../contexts/NavigationContext';
 import { Badge } from '../components/ui/badge';
@@ -140,7 +141,7 @@ export default function MenuDonoRevisao() {
           <div className="menu-catalog-breadcrumb">
             <span>Cardápio</span>
             <ChevronRight className="h-4 w-4" />
-            <span>Workspace do dono</span>
+            <span>Área do responsável</span>
             <ChevronRight className="h-4 w-4" />
             <strong>Revisão solicitada</strong>
             <Badge className="menu-cart-pill">Fluxo do responsável</Badge>
@@ -160,7 +161,7 @@ export default function MenuDonoRevisao() {
         <section className="menu-catalog-actions-card menu-flow-intro-card menu-owner-state-intro menu-owner-state-intro--review">
           <Badge className="menu-owner-state-kicker menu-owner-state-kicker--review">Área do responsável</Badge>
           <h1 className="menu-owner-state-title">Revisão solicitada pelo cliente</h1>
-          <p className="menu-owner-state-copy">Mesma linguagem visual do cardápio aplicada ao estado de revisão, para facilitar leitura do recado do cliente e preparo da nova versão.</p>
+          <p className="menu-owner-state-copy">Leia o recado do cliente e prepare a nova versão da proposta.</p>
         </section>
 
         <Card className="menu-catalog-actions-card menu-flow-shell-card menu-owner-state-shell">
@@ -224,7 +225,7 @@ export default function MenuDonoRevisao() {
                 </div>
 
                 <div className="mt-5 rounded-[24px] border border-slate-200/80 bg-slate-50/80 px-4 py-4 shadow-sm">
-                  <div className="text-xs font-medium uppercase tracking-[0.18em] text-slate-500">Request ID</div>
+                  <div className="text-xs font-medium uppercase tracking-[0.18em] text-slate-500">Número do pedido</div>
                   <div className="mt-2 font-mono text-sm text-slate-800 break-all">{data.id}</div>
                 </div>
 
@@ -255,7 +256,7 @@ export default function MenuDonoRevisao() {
                       {currentQuote ? (
                         <>
                           <div>v{currentQuote.version} • enviada em <span className="font-semibold text-slate-950">{formatDateTimeBr(currentQuote.createdAt)}</span></div>
-                          <div className="mt-2">Status atual: <span className="font-semibold text-slate-950">{currentQuote.status}</span></div>
+                          <div className="mt-2">Status atual: <span className="font-semibold text-slate-950">{menuQuoteStatusLabel(currentQuote.status)}</span></div>
                         </>
                       ) : (
                         <div>Nenhuma versão enviada ainda.</div>

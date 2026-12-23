@@ -748,7 +748,7 @@ export default function MenuProposta() {
                       </div>
                       <div className="mt-4 space-y-3">
                         <div className="rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-4">
-                          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Request ID</div>
+                          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Número do pedido</div>
                           <div className="mt-2 break-all font-mono text-sm text-slate-800">{data.id}</div>
                         </div>
                         <div className="rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-4">

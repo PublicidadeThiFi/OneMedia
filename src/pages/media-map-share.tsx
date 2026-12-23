@@ -25,6 +25,7 @@ import "leaflet/dist/leaflet.css";
 import "./media-map-share.css";
 import { fetchPublicMediaMap, resolvePublicMediaAssetUrl } from "../features/media-kit-sharing/api";
 import { getApiError } from "../lib/getApiError";
+import { coordsOf } from "../lib/mapCoords";
 import type {
   PublicMediaMap,
   PublicMapPoint,
@@ -233,9 +234,9 @@ function SafeImage({
 }
 
 function DetailPointMap({ point }: { point: PublicMapPoint }) {
-  const lat = Number(point.location?.latitude);
-  const lng = Number(point.location?.longitude);
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  const coords = coordsOf(point.location ?? {});
+  if (!coords) return null;
+  const [lat, lng] = coords;
 
   return (
     <div className="mt-5 overflow-hidden rounded-2xl border bg-slate-100">
@@ -267,11 +268,8 @@ function Fit({ points }: { points: PublicMapPoint[] }) {
   const map = useMap();
   useEffect(() => {
     const coords = points.flatMap((p) => {
-      const lat = Number(p.location?.latitude);
-      const lng = Number(p.location?.longitude);
-      return Number.isFinite(lat) && Number.isFinite(lng)
-        ? [[lat, lng] as [number, number]]
-        : [];
+      const position = coordsOf(p.location ?? {});
+      return position ? [position] : [];
     });
     if (coords.length)
       map.fitBounds(coords, { padding: [40, 40], maxZoom: 14 });
@@ -312,9 +310,9 @@ function Markers({
     const precision = zoom >= 13 ? 1000 : zoom >= 10 ? 100 : zoom >= 7 ? 20 : 5;
     const map = new Map<string, PublicMapPoint[]>();
     for (const point of points) {
-      const lat = Number(point.location?.latitude);
-      const lng = Number(point.location?.longitude);
-      if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+      const position = coordsOf(point.location ?? {});
+      if (!position) continue;
+      const [lat, lng] = position;
       const key = `${Math.round(lat * precision)}:${Math.round(lng * precision)}`;
       map.set(key, [...(map.get(key) || []), point]);
     }
@@ -341,7 +339,7 @@ function Markers({
           );
         const icon = L.divIcon({
           className: "",
-          html: `<div style="width:38px;height:38px;border-radius:999px;background:#4f46e5;color:white;display:grid;place-items:center;font-weight:700;border:3px solid white;box-shadow:0 2px 8px #0004">${group.length}</div>`,
+          html: `<div style="width:38px;height:38px;border-radius:999px;background:#2563eb;color:white;display:grid;place-items:center;font-weight:700;border:3px solid white;box-shadow:0 2px 8px #0004">${group.length}</div>`,
           iconSize: [38, 38],
           iconAnchor: [19, 19],
         });
@@ -362,6 +360,9 @@ function Markers({
     </>
   );
 }
+const UNIT_LABELS: Record<string, string> = { FACE: "Face", SCREEN: "Tela" };
+const ORIENTATION_LABELS: Record<string, string> = { FLUXO: "Sentido do fluxo", CONTRA_FLUXO: "Contrafluxo" };
+const TYPE_LABELS: Record<string, string> = { OOH: "Mídia fixa", DOOH: "Tela digital" };
 const money = (value: number | null) =>
   value == null
     ? "Sob consulta"
@@ -453,7 +454,7 @@ export default function MediaMapSharePage() {
       </main>
     );
   return (
-    <main className="min-h-screen bg-slate-100">
+    <main className="media-map-share min-h-screen bg-slate-100">
       <header className="border-b bg-white">
         <div className="mx-auto flex max-w-[1600px] items-center gap-4 px-4 py-4 lg:px-6">
           <div className="flex h-12 w-36 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-white p-1.5">
@@ -473,8 +474,9 @@ export default function MediaMapSharePage() {
               {data.company.name}
             </h1>
             <p className="text-xs text-slate-500">
-              Mapa comercial · {data.stats.points} pontos · {data.stats.units}{" "}
-              faces
+              Mapa dos pontos · {data.stats.points}{" "}
+              {data.stats.points === 1 ? "ponto" : "pontos"} · {data.stats.units}{" "}
+              {data.stats.units === 1 ? "face" : "faces"}
             </p>
           </div>
           {data.company.email || data.company.phone ? (
@@ -518,8 +520,8 @@ export default function MediaMapSharePage() {
                 className="rounded-xl border px-3 py-2 text-sm"
               >
                 <option value="ALL">Todos os tipos</option>
-                <option value="OOH">OOH</option>
-                <option value="DOOH">DOOH</option>
+                <option value="OOH">Mídia fixa</option>
+                <option value="DOOH">Tela digital</option>
               </select>
               <select
                 value={state}
@@ -535,7 +537,8 @@ export default function MediaMapSharePage() {
               </select>
             </div>
             <p className="text-xs text-slate-500">
-              {filtered.length} resultado(s)
+              {filtered.length}{" "}
+              {filtered.length === 1 ? "ponto encontrado" : "pontos encontrados"}
             </p>
           </div>
           <div className="space-y-2 p-3">
@@ -559,7 +562,7 @@ export default function MediaMapSharePage() {
                   <div className="mt-1 text-xs text-slate-500">
                     {[point.location?.city, point.location?.state]
                       .filter(Boolean)
-                      .join("/") || "Localização não divulgada"} · {point.type}
+                      .join("/") || "Localização não divulgada"} · {TYPE_LABELS[point.type] ?? point.type}
                   </div>
                   {point.prices || point.units.some((unit) => unit.prices) ? <div className="mt-1 text-xs font-medium text-indigo-700">
                     A partir de{" "}
@@ -575,11 +578,7 @@ export default function MediaMapSharePage() {
           </div>
         </aside>
         <section className="media-map-share-canvas">
-          {filtered.some((point) => {
-            const lat = Number(point.location?.latitude);
-            const lng = Number(point.location?.longitude);
-            return Number.isFinite(lat) && Number.isFinite(lng);
-          }) ? <MapContainer
+          {filtered.some((point) => coordsOf(point.location ?? {}) !== null) ? <MapContainer
             center={[-14.2, -51.9]}
             zoom={4}
             style={{ height: "100%", width: "100%", background: "#e2e8f0" }}
@@ -624,7 +623,7 @@ export default function MediaMapSharePage() {
             <PointMediaGallery point={selected} />
             <h2 className="mt-5 text-2xl font-semibold">{selected.name}</h2>
             <p className="mt-1 text-sm text-slate-500">
-              <MapPin className="mr-1 inline h-4 w-4" />
+              <MapPin className="mr-1 h-4 w-4" style={{ display: 'inline', verticalAlign: '-3px' }} />
               {[
                 selected.location?.street,
                 selected.location?.number,
@@ -644,7 +643,7 @@ export default function MediaMapSharePage() {
               <div className="rounded-xl bg-slate-50 p-3">
                 <span className="text-xs text-slate-500">Tipo</span>
                 <div className="font-medium">
-                  {selected.type} · {selected.subcategory || "—"}
+                  {[TYPE_LABELS[selected.type] ?? selected.type, selected.subcategory].filter(Boolean).join(" · ")}
                 </div>
               </div>
               <div className="rounded-xl bg-slate-50 p-3">
@@ -664,10 +663,15 @@ export default function MediaMapSharePage() {
                 >
                   <div className="font-medium">{unit.label}</div>
                   <div className="mt-1 text-xs text-slate-500">
-                    {unit.type} ·{" "}
-                    {unit.orientation || "orientação não informada"} ·{" "}
-                    {unit.dimensions?.widthM || "—"} ×{" "}
-                    {unit.dimensions?.heightM || "—"} m
+                    {[
+                      UNIT_LABELS[unit.type] ?? unit.type,
+                      unit.orientation ? ORIENTATION_LABELS[unit.orientation] ?? unit.orientation : "",
+                      unit.dimensions?.widthM && unit.dimensions?.heightM
+                        ? `${unit.dimensions.widthM.toLocaleString("pt-BR")} × ${unit.dimensions.heightM.toLocaleString("pt-BR")} m`
+                        : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </div>
                   <div className="mt-2 font-medium text-indigo-700">
                     {money(unit.prices?.month ?? null)}

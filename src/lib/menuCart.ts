@@ -356,10 +356,12 @@ export function clearCart() {
   writeCart({ version: 2, updatedAt: nowIso(), items: [] });
 }
 
-export function normalizeUnitLabel(unit?: MediaUnit | null): string {
+export function normalizeUnitLabel(unit?: { unitType?: string | null; label?: string | null } | null): string {
   if (!unit) return '';
   const prefix = unit.unitType === UnitType.SCREEN ? 'Tela' : 'Face';
   const label = String(unit.label || '').trim();
+  // Muita gente cadastra a face já como "Face 1"; não repetir ("Face Face 1").
+  if (/^(face|tela)\b/i.test(label)) return label;
   return label ? `${prefix} ${label}` : prefix;
 }
 

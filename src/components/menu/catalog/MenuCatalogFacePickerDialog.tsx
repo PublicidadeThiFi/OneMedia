@@ -7,7 +7,7 @@ import { ImageWithFallback } from '../../figma/ImageWithFallback';
 import { CalendarRange, CheckCircle2, Clock3, Layers, MapPin, ShoppingCart } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatBRL } from '../../../lib/format';
-import { addToCart, formatAddress } from '../../../lib/menuCart';
+import { addToCart, formatAddress, normalizeUnitLabel } from '../../../lib/menuCart';
 import {
   PublicMediaKitPoint,
   PublicMediaKitUnit,
@@ -113,12 +113,6 @@ function formatOrientation(unit: PublicMediaKitUnit): string | null {
   if (value === 'CONTRA_FLUXO') return 'Contra fluxo';
   if (value === 'FLUXO') return 'Fluxo';
   return value || null;
-}
-
-function getUnitLabel(unit: PublicMediaKitUnit): string {
-  const prefix = unit.unitType === 'SCREEN' ? 'Tela' : 'Face';
-  const label = String(unit.label ?? '').trim();
-  return label ? `${prefix} ${label}` : prefix;
 }
 
 function UnitPreview({ src, alt, compact = false }: { src?: string | null; alt: string; compact?: boolean }) {
@@ -341,7 +335,7 @@ export function MenuCatalogFacePickerDialog({
                       disabled={isUnavailable}
                     >
                       <div className="menu-face-unit-card-grid">
-                        <UnitPreview src={unit.imageUrl || point.mainImageUrl || ''} alt={getUnitLabel(unit)} compact />
+                        <UnitPreview src={unit.imageUrl || point.mainImageUrl || ''} alt={normalizeUnitLabel(unit)} compact />
 
                         <div className="min-w-0">
                           <div className="flex items-start justify-between gap-3">
@@ -357,7 +351,7 @@ export function MenuCatalogFacePickerDialog({
                                   </Badge>
                                 ) : null}
                               </div>
-                              <div className={`mt-3 text-base font-semibold ${checked ? 'text-white' : 'text-slate-950'}`}>{getUnitLabel(unit)}</div>
+                              <div className={`mt-3 text-base font-semibold ${checked ? 'text-white' : 'text-slate-950'}`}>{normalizeUnitLabel(unit)}</div>
                               <div className={`mt-1 text-sm ${checked ? 'text-white/70' : 'text-slate-600'}`}>
                                 {formatDimension(unit)}
                                 {orientation ? ` • ${orientation}` : ''}

@@ -28,9 +28,9 @@ export function MenuCatalogActions({
     <section className="menu-catalog-actions-card">
       <div className="menu-catalog-actions-top">
         <div className="menu-catalog-actions-copy">
-          <div className="eyebrow">Planeje sua seleção</div>
+          <div className="eyebrow">Monte seu pedido</div>
           <p>
-            Monte sua seleção, adicione os pontos desejados ao carrinho e siga com a solicitação sem perder o fluxo comercial.
+            Clique em “Selecionar pontos”, escolha as faces, adicione ao carrinho e envie o pedido de proposta.
           </p>
           {(featuredPointName || featuredPriceText) ? (
             <p className="mt-2 text-slate-700">
@@ -85,7 +85,7 @@ export function MenuCatalogActions({
           </span>
         ) : (
           <span>
-            Organize sua seleção, adicione os pontos desejados ao carrinho e siga no mesmo fluxo comercial do catálogo.
+            O pedido não gera cobrança. A empresa confere e responde com a proposta.
           </span>
         )}
       </div>

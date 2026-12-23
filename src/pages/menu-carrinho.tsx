@@ -222,9 +222,9 @@ export default function MenuCarrinho() {
               <ShoppingCart className="h-3.5 w-3.5" />
               Carrinho do cardápio
             </div>
-            <h1 className="menu-cart-hero-title">Revise seus itens no mesmo padrão visual da vitrine.</h1>
+            <h1 className="menu-cart-hero-title">Confira os pontos escolhidos</h1>
             <p className="menu-cart-hero-copy">
-              Ajuste a duração, confirme valores e avance para o checkout sem sair da linguagem visual do cardápio.
+              Ajuste a duração de cada ponto, confira os valores e siga para enviar o pedido.
             </p>
           </div>
           <div className="menu-cart-hero-summary">

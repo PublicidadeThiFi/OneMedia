@@ -1,3 +1,4 @@
+import { menuQuoteStatusLabel } from '../lib/menuQuoteStatus';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigation } from '../contexts/NavigationContext';
 import { Badge } from '../components/ui/badge';
@@ -192,7 +193,7 @@ function getWorkspaceStatusMeta(status?: string | null) {
       };
     default:
       return {
-        label: 'Workspace da proposta',
+        label: 'Montagem da proposta',
         chipClass: 'border-slate-200 bg-slate-50 text-slate-700',
         panelClass: 'border-slate-200 bg-slate-50/80 text-slate-950',
         description: 'Organize links, composição da proposta, integrações e resumo financeiro em um único lugar.',
@@ -1064,7 +1065,7 @@ export default function MenuDonoWorkspace() {
             <ChevronRight className="h-4 w-4" />
             <span>Fluxo do dono</span>
             <ChevronRight className="h-4 w-4" />
-            <strong>Workspace</strong>
+            <strong>Proposta</strong>
             <Badge className="menu-cart-pill">Responsável</Badge>
           </div>
 
@@ -1084,10 +1085,10 @@ export default function MenuDonoWorkspace() {
           <div className="menu-owner-workspace-intro-copy">
             <div className="menu-cart-kicker">
               <Sparkles className="h-3.5 w-3.5" />
-              Workspace do responsável
+              Área do responsável
             </div>
-            <h1 className="menu-owner-workspace-intro-title">Composição e operação da proposta no mesmo padrão visual do cardápio.</h1>
-            <p className="menu-owner-workspace-intro-text">Gerencie versões, links assinados, integrações e o resumo comercial em um painel mais claro, consistente e preparado para o fluxo do dono.</p>
+            <h1 className="menu-owner-workspace-intro-title">Monte a proposta do cliente</h1>
+            <p className="menu-owner-workspace-intro-text">Confira o pedido, acrescente serviços ou descontos e envie a proposta.</p>
           </div>
         </section>
 
@@ -1122,7 +1123,7 @@ export default function MenuDonoWorkspace() {
                     <div className="space-y-3">
                       <Badge variant="secondary" className={`w-fit rounded-full border ${workspaceStatusMeta.chipClass}`}>{workspaceStatusMeta.label}</Badge>
                       <div>
-                        <h2 className="text-2xl font-semibold tracking-tight">Workspace da proposta</h2>
+                        <h2 className="text-2xl font-semibold tracking-tight">Montagem da proposta</h2>
                         <p className="mt-1 max-w-2xl text-sm opacity-80">{workspaceStatusMeta.description}</p>
                       </div>
                       <div className="flex flex-wrap gap-2 text-xs">
@@ -1132,7 +1133,7 @@ export default function MenuDonoWorkspace() {
                         </div>
                         <div className="inline-flex items-center gap-2 rounded-full border border-white/60 bg-white/70 px-3 py-1.5 text-slate-700">
                           <Link2 className="h-3.5 w-3.5" />
-                          Links assinados e rastreados
+                          Links com segurança
                         </div>
                       </div>
                     </div>
@@ -1176,7 +1177,7 @@ export default function MenuDonoWorkspace() {
 
                 <div className="menu-owner-workspace-request-bar">
                   <div className="flex-1">
-                    <div className="text-xs font-medium uppercase tracking-[0.18em] text-slate-500">Request ID</div>
+                    <div className="text-xs font-medium uppercase tracking-[0.18em] text-slate-500">Número do pedido</div>
                     <div className="mt-2 font-mono text-sm text-slate-800 break-all">{data.id}</div>
                   </div>
                   <div className="text-xs text-slate-600">
@@ -1384,7 +1385,7 @@ export default function MenuDonoWorkspace() {
                               <div className="text-xs text-gray-600">{formatDateTimeBr(q.createdAt)}</div>
                             </div>
                             <div className="mt-1 flex items-center justify-between gap-3">
-                              <div className="text-xs text-gray-600">Status: <span className="font-semibold">{q.status}</span></div>
+                              <div className="text-xs text-gray-600">Status: <span className="font-semibold">{menuQuoteStatusLabel(q.status)}</span></div>
                               <div className="text-sm font-bold text-gray-900">{formatMoneyBr(q.totals.total)}</div>
                             </div>
                           </div>
