@@ -15,7 +15,7 @@ const CONSENT_KEY = 'om-cookies-medicao';
 export const OPEN_CONSENT_EVENT = 'onemedia:abrir-cookies';
 
 const PUBLIC_PATHS = new Set([
-  '/', '/marketplace', '/buscar', '/planos', '/cadastro', '/contato', '/termos', '/privacidade', '/seguranca', '/fundadores',
+  '/', '/marketplace', '/buscar', '/planos', '/cadastro', '/contato', '/termos', '/privacidade', '/seguranca', '/fundadores', '/demonstracao',
 ]);
 const PUBLIC_PREFIXES = ['/pontos/', '/cidades/', '/exibidor/', '/noticias/'];
 
