@@ -54,6 +54,8 @@ jobs:
           # (vai dentro do JavaScript do site); a variável do repositório, se existir, vence.
           VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN || 'https://59941272ea93ea76b7a205b671a6100e@o4512563852410880.ingest.us.sentry.io/4512563866501120' }}
           VITE_SENTRY_ENVIRONMENT: production
+          # Google Analytics: o código G-... é público. Vazio = sem medição e sem aviso de cookies.
+          VITE_GA_MEASUREMENT_ID: ${{ vars.VITE_GA_MEASUREMENT_ID || 'G-SPNLJEKRM9' }}
           VITE_GIT_SHA: ${{ github.sha }}
         run: npm run build
 

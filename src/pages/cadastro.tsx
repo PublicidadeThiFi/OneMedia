@@ -1,3 +1,4 @@
+import { trackEvent } from '../lib/analytics';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigation } from '../contexts/NavigationContext';
 import { SignupStepper } from '../components/signup/SignupStepper';
@@ -462,6 +463,7 @@ export default function Cadastro() {
         };
 
         await apiClient.post('/signup/oauth/complete', dto);
+        trackEvent('sign_up');
         await refreshMe();
 
         // O teste grátis (Start) começa agora; o plano escolhido é pago só ao fim do teste, se a pessoa continuar.
@@ -510,6 +512,7 @@ export default function Cadastro() {
 
         await publicApiClient.post('/signup', dto);
         // Sem pagamento agora: o teste grátis é do Start e o plano escolhido é sugerido ao fim do teste.
+        trackEvent('sign_up');
         setIsSuccess(true);
       }
     } catch (err: any) {

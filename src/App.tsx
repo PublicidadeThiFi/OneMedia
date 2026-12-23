@@ -11,6 +11,8 @@ import { AssistantProvider } from './contexts/AssistantContext';
 import { MarketplaceAuthProvider } from './contexts/MarketplaceAuthContext';
 import { isEnterpriseSignupEnabled } from './lib/enterpriseSignup';
 import { reportError } from './lib/sentry';
+import { guardAnalytics } from './lib/analytics';
+import { CookieNotice } from './components/site/CookieNotice';
 
 const InstitutionalHome = lazy(() => import('./pages/index'));
 const MarketplaceIndex = lazy(() => import('./pages/marketplace-index'));
@@ -210,13 +212,17 @@ export default function App() {
   const [currentPath, setCurrentPath] = useState(getCurrentPath());
 
   useEffect(() => {
-    const handlePopState = () => setCurrentPath(getCurrentPath());
+    const handlePopState = () => {
+      guardAnalytics(getCurrentPath());
+      setCurrentPath(getCurrentPath());
+    };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
   const navigate = useCallback<NavigateFunction>((path: string) => {
     if (getCurrentPath() === path) return;
+    guardAnalytics(path);
     window.history.pushState({}, '', path);
     setCurrentPath(path);
     window.scrollTo(0, 0);
@@ -362,6 +368,7 @@ export default function App() {
     <RootErrorBoundary>
       <NavigationContext.Provider value={navigate}>
         {renderRoute()}
+        <CookieNotice path={currentPath} />
         <Toaster richColors position="top-right" />
       </NavigationContext.Provider>
     </RootErrorBoundary>

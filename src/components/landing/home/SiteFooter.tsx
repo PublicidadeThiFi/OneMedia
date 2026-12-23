@@ -4,6 +4,7 @@ import { useNavigation } from '../../../contexts/NavigationContext';
 import imgOnemediaLogo from 'figma:asset/4e6db870c03dccede5d3c65f6e7438ecda23a8e5.png';
 import { ONEMEDIA_EMAIL, ONEMEDIA_INSTAGRAM, ONEMEDIA_WHATSAPP_HELLO } from './siteContacts';
 import { LEGAL_COMPANY } from '../../../lib/legalTexts';
+import { isAnalyticsConfigured, OPEN_CONSENT_EVENT } from '../../../lib/analytics';
 import './home-v2.css';
 
 /** Rodapé único do site público (Home, Marketplace e páginas institucionais). */
@@ -106,6 +107,11 @@ export function HomeFooter() {
             {LEGAL_COMPANY.address}
           </span>
           <span className="hv-fb-links">
+            {isAnalyticsConfigured() ? (
+              <button type="button" className="hv-flink" onClick={() => window.dispatchEvent(new Event(OPEN_CONSENT_EVENT))}>
+                Cookies
+              </button>
+            ) : null}
             <a
               href="/privacidade"
               onClick={(e) => {
