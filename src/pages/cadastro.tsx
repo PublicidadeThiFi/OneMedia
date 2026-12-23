@@ -586,8 +586,8 @@ export default function Cadastro() {
           <>
             {founderInvite && inviteStatus === 'valid' && (
               <div role="status" className="mb-5 rounded-2xl border border-green-100 bg-green-50 px-4 py-3 text-sm text-green-900">
-                <b>Convite de fundador.</b> Você testa 14 dias grátis. Se assinar depois, paga metade do preço do plano: por 6
-                meses no mensal, ou no primeiro ano no anual. O desconto entra sozinho na hora de pagar.
+                <b>Convite de fundador.</b> Você testa 14 dias grátis. Se assinar depois, paga metade da mensalidade por 6
+                meses ou, no plano anual, tem 40% de desconto no primeiro ano. O desconto entra sozinho na hora de pagar.
               </div>
             )}
             {founderInvite && inviteStatus === 'invalid' && (

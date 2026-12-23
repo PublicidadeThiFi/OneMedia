@@ -951,6 +951,10 @@
   gap: 32px;
 }
 
+.hv-fg > * {
+  min-width: 0;
+}
+
 .hv-footer h5 {
   color: #fff;
   font-size: 14px;
@@ -966,6 +970,7 @@
 
 .hv-footer li {
   margin-bottom: 10px;
+  overflow-wrap: anywhere;
 }
 
 .hv-footer a,

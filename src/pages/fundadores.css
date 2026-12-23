@@ -1,0 +1,41 @@
+/* Página de clientes fundadores. Usa as classes "hv-" da Home e completa com "fd-". */
+.fd-hero { background: linear-gradient(180deg, #eff6ff, #fff); }
+.fd-hero h1 { font-size: 52px; line-height: 1.08; letter-spacing: -1.6px; font-weight: 700; margin: 14px 0 0; }
+.hv-actions.fd-center { justify-content: center; margin-top: 30px; }
+.fd-note { margin: 18px 0 0; font-size: 15px; color: var(--hv-soft); }
+
+.fd-soft { background: #f8fafc; }
+.fd-two { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; }
+.fd-two .hv-h2 { font-size: 32px; margin: 0 0 12px; }
+.fd-item { display: flex; gap: 16px; padding: 18px 0; }
+.fd-item h3 { font-size: 18px; font-weight: 700; margin: 0 0 4px; }
+.fd-item p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--hv-soft); }
+.fd-ic { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; }
+.fd-ic--blue { background: #dbeafe; color: #1d4ed8; }
+.fd-ic--green { background: #dcfce7; color: #15803d; }
+
+.fd-plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.fd-plan { border: 1px solid var(--hv-line); border-radius: 22px; padding: 26px; background: #fff; }
+.fd-plan h3 { font-size: 20px; font-weight: 700; margin: 0 0 14px; }
+.fd-normal { margin: 0; font-size: 15px; color: var(--hv-soft); }
+.fd-price { margin: 4px 0 0; font-size: 16px; color: var(--hv-soft); }
+.fd-price strong { font-size: 34px; letter-spacing: -1px; color: var(--hv-blue); white-space: nowrap; }
+.fd-after { margin: 8px 0 18px; font-size: 14.5px; line-height: 1.45; color: var(--hv-soft); }
+.fd-plan dl { margin: 0; border-top: 1px solid var(--hv-line); padding-top: 12px; }
+.fd-plan dl div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 15px; }
+.fd-plan dt { color: var(--hv-soft); }
+.fd-plan dd { margin: 0; font-weight: 600; text-align: right; }
+
+.hv-steps.fd-steps { grid-template-columns: repeat(4, 1fr); list-style: none; padding: 0; margin-bottom: 0; }
+.fd-steps .hv-step-n { color: #93c5fd; }
+
+@media (max-width: 960px) {
+  .fd-hero h1 { font-size: 42px; }
+  .fd-two { grid-template-columns: 1fr; gap: 40px; }
+  .fd-plans { grid-template-columns: 1fr; max-width: 520px; margin: 0 auto; }
+  .hv-steps.fd-steps { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 640px) {
+  .fd-hero h1 { font-size: 34px; letter-spacing: -1px; }
+  .hv-steps.fd-steps { grid-template-columns: 1fr; }
+}
