@@ -23,7 +23,6 @@ import { useAuth } from "../contexts/AuthContext";
 import { useCompany } from "../contexts/CompanyContext";
 import { useNavigation } from "../contexts/NavigationContext";
 import { GlobalSearch } from "./header/GlobalSearch";
-import { TrialCardBanner } from "./billing/TrialCardBanner";
 import { PlatformAnnouncementsBanner } from "./announcements/PlatformAnnouncementsBanner";
 import { TwoFactorDeadlineBanner, TwoFactorRequiredScreen, needsTwoFactorSetup } from "./security/TwoFactorGate";
 import { MarketplaceFixGuide } from "./marketplace/MarketplaceFixGuide";
@@ -222,9 +221,10 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
     return () => document.body.classList.remove("om-app");
   }, []);
   const { info: trialCard } = useTrialCard();
-  const cardGate =
-    trialCard?.status === "REQUIRED" || trialCard?.status === "PENDING";
   const cardBound = trialCard?.status === "BOUND";
+  const trialExpired = isBlocked && blockReason === "TRIAL_EXPIRED";
+  // Fim do teste vale para a conta toda: o aviso aparece também no DOOH.
+  const trialNotice = trialExpired || isTrialEndingSoon;
 
   useEffect(() => {
     if (requestedModule !== "OOH" || currentPage === "dooh-intro") return;
@@ -721,12 +721,10 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
             </div>
           </header>
 
-          <TrialCardBanner />
           <TwoFactorDeadlineBanner />
           <PlatformAnnouncementsBanner />
 
-          {requestedModule === "OOH" &&
-            !cardGate &&
+          {(requestedModule === "OOH" || trialNotice) &&
             (isBlocked ||
               (isTrialEndingSoon && !cardBound) ||
               (pastDueGraceDaysLeft !== null && pastDueGraceDaysLeft > 0)) && (
@@ -742,7 +740,9 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
                 <div className="text-sm">
                   {isBlocked ? (
                     <span className="text-red-700">
-                      {blockMessage ?? "Sua conta está com acesso restrito."}
+                      {trialExpired && cardBound
+                        ? "Seu teste grátis acabou. A cobrança no cartão cadastrado está em processamento e a conta é liberada assim que for confirmada."
+                        : blockMessage ?? "Sua conta está com acesso restrito."}
                     </span>
                   ) : pastDueGraceDaysLeft !== null &&
                     pastDueGraceDaysLeft > 0 ? (
@@ -754,8 +754,9 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
                   ) : (
                     <span className="text-amber-800">
                       Seu período de teste termina em{" "}
-                      {daysRemainingInTrial ?? 0} dia(s). Assine um plano para
-                      não ser bloqueado.
+                      {daysRemainingInTrial ?? 0} dia(s). Nada é cobrado
+                      automaticamente: para continuar depois, escolha um plano e
+                      coloque os dados do cartão (ou pague por Pix ou boleto).
                     </span>
                   )}
                 </div>
@@ -775,7 +776,11 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
                       ? blockReason === "STORAGE_EXCEEDED" ||
                         blockReason === "TRAFFIC_EXCEEDED"
                         ? "Comprar mídia extra"
-                        : "Regularizar assinatura"
+                        : trialExpired
+                          ? cardBound
+                            ? "Ver assinatura"
+                            : "Escolher plano e pagar"
+                          : "Regularizar assinatura"
                       : "Ver planos"}
                   </button>
                 </div>

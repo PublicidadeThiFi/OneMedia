@@ -106,7 +106,7 @@ export default function Planos() {
                   Como funciona o período de teste?
                 </h3>
                 <p className="text-gray-700">
-                  O teste dura {trialDuration}. O teste grátis usa os limites do plano Start; no fim do teste é cobrado o plano que você escolheu, e dá para cancelar sem custo até o último dia.
+                  O teste dura {trialDuration}. O teste grátis usa os limites do plano Start. Não precisa de cartão para começar e nada é cobrado automaticamente. No fim do teste, para continuar, você escolhe o plano e coloca os dados do cartão (ou paga por Pix ou boleto).
                 </p>
               </div>
 

@@ -6,7 +6,6 @@ export type ModuleAccessMode = 'FULL' | 'READ_ONLY' | 'NONE';
 export type PlatformAccessReason =
   | 'ACTIVE_SUBSCRIPTION'
   | 'TRIAL_ACTIVE'
-  | 'TRIAL_CARD_REQUIRED'
   | 'COMPANY_CLOSING'
   | 'TRIAL_EXEMPT'
   | 'GRACE_PERIOD'

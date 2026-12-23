@@ -194,7 +194,9 @@ export function SubscriptionSettings({
   useEffect(() => {
     if (planTabTouched) return;
     if (oohAccess && !oohAccess.granted && doohAccess?.granted) setPlanTab('DOOH');
-  }, [oohAccess, doohAccess, planTabTouched]);
+    // Teste com OOH + DOOH: abre no Completo, o plano escolhido no cadastro.
+    else if (String(subscription.status) === 'TESTE' && chosenSignupPlanCode.startsWith('COMPLETO_')) setPlanTab('COMPLETO');
+  }, [oohAccess, doohAccess, planTabTouched, subscription.status, chosenSignupPlanCode]);
   const testOffers = (planChange?.offers ?? []).filter((offer) => offer.test);
   const loadPlanChange = useCallback(async () => {
     try {

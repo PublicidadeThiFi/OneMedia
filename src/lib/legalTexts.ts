@@ -58,9 +58,9 @@ export const TERMS_SECTIONS: LegalSection[] = [
     highlight: true,
     paragraphs: [
       'Contas novas têm 14 dias de teste grátis, com os limites do plano Start, qualquer que seja o plano escolhido.',
-      'Para iniciar o teste é preciso cadastrar um cartão de crédito na página segura do nosso parceiro de pagamento (Asaas). Nenhum valor é cobrado durante o teste. Avisamos por e-mail 2 dias antes do fim.',
-      'Se você não cancelar até o último dia do teste, o plano escolhido no cadastro passa a ser cobrado automaticamente no cartão, no dia seguinte ao fim do teste, e depois a cada mês (ou a cada ano, na oferta anual).',
-      'O cancelamento durante o teste é gratuito e pode ser feito em Configurações › Plano e pagamento.',
+      'Não é preciso informar cartão para começar o teste, e nenhum valor é cobrado durante ele. Avisamos por e-mail 2 dias antes do fim.',
+      'O teste não vira assinatura paga automaticamente. Para continuar usando a plataforma depois dele, é preciso contratar um plano e pagar na página segura do nosso parceiro de pagamento (Asaas), com cartão, Pix ou boleto; a partir daí a cobrança se repete a cada mês (ou a cada ano, na oferta anual). Sem pagamento, a conta fica só para consulta até a contratação.',
+      'Quem cadastrou um cartão durante o teste, quando ele era exigido (até 23/12/2026), continua com a 1ª cobrança agendada para o fim do teste e pode cancelá-la antes, sem custo, em Configurações › Plano e pagamento.',
     ],
   },
   {

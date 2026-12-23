@@ -124,6 +124,7 @@ export function HomeHero() {
           </div>
           <div className="hv-trust">
             {trialDays ? <span>✓ <b>{trialDays} dias</b> grátis</span> : null}
+            <span>✓ Sem cartão para começar</span>
             <span>✓ Cancele quando quiser</span>
             <span>✓ Suporte no WhatsApp</span>
           </div>
@@ -497,7 +498,7 @@ export function HomeFAQ() {
   const faqs: Array<[string, string]> = [
     [
       trialDays ? `Como funciona o teste grátis de ${trialDays} dias?` : 'Como funciona o teste grátis?',
-      'Você usa a plataforma com os limites do plano Start. No fim do teste é cobrado o plano que você escolheu, e dá para cancelar sem custo até o último dia.',
+      'Você usa a plataforma com os limites do plano Start. Não precisa de cartão para começar e nada é cobrado automaticamente. No fim do teste, para continuar, você escolhe o plano e coloca os dados do cartão (ou paga por Pix ou boleto).',
     ],
     [
       'Funciona para OOH e DOOH ao mesmo tempo?',
