@@ -3,6 +3,7 @@ const baseUrl = String(process.env.MARKETPLACE_WEB_BASE_URL || 'http://localhost
 const routes = [
   '/',
   '/home',
+  '/marketplace',
   '/buscar?type=OOH',
   '/pontos/ponto-teste',
   '/marketplace/entrar',

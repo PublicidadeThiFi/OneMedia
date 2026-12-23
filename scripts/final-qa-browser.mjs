@@ -190,14 +190,14 @@ try {
 
   const desktop = { width: 1365, height: 900, mobile: false };
   const mobile = { width: 390, height: 844, mobile: true };
-  await visit('Home institucional', `${baseUrl}/home`, desktop, { pathname: '/home' });
-  await visit('Marketplace', `${baseUrl}/`, desktop, { pathname: '/' });
+  await visit('Home institucional', `${baseUrl}/`, desktop, { pathname: '/' });
+  await visit('Marketplace', `${baseUrl}/marketplace`, desktop, { pathname: '/marketplace' });
   await visit('Busca sem acento', `${baseUrl}/buscar?q=Aguas%20Claras`, desktop, { pathname: '/buscar' });
   await visit('Login marketplace', `${baseUrl}/marketplace/entrar`, desktop, { pathname: '/marketplace/entrar' });
   await visit('Cadastro marketplace', `${baseUrl}/marketplace/cadastro`, desktop, { pathname: '/marketplace/cadastro' });
-  await visit('Landing antiga redirecionada', `${baseUrl}/landing-mobile`, mobile, { pathname: '/home' });
-  await visit('Home mobile', `${baseUrl}/home`, mobile, { pathname: '/home' });
-  await visit('Marketplace mobile', `${baseUrl}/`, mobile, { pathname: '/' });
+  await visit('Landing antiga redirecionada', `${baseUrl}/landing-mobile`, mobile, { pathname: '/' });
+  await visit('Home mobile', `${baseUrl}/`, mobile, { pathname: '/' });
+  await visit('Marketplace mobile', `${baseUrl}/marketplace`, mobile, { pathname: '/marketplace' });
   if (mediaMapUrl) {
     assertRemoteAllowed(mediaMapUrl);
     const mapDesktop = await visit('Mapa compartilhado', mediaMapUrl, desktop, { map: true, noProposalCta: true });

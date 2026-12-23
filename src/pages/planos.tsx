@@ -16,7 +16,7 @@ export default function Planos() {
   const trialDuration = trialDays ? `${trialDays} dias` : 'o período informado na oferta mensal';
 
   const goToHomeSection = (section: string) => {
-    navigate('/home');
+    navigate('/');
     window.setTimeout(() => {
       window.location.hash = section;
       document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -30,7 +30,7 @@ export default function Planos() {
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <button
             type="button"
-            onClick={() => navigate('/home')}
+            onClick={() => navigate('/')}
             className="flex items-center gap-3"
             aria-label="Ir para a página inicial institucional da OneMedia"
           >
@@ -38,7 +38,7 @@ export default function Planos() {
           </button>
           
           <button
-            onClick={() => navigate('/home')}
+            onClick={() => navigate('/')}
             className="flex items-center gap-2 text-gray-700 hover:text-blue-600 transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -142,7 +142,7 @@ export default function Planos() {
           <div className="grid md:grid-cols-4 gap-12 mb-12">
             {/* Logo and Info */}
             <div>
-              <button type="button" onClick={() => navigate('/home')} aria-label="Ir para a página inicial institucional"><img src={imgOnemediaLogo} alt="OneMedia" className="h-10 mb-6" /></button>
+              <button type="button" onClick={() => navigate('/')} aria-label="Ir para a página inicial institucional"><img src={imgOnemediaLogo} alt="OneMedia" className="h-10 mb-6" /></button>
               <div className="space-y-2 text-gray-600">
                 <p onClick={() => navigate('/planos')} className="cursor-pointer hover:text-blue-600 transition-colors">Preços</p>
                 <p onClick={() => setShowContactModal(true)} className="cursor-pointer hover:text-blue-600 transition-colors">Entre em contato conosco</p>

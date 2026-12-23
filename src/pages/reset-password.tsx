@@ -114,7 +114,7 @@ export default function ResetPassword() {
         <div className="max-w-7xl mx-auto px-4 py-3 sm:px-6 sm:py-4 flex items-center justify-between">
           <button
             type="button"
-            onClick={() => navigate('/home')}
+            onClick={() => navigate('/')}
             className="flex items-center gap-3"
             aria-label="Ir para a página inicial institucional da OneMedia"
           >

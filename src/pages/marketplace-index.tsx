@@ -67,7 +67,7 @@ export default function MarketplaceIndexPage() {
             <div className="marketplace-home-state">
               <h2>Novos pontos estão chegando</h2>
               <p>O catálogo público ainda não possui pontos publicados. Enquanto isso, conheça a plataforma OneMedia.</p>
-              <button type="button" className="marketplace-button marketplace-button--primary" onClick={() => navigate('/home')}>
+              <button type="button" className="marketplace-button marketplace-button--primary" onClick={() => navigate('/')}>
                 Conhecer a OneMedia <ArrowRight aria-hidden="true" />
               </button>
             </div>

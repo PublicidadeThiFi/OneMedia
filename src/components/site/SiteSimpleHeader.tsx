@@ -24,7 +24,7 @@ export function SiteSimpleHeader({
       <div className="max-w-7xl mx-auto px-4 py-3 sm:px-6 sm:py-4 flex items-center justify-between">
         <button
           type="button"
-          onClick={() => navigate('/home')}
+          onClick={() => navigate('/')}
           className="flex items-center gap-3"
           aria-label="Ir para a página inicial institucional da OneMedia"
         >
@@ -32,7 +32,7 @@ export function SiteSimpleHeader({
         </button>
         <button
           type="button"
-          onClick={onBack ?? (() => navigate('/home'))}
+          onClick={onBack ?? (() => navigate('/'))}
           className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:border-blue-300 hover:text-blue-600"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />

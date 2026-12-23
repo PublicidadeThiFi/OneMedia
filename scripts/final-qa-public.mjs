@@ -38,7 +38,7 @@ for (const [pathname, required] of [
 }
 
 const routes = [
-  '/home', '/buscar?q=Aguas%20Claras', '/marketplace/entrar', '/marketplace/cadastro',
+  '/home', '/marketplace', '/buscar?q=Aguas%20Claras', '/marketplace/entrar', '/marketplace/cadastro',
   '/termos', '/privacidade', '/planos', '/landing-mobile', '/cadastro',
 ];
 const mediaMapUrl = String(process.env.QA_MEDIA_MAP_URL || '').trim();

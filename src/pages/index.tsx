@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { useNavigation } from '../contexts/NavigationContext';
 import { Pricing } from '../components/landing/Pricing';
@@ -17,7 +18,7 @@ import {
 import imgOnemediaLogo from 'figma:asset/4e6db870c03dccede5d3c65f6e7438ecda23a8e5.png';
 
 /**
- * Home institucional (/home).
+ * Página de vendas, no endereço principal (/). O endereço antigo /home leva para cá.
  * Ordem: abertura do Guaxi (GuaxiShowcase, não mexer), hero, para quem é,
  * fluxo do pedido ao recebimento, recursos, Guaxi no WhatsApp, planos,
  * segurança, perguntas frequentes, chamada final e rodapé.
@@ -28,6 +29,10 @@ export default function Home() {
   const trialDays = usePublicTrialDays();
   const trialCtaLabel = trialDays ? `Teste grátis por ${trialDays} dias` : 'Teste grátis';
 
+  useEffect(() => {
+    document.title = 'Sistema de gestão para mídia exterior OOH e DOOH | OneMedia';
+  }, []);
+
   return (
     <div className="min-h-screen bg-white hv">
       {/* Header */}
@@ -35,7 +40,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between institutional-header-inner">
           <button
             type="button"
-            onClick={() => navigate('/home')}
+            onClick={() => navigate('/')}
             className="flex items-center gap-3"
             aria-label="Ir para a página inicial institucional da OneMedia"
           >
@@ -52,11 +57,10 @@ export default function Home() {
           <div className="flex items-center gap-4 institutional-header-actions">
             <button
               type="button"
-              onClick={() => navigate('/')}
+              onClick={() => navigate('/marketplace')}
               className="text-blue-700 hover:text-blue-800 transition-colors font-medium institutional-marketplace-link"
             >
-              <span className="institutional-marketplace-full">Encontrar pontos</span>
-              <span className="institutional-marketplace-short">Pontos</span>
+              Marketplace
             </button>
             <button
               onClick={() => navigate('/login')}

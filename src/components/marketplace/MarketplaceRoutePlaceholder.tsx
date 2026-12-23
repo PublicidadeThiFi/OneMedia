@@ -15,7 +15,7 @@ export function MarketplaceRoutePlaceholder({
   title,
   description,
   actionLabel = 'Explorar o marketplace',
-  actionPath = '/',
+  actionPath = '/marketplace',
   compact = false,
 }: MarketplaceRoutePlaceholderProps) {
   const navigate = useNavigation();

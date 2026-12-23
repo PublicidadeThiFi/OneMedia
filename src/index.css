@@ -6273,21 +6273,9 @@ html {
   white-space: nowrap;
 }
 
-.institutional-marketplace-short {
-  display: none;
-}
-
 @media (max-width: 639px) {
   .institutional-marketplace-link {
     font-size: 13px;
-  }
-
-  .institutional-marketplace-full {
-    display: none;
-  }
-
-  .institutional-marketplace-short {
-    display: inline;
   }
 }
 

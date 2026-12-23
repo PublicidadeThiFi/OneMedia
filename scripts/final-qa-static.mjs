@@ -16,7 +16,7 @@ else report.pass('React e @types/react estão alinhados por major', null, 'depen
 
 const app = await read('src/App.tsx');
 const expectedRoutes = [
-  "case '/':", "case '/home':", "case '/buscar':", "case '/marketplace/entrar':", "case '/marketplace/cadastro':",
+  "case '/':", "case '/home':", "case '/marketplace':", "case '/buscar':", "case '/marketplace/entrar':", "case '/marketplace/cadastro':",
   "case '/marketplace/solicitacoes':", "case '/marketplace/mensagens':", "case '/marketplace/perfil':", "case '/termos':",
   "case '/privacidade':", "case '/planos':", "case '/landing-mobile':", "case '/cadastro':",
 ];

@@ -294,6 +294,8 @@ export default function App() {
 
     switch (cleanPath) {
       case '/':
+        return wrap('marketing', <Suspended><InstitutionalHome /></Suspended>);
+      case '/marketplace':
         return wrap('marketplace', <Suspended><MarketplaceIndex /></Suspended>);
       case '/buscar':
         return wrap('marketplace', <Suspended><MarketplaceSearch /></Suspended>);
@@ -316,7 +318,7 @@ export default function App() {
       case '/marketplace/redefinir-senha':
         return wrap('marketplace', <Suspended><MarketplaceResetPassword /></Suspended>);
       case '/home':
-        return wrap('marketing', <Suspended><InstitutionalHome /></Suspended>);
+        return wrap('marketing', <ReplaceLocationTo path={`/${window.location.search}${window.location.hash}`} />);
       case '/signup':
       case '/cadastro':
         if (isEnterpriseSignupEnabled()) {
@@ -326,7 +328,7 @@ export default function App() {
       case '/planos':
         return wrap('marketing', <Suspended><Planos /></Suspended>);
       case '/landing-mobile':
-        return wrap('marketing', <ReplaceLocationTo path="/home" />);
+        return wrap('marketing', <ReplaceLocationTo path="/" />);
       case '/login':
         return wrap('auth', <Suspended><Login /></Suspended>);
       case '/forgot-password':

@@ -62,7 +62,7 @@ export default function VerifyEmail() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
-      <SiteSimpleHeader onBack={() => navigate('/home')} />
+      <SiteSimpleHeader onBack={() => navigate('/')} />
 
       {/* Main Content */}
       <main className="max-w-md mx-auto px-4 py-8 sm:py-20">
@@ -131,7 +131,7 @@ export default function VerifyEmail() {
               </button>
 
               <button
-                onClick={() => navigate('/home')}
+                onClick={() => navigate('/')}
                 className="w-full sm:w-auto px-6 py-3 rounded-xl border border-gray-200 text-gray-700 font-medium hover:bg-gray-50 transition-colors"
               >
                 Voltar ao site
