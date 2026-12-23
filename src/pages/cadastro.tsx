@@ -24,6 +24,7 @@ import {
 
 import apiClient, { publicApiClient } from '../lib/apiClient';
 import { appendRetryAfter } from '../lib/retryAfter';
+import { LEGAL_VERSION } from '../lib/legalTexts';
 import { useAuth } from '../contexts/AuthContext';
 import { SocialAuthButtons } from '../components/auth/SocialAuthButtons';
 import { stripOAuthErrorParams } from '../lib/urlSecurity';
@@ -457,6 +458,7 @@ export default function Cadastro() {
               }
             : {}),
           acceptTerms: !!step3Data.acceptedTerms,
+          termsVersion: LEGAL_VERSION,
         };
 
         await apiClient.post('/signup/oauth/complete', dto);
@@ -501,6 +503,7 @@ export default function Cadastro() {
           adminPasswordConfirmation: step3Data.confirmPassword,
 
           acceptTerms: !!step3Data.acceptedTerms,
+          termsVersion: LEGAL_VERSION,
 
           captchaToken: captchaSiteKey ? captchaToken : undefined,
         };

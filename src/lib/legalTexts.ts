@@ -3,6 +3,8 @@
  * Ao mudar qualquer texto, atualize LEGAL_UPDATED_AT com a data da publicação.
  */
 export const LEGAL_UPDATED_AT = '22/12/2026';
+/** Versão gravada com o aceite no cadastro: a mesma data, em AAAA-MM-DD. */
+export const LEGAL_VERSION = LEGAL_UPDATED_AT.split('/').reverse().join('-');
 
 export const LEGAL_COMPANY = {
   name: 'THIFI SOLUÇÕES DIGITAIS LTDA',

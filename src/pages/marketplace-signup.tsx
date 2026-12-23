@@ -10,6 +10,7 @@ import { getApiError } from '../lib/getApiError';
 import { getPasswordErrorMessage } from '../lib/validators';
 import { readMarketplaceReturnUrl } from '../lib/marketplaceReturnUrl';
 import { appendInternalReturnUrl, currentInternalUrl } from '../lib/internalReturnUrl';
+import { LEGAL_VERSION } from '../lib/legalTexts';
 import {
   clearMarketplaceSignupDraft,
   readMarketplaceSignupDraft,
@@ -89,7 +90,7 @@ export default function MarketplaceSignupPage() {
         password: form.password,
         passwordConfirmation: form.confirmation,
         acceptTerms: true,
-        termsVersion: 'marketplace-v1',
+        termsVersion: LEGAL_VERSION,
         captchaToken: captchaSiteKey ? captchaToken : undefined,
         returnUrl,
       });
