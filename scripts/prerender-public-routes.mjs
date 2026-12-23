@@ -38,6 +38,7 @@ const DEFAULT_DESCRIPTION =
 const STATIC_ROUTES = [
   { path: '/', index: true, title: 'OneMedia | Marketplace e gestão de mídia OOH e DOOH', description: 'Encontre outdoors, painéis de LED e pontos de mídia exterior disponíveis, e gerencie seu inventário OOH e DOOH em um só lugar.' },
   { path: '/buscar', index: true, title: 'Buscar pontos de mídia exterior | OneMedia', description: 'Busque outdoors, painéis de LED e mídia exterior por cidade, tipo, preço e disponibilidade.' },
+  { path: '/home', index: true, title: 'Sistema de gestão para mídia exterior OOH e DOOH | OneMedia', description: 'Venda, opere e receba pela sua mídia num lugar só: inventário, propostas, campanhas, telas digitais, cobrança, NFS-e e o Guaxi, assistente no WhatsApp.' },
   { path: '/planos', index: true, title: 'Planos | OneMedia', description: 'Planos da OneMedia para exibidores de mídia OOH e DOOH.' },
   { path: '/cadastro', index: true, title: 'Criar conta | OneMedia', description: 'Crie a conta da sua empresa de mídia exterior na OneMedia.' },
   { path: '/contato', index: true, title: 'Contato | OneMedia', description: 'Fale com a equipe OneMedia.' },
@@ -68,7 +69,6 @@ const STATIC_ROUTES = [
   { path: '/marketplace/esqueci-senha', index: false, title: 'Esqueci a senha | OneMedia Marketplace' },
   { path: '/marketplace/redefinir-senha', index: false, title: 'Redefinir senha | OneMedia Marketplace' },
   { path: '/status', index: false, title: 'Status do sistema | OneMedia', description: 'Veja se o painel, o banco de dados e as automações da OneMedia estão funcionando agora.' },
-  { path: '/home', index: false },
   { path: '/signup', index: false, title: 'Criar conta | OneMedia' },
   { path: '/landing-mobile', index: false },
   { path: '/login', index: false, title: 'Entrar | OneMedia' },
@@ -94,7 +94,7 @@ const ROBOTS_DISALLOW = [
   '/app', '/admin', '/p/', '/mapa/', '/mk', '/menu/dono', '/menu/carrinho',
   '/menu/checkout', '/menu/enviado', '/menu/acompanhar', '/menu/proposta',
   '/marketplace/', '/login', '/signup', '/forgot-password', '/reset-password',
-  '/verify-email', '/oauth-callback', '/dashboard', '/home',
+  '/verify-email', '/oauth-callback', '/dashboard',
 ];
 
 const escapeHtml = (value) =>
