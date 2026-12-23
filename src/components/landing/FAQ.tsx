@@ -22,8 +22,8 @@ export function FAQ() {
     {
       question: trialDays ? `Como funciona o teste grátis de ${trialDays} dias?` : 'Como funciona o teste grátis?',
       answer: trialDays
-        ? `O teste dura ${trialDays} dias. O teste grátis usa os limites do plano Start; no fim do teste é cobrado o plano que você escolheu, e dá para cancelar sem custo até o último dia.`
-        : 'O teste grátis usa os limites do plano Start; no fim do teste é cobrado o plano que você escolheu, e dá para cancelar sem custo até o último dia.',
+        ? `O teste dura ${trialDays} dias. O teste grátis usa os limites do plano Start. Não precisa de cartão para começar e nada é cobrado automaticamente. No fim do teste, para continuar, você escolhe o plano e coloca os dados do cartão (ou paga por Pix ou boleto).`
+        : 'O teste grátis usa os limites do plano Start. Não precisa de cartão para começar e nada é cobrado automaticamente. No fim do teste, para continuar, você escolhe o plano e coloca os dados do cartão (ou paga por Pix ou boleto).',
     },
     {
       question: 'Tem fidelidade ou multa de cancelamento?',

@@ -10,7 +10,7 @@ export function TrialCardCard() {
   const { info } = useTrialCard();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-  if (!info || info.status === 'NOT_REQUIRED') return null;
+  if (!info || (info.status !== 'BOUND' && info.status !== 'CANCELED')) return null;
 
   const day = formatChargeDate(info.chargeDate);
   const cancel = async () => {
@@ -62,14 +62,9 @@ export function TrialCardCard() {
               </Button>
             )}
           </>
-        ) : info.status === 'CANCELED' ? (
-          <p>
-            Cobrança cancelada. Nada será cobrado. Para continuar depois do teste, assine um plano abaixo.
-          </p>
         ) : (
           <p>
-            Para liberar o teste grátis, cadastre o cartão no aviso do topo da tela. Nada é cobrado agora: a 1ª cobrança só
-            acontece em <b>{day || 'o fim do teste'}</b> e você pode cancelar antes sem custo.
+            Cobrança cancelada. Nada será cobrado. Para continuar depois do teste, assine um plano abaixo.
           </p>
         )}
       </CardContent>

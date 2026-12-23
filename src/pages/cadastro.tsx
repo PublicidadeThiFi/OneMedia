@@ -464,7 +464,7 @@ export default function Cadastro() {
         await apiClient.post('/signup/oauth/complete', dto);
         await refreshMe();
 
-        // O teste grátis (Start) começa agora; o plano escolhido é cobrado só ao fim do teste.
+        // O teste grátis (Start) começa agora; o plano escolhido é pago só ao fim do teste, se a pessoa continuar.
         navigate('/app/');
       } else {
         const dto: SignupRequestDto = {

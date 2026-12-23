@@ -326,7 +326,7 @@ export function Step2Company({ data, onChange, onNext, onBack, errors }: Step2Co
           <h3 className="text-lg font-semibold text-gray-900 mb-2">Dados financeiros</h3>
           <p className="text-sm text-gray-600 mb-5">
             Já preenchemos com os dados da empresa. Altere só o que for diferente para a cobrança.
-            O pagamento é concluído depois, por Pix, boleto ou cartão, na página segura do nosso parceiro; o OneMedia não recebe dados de cartão.
+            Nada é cobrado agora. O pagamento só acontece se você continuar depois do teste, por cartão, Pix ou boleto, na página segura do nosso parceiro; o OneMedia não recebe dados de cartão.
           </p>
 
           <div className="space-y-5">
