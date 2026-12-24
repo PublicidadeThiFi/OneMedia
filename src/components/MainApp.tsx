@@ -13,7 +13,7 @@ import {
   Component,
   type ReactNode,
 } from "react";
-import { ChevronDown, ChevronRight, CircleHelp, CreditCard, LogOut, Menu, Sparkles, UserRound, X } from "lucide-react";
+import { ChevronDown, ChevronRight, CircleHelp, CreditCard, LogOut, Menu, MessageSquareWarning, Sparkles, UserRound, X } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { Sidebar, getOohPageCrumb, doohMenuItems, MobileTabBar } from "./Sidebar";
 import imgLogo from "figma:asset/4e6db870c03dccede5d3c65f6e7438ecda23a8e5.png";
@@ -48,6 +48,8 @@ import {
 import { DoohFoundationPage } from "./DoohFoundationPage";
 import { reportError } from "../lib/sentry";
 import { DoohIntroPage } from "./DoohIntroPage";
+import { ReportProblemHost } from "./problem-report/ReportProblemDialog";
+import { errorToText, openReportProblem } from "../lib/reportProblem";
 
 const HomePage = lazy(() =>
   import("./HomePage").then((m) => ({ default: m.HomePage })),
@@ -145,18 +147,27 @@ class AppErrorBoundary extends Component<
               Ocorreu um erro ao abrir esta página.
             </p>
             <p className="text-sm text-red-700 mb-4">
-              Abra o console (F12) para ver detalhes.
+              Tente novamente. Se continuar, relate o problema para a nossa equipe.
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                this.setState({ hasError: false, error: undefined });
-                this.props.onReset?.();
-              }}
-              className="px-3 py-2 rounded bg-white border"
-            >
-              Tentar novamente
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  this.setState({ hasError: false, error: undefined });
+                  this.props.onReset?.();
+                }}
+                className="px-3 py-2 rounded bg-white border"
+              >
+                Tentar novamente
+              </button>
+              <button
+                type="button"
+                onClick={() => openReportProblem(errorToText(this.state.error))}
+                className="px-3 py-2 rounded bg-white border"
+              >
+                Relatar problema
+              </button>
+            </div>
           </div>
         </div>
       );
@@ -680,18 +691,26 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
                   {!isNarrow && <span>Guaxi</span>}
                 </button>
               ) : null}
-              {currentPageHasTutorial && !isNarrow ? (
-                <button
-                  type="button"
-                  onClick={handleOpenCurrentTutorial}
-                  className="om-icon-btn"
-                  aria-label="Ver tutorial desta tela"
-                  title="Ver tutorial desta tela"
-                >
-                  <CircleHelp />
-                </button>
+              {!isNarrow ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button type="button" className="om-icon-btn" aria-label="Ajuda" title="Ajuda">
+                      <CircleHelp />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {currentPageHasTutorial ? (
+                      <DropdownMenuItem onSelect={() => window.setTimeout(handleOpenCurrentTutorial, 0)}>
+                        <Sparkles className="h-4 w-4" /> Tutorial desta tela
+                      </DropdownMenuItem>
+                    ) : null}
+                    <DropdownMenuItem onSelect={() => window.setTimeout(openReportProblem, 0)}>
+                      <MessageSquareWarning className="h-4 w-4" /> Relatar problema
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               ) : null}
-              {requestedModule === "OOH" ? <NoticesBell /> : null}
+              <NoticesBell />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button type="button" className="om-me" aria-label="Menu da conta">
@@ -723,6 +742,9 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
                       <Sparkles className="h-4 w-4" /> Tutorial desta tela
                     </DropdownMenuItem>
                   ) : null}
+                  <DropdownMenuItem onSelect={() => window.setTimeout(openReportProblem, 0)}>
+                    <MessageSquareWarning className="h-4 w-4" /> Relatar problema
+                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onSelect={() => logout()}>
                     <LogOut className="h-4 w-4" /> Sair
@@ -829,6 +851,7 @@ export function MainApp({ initialPage = "home" }: MainAppProps) {
           ) : null}
         </div>
       </div>
+      <ReportProblemHost />
       {requestedModule === "OOH" ? <MarketplaceFixGuide /> : null}
       {requestedModule === "OOH" ? <TutorialOverlay /> : null}
       {requestedModule === "OOH" ? <AssistantLauncher /> : null}

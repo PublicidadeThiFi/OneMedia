@@ -242,6 +242,16 @@ body.om-app *::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
+body.om-app *::-webkit-scrollbar-track {
+  background: transparent;
+}
+/* Firefox não tem ::-webkit-scrollbar; no Chrome, scrollbar-width desligaria as regras acima. */
+@supports not selector(::-webkit-scrollbar) {
+  body.om-app * {
+    scrollbar-width: thin;
+    scrollbar-color: #d5dae3 transparent;
+  }
+}
 body.om-app *::-webkit-scrollbar-thumb {
   background: #d5dae3;
   border-radius: 99px;
