@@ -21,6 +21,8 @@ function isSafeWhenBlocked(url: string, method = 'get'): boolean {
   if (/^\/platform-subscription\b/i.test(u)) return true;
   // allow hosted billing checkout even when trial/subscription is blocked
   if (/^\/billing\/checkout\b/i.test(u)) return true;
+  // relatar problema funciona com a conta bloqueada (ex.: erro ao pagar)
+  if (/^\/problem-reports\b/i.test(u)) return true;
   // allow assistant contextual help even when the account is blocked
   if (/^\/assistant\b/i.test(u)) return true;
   return false;

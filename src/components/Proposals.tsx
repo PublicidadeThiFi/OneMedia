@@ -15,6 +15,7 @@ import { ProposalFiltersBar } from './proposals/ProposalFiltersBar';
 import { ProposalFormWizard } from './proposals/ProposalFormWizard';
 import { ProposalsTable } from './proposals/ProposalsTable';
 import { PiImportDialog } from './proposals/PiImportDialog';
+import { errorToText, openReportProblem } from '../lib/reportProblem';
 import type { Page } from '../types/app-page';
 
 interface ProposalsProps {
@@ -44,10 +45,13 @@ class ProposalDetailsErrorBoundary extends Component<
         <div className="p-6 border border-red-200 rounded-lg bg-red-50">
           <p className="text-red-700 font-medium mb-2">Não foi possível abrir os detalhes da proposta.</p>
           <p className="text-sm text-red-700 mb-4">
-            Abra o console do navegador (F12) para ver o erro. Depois volte e tente novamente.
+            Volte e tente novamente. Se continuar, relate o problema para a nossa equipe.
           </p>
           <Button type="button" variant="outline" onClick={this.props.onBack}>
             Voltar
+          </Button>
+          <Button type="button" variant="outline" className="ml-2" onClick={() => openReportProblem(errorToText(this.state.error))}>
+            Relatar problema
           </Button>
         </div>
       );

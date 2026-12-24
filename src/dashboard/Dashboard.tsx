@@ -42,6 +42,7 @@ import { buildDashboardBackendQuery, toQueryString } from './query';
 import { getDashboardPermissions } from './permissions';
 import { deleteSavedView, loadActiveSavedViewId, loadSavedViews, makeSavedViewId, persistActiveSavedViewId, upsertSavedView, type SavedDashboardView } from './savedViews';
 import { useCachedQueryData } from './cache';
+import { openReportProblem } from '../lib/reportProblem';
 import { DashboardErrorBoundary } from './DashboardErrorBoundary';
 import type {
   DashboardAlertsDTO,
@@ -1997,6 +1998,9 @@ export function Dashboard({ onNavigate }: DashboardProps) {
           <div className="flex flex-wrap gap-2">
             <Button className="h-9" onClick={() => window.location.reload()}>
               Recarregar
+            </Button>
+            <Button variant="outline" className="h-9" onClick={() => openReportProblem('Erro ao abrir o Dashboard')}>
+              Relatar problema
             </Button>
           </div>
         </CardContent>

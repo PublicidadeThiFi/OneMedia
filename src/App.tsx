@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useEffect, useCallback, Component, ReactNode } from 'react';
+import { lazy, Suspense, useState, useEffect, useCallback, Component, type ComponentType, ReactNode } from 'react';
 import { Toaster } from 'sonner';
 import { AuthProvider } from './contexts/AuthContext';
 import { CompanyProvider } from './contexts/CompanyContext';
@@ -11,6 +11,8 @@ import { AssistantProvider } from './contexts/AssistantContext';
 import { MarketplaceAuthProvider } from './contexts/MarketplaceAuthContext';
 import { isEnterpriseSignupEnabled } from './lib/enterpriseSignup';
 import { reportError } from './lib/sentry';
+import { getAccessToken } from './lib/authStorage';
+import { ONEMEDIA_WHATSAPP } from './components/landing/home/siteContacts';
 import { guardAnalytics } from './lib/analytics';
 import { CookieNotice } from './components/site/CookieNotice';
 
@@ -68,8 +70,20 @@ const OAuthCallback = lazy(() => import('./pages/oauth-callback'));
 const NewsDetailPage = lazy(() => import('./pages/news-detail'));
 const MainApp = lazy(() => import('./components/MainApp').then((m) => ({ default: m.MainApp })));
 
-class RootErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean; message: string }>{
-  state = { hasError: false, message: '' };
+type ReportProps = { open: boolean; onClose: () => void; errorText?: string };
+
+class RootErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean; message: string; Report: ComponentType<ReportProps> | null; reporting: boolean }>{
+  state = { hasError: false, message: '', Report: null as ComponentType<ReportProps> | null, reporting: false };
+
+  // A janela é carregada só aqui; se nem ela abrir, cai no WhatsApp.
+  openReport = async () => {
+    try {
+      const { ReportProblemDialog } = await import('./components/problem-report/ReportProblemDialog');
+      this.setState({ Report: ReportProblemDialog, reporting: true });
+    } catch {
+      window.location.href = `${ONEMEDIA_WHATSAPP}?text=${encodeURIComponent('Olá! O painel da OneMedia mostrou um erro ao abrir.')}`;
+    }
+  };
 
   static getDerivedStateFromError(err: unknown) {
     const msg = err instanceof Error ? err.message : 'Erro inesperado';
@@ -83,6 +97,7 @@ class RootErrorBoundary extends Component<{ children: ReactNode }, { hasError: b
 
   render() {
     if (!this.state.hasError) return this.props.children;
+    const { Report } = this.state;
 
     return (
       <div className="min-h-screen w-full flex items-center justify-center bg-white px-6">
@@ -100,6 +115,12 @@ class RootErrorBoundary extends Component<{ children: ReactNode }, { hasError: b
               Limpar cache e abrir o site
             </button>
           </div>
+          {getAccessToken() ? (
+            <button className="mt-4 text-sm font-semibold text-blue-700" onClick={() => void this.openReport()}>
+              Relatar problema
+            </button>
+          ) : null}
+          {Report ? <Report open={this.state.reporting} errorText={this.state.message} onClose={() => this.setState({ reporting: false })} /> : null}
         </div>
       </div>
     );
